@@ -101,6 +101,10 @@ U({id:'whale',name:'고래 포격수',grid:WHALE,s:3,hp:720,atk:46,range:210,spe
   f2:{name:'대해의 고래',grid:deco(WHALE,['crown','armor']),col:'#2a4a88',acc:'#bff0ff',aura:'#9ad8ff'}}),
 U({id:'lobster',name:'랍스터 장군',grid:LOBSTER,s:4,hp:620,atk:34,range:46,speed:30,cd:1.1,cost:650,cool:18,kb:3,area:true,an:'snip',kbStyle:'bounce',col:'#d8402a',acc:'#ffd0a0',t:'SR',ty:['에일리언'],trn:trnOf(9,10,5),desc:'양손 집게로 앞의 적을 연달아 잘라내는 랍스터 장군. 체력과 공격력이 고르게 높은 범위 공격수.',
   f2:{name:'철갑 랍스터 대장군',grid:deco(LOBSTER,['armor','horns','cape']),col:'#a82a1a',acc:'#ffd84a',aura:'#ff9a6a'}}),
+U({id:'kimgun',name:'김 gun',grid:FIGHT,gun:true,s:1,spriteW:36,spriteH:21,hp:420,atk:34,range:210,speed:38,cd:2.4,cost:650,cool:30,kb:3,an:'gun',aim:true,
+  hitTimes:[0.2,0.37,0.54],adFix:0.97,col:'#1f1f1e',acc:'#ffd23f',t:'SR',ty:['무속성'],trn:trnOf(6,12,6),
+  desc:'총을 든 막대 인간 김 gun. 멀리서 3연사로 한 적을 집중 사격해요. 한 발마다 피해가 들어가고, 탄피가 튀고 총구에서 연기가 나요.',
+  f2:{name:'명사수 김 gun',aura:'#ffd23f'}}),
 // ── 울트라 슈퍼 레어 (레어 뽑기 5%)
 U({id:'frog',name:'황소개구리',grid:FROG,s:5,hp:180,atk:120,range:280,minR:100,speed:22,cd:3.2,cost:2500,cool:25,kb:5,area:true,leap:true,an:'leap',slowS:true,col:'#4caf3a',acc:'#d6f0a0',aura:'#9be07a',t:'UR',ty:['고대종'],trn:trnOf(8,12,3,14),desc:'크게 점프해서 멀리 있는 적을 내리찍는 범위 공격. 추가 데미지를 줄 수 있는 속성의 적을 맞히면 3초 동안 느리게 만들어요.',
   f2:{name:'황소두꺼비',cost:2500,grid:deco(FROG,['crown','wings','spikes']),col:'#2e8b2e',acc:'#ffe27a',aura:'#ffe27a'}}),
@@ -110,6 +114,10 @@ U({id:'eunha',name:'은하',grid:ORB,eunha:true,s:1,spriteW:86,spriteH:74,hp:220
   hitDelay:11/12,adFix:16/12,slowOnHit:2,float:true,col:'#6a5cff',acc:'#ffe27a',aura:'#b9a8ff',t:'UR',ty:['천사'],trn:trnOf(8,12,4,14),
   desc:'스스로 도는 나선은하. 팔에서 별을 쏘아 올려 하늘에 별자리 마법진을 그리고, 운석우와 빛기둥을 멀리 있는 적 위에 내리꽂는 원거리 범위 공격(사거리 300, 착탄 지점 좌우 75 범위). 맞은 적은 2초 동안 느려져요.',
   f2:{name:'대은하 안드로메다',aura:'#ffd6ff'}}),
+U({id:'acidtube',name:'황산 시험관',grid:ORB,acid:true,s:1,spriteW:64,spriteH:64,hp:700,atk:1,range:220,speed:30,cd:1,cost:750,cool:120,kb:1,an:'acid',aim:true,
+  hitDelay:1.5,adFix:1.5,pudDps:5000,pudDur:10,pudW:50,col:'#5fbf95',acc:'#7ec8f0',aura:'#8ee6b4',t:'UR',ty:['무속성'],trn:trnOf(8,8,4,12),
+  desc:'1회용 투척 유닛. 적을 만나면 빙글빙글 날아가 깨지며 사라지고, 그 자리에 10초 동안 황산 장판을 만들어요. 장판 위의 적은 느려지고 1초마다 5000 피해를 받아요. 재생산이 매우 길어요.',
+  f2:{name:'농축 황산 시험관',aura:'#c4f5dc'}}),
 // ── EX (각 장의 마지막 보스를 쓰러뜨리면 획득)
 U({id:'fist',name:'격투가 강철',grid:FIGHT,s:4,hp:700,atk:30,range:44,speed:40,cd:.7,cost:3000,cool:14,kb:3,area:true,an:'burst',col:'#d89a68',acc:'#e0402a',t:'EX',ty:['무속성'],trn:trnOf(8,10,6),desc:'1장 보스 격투왕 강철을 쓰러뜨리고 얻은 EX 캐릭터. 빠른 주먹으로 주변을 한꺼번에 때려요. (보스보다는 약해요)',
   f2:{name:'격투왕 강철',grid:deco(FIGHT,['armor','flame']),col:'#c07a4a',acc:'#ff4a2a',aura:'#ff9a5a'}}),
@@ -150,7 +158,7 @@ for(const u of MY){if(!EX_FINAL_FORMS[u.id])continue;if(!u.f2){u.f2={name:u.id==
 // 고비용/고등급 유닛: 기본 연구력으로 지나치게 짧아지지 않게 출격 간격 조정
 // 유닛 본래 공격속도(cd)는 변경하지 않고 재생산 시간(cool)만 증가시킵니다.
 for(const u of MY){
- const target=u.t==='UR'?Math.max(75,u.cost>=2000?95:75):
+ const target=u.t==='UR'?Math.max(u.cool,75,u.cost>=2000?95:75):
               u.t==='SR'?Math.max(30,u.cost>=1000?44:30):
               u.t==='EX'&&u.cost>=1500?Math.max(50,u.cool):
               u.t==='R'&&u.cost>=800?Math.max(23,u.cool):u.cool;

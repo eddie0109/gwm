@@ -1,5 +1,5 @@
 // 건우 대전쟁 · 14-battle-logic.js
-const AD={spin:.45,zap:.45,spike:.5,pierce:.42,water:.7,snip:.5,train:.9,tent:.5,beam:.35,fire:.4,burst:.45,smash:.6,claw:.3,slash:.35};
+const AD={ornament:.8,spin:.45,zap:.45,spike:.5,pierce:.42,water:.7,snip:.5,train:.9,tent:.5,beam:.35,fire:.4,burst:.45,smash:.6,claw:.3,slash:.35};
 const CHXP=[1,1.5,2.5,2.2,3.3,4.5,3.5,5,7];
 function update(dt){
   if(S.over)return;
@@ -27,9 +27,10 @@ function update(dt){
   for(const u of S.units){
     const dir=u.team===0?-1:1,sf=u.sl>0?0.22:1;if(u.sl>0)u.sl=Math.max(0,u.sl-dt);if(u.fr>0){u.fr=Math.max(0,u.fr-dt);u.at=0;u.mv=0;continue;}u.t-=dt*sf;u.at=Math.max(0,u.at-dt);if(u.hf>0)u.hf-=dt;if(u.wk>0)u.wk-=dt;u.mv=0;if(u.hp<=0)continue;
     if(u.pend!=null){u.pend-=dt;if(u.pend<=0){u.pend=null;for(const o of S.units)if(o.team!==u.team&&o.hp>0&&Math.abs(o.x-u.tx)<=55){hitT(u,o,u.T.atk);}if(u.bt){(u.team===0?S.en:S.my).hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);u.bt=0;}}}
+    if(u.untarget&&u.kt>0)u.kt=0; // 날아가는 시험관은 밀려나지 않음
     if(u.kt>0){u.dh=0;u.hq=null;u.kt-=dt;u.x=Math.max(60,Math.min(W-60,u.x-dir*(u.kv||160)*dt));if(u.kt<=0){u.kv=0;if(u.T.kbRecover)u.t=0;}continue;} // kbRecover: 히트백 직후 바로 공격
     let target=null,best=1e9;
-    for(const o of S.units){if(o.team===u.team||o.hp<=0)continue;const dd=(o.x-u.x)*dir;if(dd>-10&&dd<best){best=dd;target=o;}}
+    for(const o of S.units){if(o.team===u.team||o.hp<=0||o.untarget)continue;const dd=(o.x-u.x)*dir;if(dd>-10&&dd<best){best=dd;target=o;}}
     const baseX=u.team===0?75:W-75,bd=(baseX-u.x)*dir,bs=u.team===0?S.en:S.my,R=u.T.range;
     if(u.dh>0){u.dh-=dt;if(u.dh<=0){u.dh=0;strike(u,dir,target,best,bd,bs,R);}continue;}
     if(u.hq&&u.hq.length){u.ht+=dt;while(u.hq.length&&u.ht>=u.hq[0]){u.hq.shift();strike(u,dir,target,best,bd,bs,R);}continue;} // 필쌤 다단 히트
@@ -37,15 +38,17 @@ function update(dt){
     if((target&&best<=R)||bd<=R){
       if(u.T.leap){if(u.t<=0&&(vt||(bd>=u.T.minR&&bd<=R))){u.t=u.T.cd;u.ad=1;u.at=1;u.pend=0.4;if(vt){u.tx=vt.x;u.bt=0;}else{u.tx=baseX;u.bt=1;}}}
       else if(u.t<=0){u.t=u.T.cd;u.ad=u.T.adFix||Math.min(AD[u.T.an]||0.35,u.T.cd*0.8);u.at=u.ad;
-        if(u.T.hitTimes){u.hq=u.T.hitTimes.slice();u.ht=0;}
-        else if(u.T.hitDelay)u.dh=u.T.hitDelay; // 기관차: 돌진이 닿는 순간에 판정
-        if(u.T.zone)u.ztx=target&&best<=R?target.x:baseX; // 원거리 범위: 공격 시작 때 가장 가까운 적(없으면 성)에 착탄
+        if(u.T.zone||u.T.aim)u.ztx=target&&best<=R?target.x:baseX; // 원거리 범위·조준: 공격 시작 때 가장 가까운 적(없으면 성)
+        if(u.T.acid)u.untarget=true; // 날아가는 동안은 공격받지 않음
+        if(u.T.hitTimes){u.hq=u.T.hitTimes.slice();u.ht=0;} // 다단 히트 (필쌤 등)
+        else if(u.T.hitDelay)u.dh=u.T.hitDelay; // 모션 중간 판정 (기관차·은하)
         else strike(u,dir,target,best,bd,bs,R);}
     }else{ // 이동: 걷기 모션 + 먼지
       u.mv=1;u.x+=dir*u.T.speed*sf*dt;
     }
   }
-  for(const u of S.units)if(u.hp<=0){S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*(1+0.5*basicProgress('accounting'))*(S.killMoney||1));S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}
+  updateZones(dt);
+  for(const u of S.units)if(u.hp<=0){if(!u.vanish)S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*(1+0.5*basicProgress('accounting'))*(S.killMoney||1)*KILL_MONEY);S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}
   S.units=S.units.filter(u=>u.hp>0);
   S.fx.forEach(f=>f.t+=dt);S.fx=S.fx.filter(f=>f.t<0.6);S.pop.forEach(p=>p.t+=dt);S.pop=S.pop.filter(p=>p.t<0.7);
   S.dust.forEach(p=>p.t+=dt);S.dust=S.dust.filter(p=>p.t<0.4);S.spk.forEach(p=>p.t+=dt);S.spk=S.spk.filter(p=>p.t<0.25);S.ring.forEach(r=>r.t+=dt);S.ring=S.ring.filter(r=>r.t<0.8);
@@ -79,15 +82,18 @@ function update(dt){
 }
 
 function strike(u,dir,target,best,bd,bs,R){
+  if(u.T.acid){ // 1회용: 깨지며 사라지고 황산 장판 생성
+    (S.zones||(S.zones=[])).push({x:u.ztx!=null?u.ztx:u.x,w:u.T.pudW||50,t:u.T.pudDur||10,max:u.T.pudDur||10,age:0,team:u.team,dps:u.T.pudDps||5000,acc:0});
+    u.hp=0;u.vanish=true;S.shake=Math.max(S.shake,0.2);sfxHit();return;}
   if(u.T.zone&&u.ztx!=null){const z=u.T.zone,cx=u.ztx; // 착탄 지점 중심 범위 (은하)
     for(const o of S.units)if(o.team!==u.team&&o.hp>0&&Math.abs(o.x-cx)<=z)hitT(u,o,u.T.atk);
     const baseX=u.team===0?75:W-75;if(Math.abs(baseX-cx)<=z+40)bs.hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);return;}
   if(u.T.area){for(const o of S.units){if(o.team!==u.team&&o.hp>0){const dd=(o.x-u.x)*dir;if(dd>-10&&dd<=R)hitT(u,o,u.T.atk);}}if(bd<=R)bs.hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);}
   else if(target&&best<=R&&target.hp>0)hitT(u,target,u.T.atk);else if(bd<=R)bs.hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);
 }
-function hit(o,d){sfxHit();o.hp-=d;o.hf=0.09;if(S.spk.length<70)for(let j=0;j<4;j++)S.spk.push({x:o.x+(Math.random()-.5)*18,y:GY-8-Math.random()*46,t:0,seed:Math.random(),col:j%2?'#81e6ff':'#ffe376'});
+function hit(o,d){if(o.untarget)return;sfxHit();o.hp-=d;o.hf=0.09;if(S.spk.length<70)for(let j=0;j<4;j++)S.spk.push({x:o.x+(Math.random()-.5)*18,y:GY-8-Math.random()*46,t:0,seed:Math.random(),col:j%2?'#81e6ff':'#ffe376'});
   if(o.hp>0&&o.hp<=o.nk){while(o.hp<=o.nk)o.nk-=o.max/o.kbn;o.kt=0.35;o.t=Math.max(o.t,0.6);}} // 히트백
-function hitT(a,o,d){
+function hitT(a,o,d){if(o.untarget)return;
   // 공격 무효(VTS 준치): 일정 확률로 피해와 상태이상을 모두 막음
   if(o.T.dodge&&Math.random()<o.T.dodge){if(!S.pop.some(p=>p.t<0.25&&Math.abs(p.x-o.x)<30))S.pop.push({x:o.x,t:0,s:'무효!',c:'#d8b3ff'});return;}
   // 에일리언 특효(증기기관차 건우통): 속성 상성 대신 정확히 alienMult배
@@ -105,6 +111,7 @@ function hitT(a,o,d){
   if(affinity!==1&&!S.pop.some(p=>p.t<0.3&&Math.abs(p.x-o.x)<30))
     S.pop.push({x:o.x,t:0,s:alienHit?'에일리언 특효 ×'+a.T.alienMult+'!':affinity>1?'효과 굉장!':'효과 별로…',c:affinity>1?'#ffe27a':'#9fb3c8'});
   if(a.T.redPen&&a.team===1){o.wk=a.T.redPen;if(!S.pop.some(p=>p.s==='채점 ✗'&&p.t<0.3))S.pop.push({x:o.x,t:0,s:'채점 ✗',c:'#ff5a4a'});} // 빨간펜: 공격력 50% 감소
+  if(a.T.freezeChance&&Math.random()<a.T.freezeChance){o.fr=Math.max(o.fr||0,a.T.freezeTime||2);if(!S.pop.some(p=>p.s==='얼음!'&&p.t<0.2))S.pop.push({x:o.x,t:0,s:'얼음!',c:'#bfe4ff'});} // 트리 요정: 확률로 얼리기
   if(a.T.freezeAll){o.fr=Math.max(o.fr||0,a.T.freezeTime||3);if(!S.pop.some(p=>p.s==='정지!'&&p.t<0.2))S.pop.push({x:o.x,t:0,s:'정지!',c:'#9bdfff'});} // 확정 정지
   if(affinity>1&&a.T.slowS)o.sl=3*(1+0.4*(a.team===0?futureFruitProgress(o.T.ty):0)); // 황소개구리: 강한 속성의 적은 3초 슬로우
   if(a.T.slowOnHit)o.sl=Math.max(o.sl||0,a.T.slowOnHit); // 2장 보스: 맞은 아군은 누구든 느려짐
@@ -121,4 +128,16 @@ function futureSpawn(d){
   else if(pat==='swarm'){spawnEn(fill.length&&S.rng()<0.6?pick(fill):any(),false);S.spawnN++;S.eSpawn=1.8+S.rng()*0.9;}
   else if(pat==='wave'){const n=1+Math.floor(S.spawnN/5)%3;for(let k=0;k<n;k++)spawnEn(any(),false);S.spawnN++;S.eSpawn=S.spawnN%5===0?7:2.8;}
   else{spawnEn(any(),false);S.spawnN++;S.eSpawn=3.0+S.rng()*1.4;}
+}
+
+// 황산 장판: 위에 있는 상대를 느리게 + 초당 dps 피해 (0.25초마다 나눠서 적용, 히트백 판정 포함)
+function updateZones(dt){
+  if(!S.zones||!S.zones.length)return;
+  for(const z of S.zones){z.age+=dt;z.t-=dt;z.acc+=dt;
+    const tickNow=z.acc>=0.25;if(tickNow)z.acc-=0.25;
+    for(const o of S.units){if(o.team===z.team||o.hp<=0||o.untarget||Math.abs(o.x-z.x)>z.w)continue;
+      o.sl=Math.max(o.sl||0,0.3);
+      if(tickNow){const d=z.dps*0.25;o.hp-=d;if(o.hp>0&&o.hp<=o.nk){while(o.hp<=o.nk)o.nk-=o.max/o.kbn;o.kt=0.35;o.t=Math.max(o.t,0.6);}
+        if(S.spk.length<70)S.spk.push({x:o.x+(Math.random()-.5)*16,y:GY-10-Math.random()*30,t:0,col:'#8ee6b4'});}}}
+  S.zones=S.zones.filter(z=>z.t>0);
 }

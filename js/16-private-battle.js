@@ -232,7 +232,7 @@ function command(side,kind,slot){
   p.cool[slot]=Math.max(floor,v.T.cool*(1-.75*r));p.coolMax[slot]=p.cool[slot];
   const kb=Math.max(1,v.T.kb||2),x=side===0?720:80;
   s.units.push({id:++s.seq,side,unitId:item.id,form:item.form||1,x,hp:v.hp,maxHp:v.hp,atk:v.T.atk,range:bounded(v.T.range,18,400),minR:bounded(v.T.minR||0,0,350,0),speed:v.T.speed,cd:Math.max(.3,v.T.cd),timer:0,area:!!v.T.area,ty:v.T.ty||['무속성'],
-   freezeNeutral:v.T.freezeNeutral||0,freezeStrong:v.T.freezeStrong||0,freezeTime:v.T.freezeTime||0,slowS:!!v.T.slowS,dodge:v.T.dodge||0,alienMult:v.T.alienMult||0,hitDelay:v.T.hitDelay||0,kbRecover:!!v.T.kbRecover,zone:v.T.zone||0,
+   freezeNeutral:v.T.freezeNeutral||0,freezeStrong:v.T.freezeStrong||0,freezeTime:v.T.freezeTime||0,slowS:!!v.T.slowS,dodge:v.T.dodge||0,alienMult:v.T.alienMult||0,hitDelay:v.T.hitDelay||0,kbRecover:!!v.T.kbRecover,hitTimes:v.T.hitTimes||null,aim:!!v.T.aim,acid:!!v.T.acid,pudDps:(v.T.pudDps||0)*(v.T.atk/Math.max(1e-6,(MY.find(x=>x.id===item.id)||v.T).atk)),pudW:v.T.pudW||50,pudDur:v.T.pudDur||10,zone:v.T.zone||0,
    slow:0,freeze:0,dh:0,mv:false,an:v.T.an||'slash',kb,kbn:v.hp-(v.hp/kb),hitEvT:-1,popT:-1});
   ev('spawn',{x,u:item.id});
  }
@@ -244,7 +244,7 @@ const effMult=(attackSide,targetTraits,attackerTraits)=>{
  return out*incoming;
 };
 function deal(attacker,target,value){
- if(!target||target.hp<=0)return;
+ if(!target||target.hp<=0||target.untarget)return;
  const s=pv.sim;
  if(target.dodge&&Math.random()<target.dodge){if(s.t-target.popT>.25){target.popT=s.t;ev('pop',{x:Math.round(target.x),s:'무효!',c:'#d8b3ff'});}return;}
  const alienHit=!!(attacker.alienMult&&target.ty.includes('에일리언'));
@@ -262,9 +262,10 @@ function deal(attacker,target,value){
 }
 function strikePv(u){
  const s=pv.sim,dir=u.side===0?-1:1;
+ if(u.acid){const x=u.ztx!=null?u.ztx:u.x;(s.zones||(s.zones=[])).push({x,w:u.pudW,t:u.pudDur,side:u.side,dps:u.pudDps,acc:0});u.hp=0;u.vanish=true;ev('acid',{x:Math.round(x),w:u.pudW,d:u.pudDur});return;}
  if(u.zone&&u.ztx!=null){for(const v of s.units)if(v.side!==u.side&&v.hp>0&&Math.abs(v.x-u.ztx)<=u.zone)deal(u,v,u.atk);
   const bx=u.side===0?55:745;if(Math.abs(bx-u.ztx)<=u.zone+40){const defend=s.players[1-u.side];defend.baseHp=Math.max(0,defend.baseHp-u.atk*effMult(u.side,['무속성'],u.ty));}return;}
- const foes=s.units.filter(v=>v.side!==u.side&&v.hp>0&&(v.x-u.x)*dir>=-10);
+ const foes=s.units.filter(v=>v.side!==u.side&&v.hp>0&&!v.untarget&&(v.x-u.x)*dir>=-10);
  let target=null,best=Infinity;for(const v of foes){const dist=(v.x-u.x)*dir;if(dist<best){best=dist;target=v;}}
  const baseX=u.side===0?55:745,baseDist=(baseX-u.x)*dir;
  const canHit=target&&best<=u.range&&best>=u.minR,canBase=baseDist<=u.range&&baseDist>=u.minR;
@@ -284,29 +285,37 @@ function tick(dt){
   }
  }
  s.shots=s.shots.filter(x=>!x.done);
+ // 황산 장판: 상대 유닛 느리게 + 0.25초마다 피해
+ if(s.zones&&s.zones.length){for(const z of s.zones){z.t-=dt;z.acc+=dt;const tk=z.acc>=.25;if(tk)z.acc-=.25;
+   for(const v of s.units){if(v.side===z.side||v.hp<=0||v.untarget||Math.abs(v.x-z.x)>z.w)continue;v.slow=Math.max(v.slow,.3);
+     if(tk){v.hp=Math.max(0,v.hp-z.dps*.25);if(v.hp>0&&v.hp<=v.kbn){while(v.hp<=v.kbn)v.kbn-=v.maxHp/v.kb;v.knock=.35;v.dh=0;ev('kb',{id:v.id});}}}}
+  s.zones=s.zones.filter(z=>z.t>0);}
  for(const u of s.units){
   if(u.hp<=0)continue;
   u.timer-=dt;u.mv=false;
   u.slow=Math.max(0,u.slow-dt);u.freeze=Math.max(0,u.freeze-dt);
   if(u.freeze>0)continue;
-  if(u.knock>0){u.knock-=dt;u.dh=0;u.x=Math.max(55,Math.min(745,u.x+(u.side===0?1:-1)*160*dt));if(u.knock<=0&&u.kbRecover)u.timer=0;continue;}
+  if(u.untarget)u.knock=0;
+  if(u.hq&&u.hq.length){u.ht+=dt;while(u.hq.length&&u.ht>=u.hq[0]){u.hq.shift();strikePv(u);}continue;}
+  if(u.knock>0){u.knock-=dt;u.dh=0;u.hq=null;u.x=Math.max(55,Math.min(745,u.x+(u.side===0?1:-1)*160*dt));if(u.knock<=0&&u.kbRecover)u.timer=0;continue;}
   if(u.dh>0){u.dh-=dt;if(u.dh<=0){u.dh=0;strikePv(u);}continue;}
   const dir=u.side===0?-1:1;
   let target=null,best=Infinity;
-  for(const v of s.units){if(v.side===u.side||v.hp<=0)continue;const dist=(v.x-u.x)*dir;if(dist>=-10&&dist<best){best=dist;target=v;}}
+  for(const v of s.units){if(v.side===u.side||v.hp<=0||v.untarget)continue;const dist=(v.x-u.x)*dir;if(dist>=-10&&dist<best){best=dist;target=v;}}
   const baseX=u.side===0?55:745,baseDist=(baseX-u.x)*dir;
   const canHit=target&&best<=u.range&&best>=u.minR;
   const canBase=baseDist<=u.range&&baseDist>=u.minR;
   // 사거리 안에 적이 있으면 멈춤 (최소 사거리 유닛은 너무 가까운 적 앞에서도 멈춰서 기다림)
   const blocked=target&&best<=u.range;
   if(canHit||canBase){
-   if(u.timer<=0){u.timer=u.cd;if(u.zone)u.ztx=canHit?target.x:baseX;ev('atk',u.zone?{id:u.id,zx:Math.round(u.ztx)}:{id:u.id});
-    if(u.hitDelay)u.dh=u.hitDelay;else strikePv(u);}
+   if(u.timer<=0){u.timer=u.cd;if(u.zone||u.aim)u.ztx=canHit?target.x:baseX;if(u.acid)u.untarget=true;ev('atk',u.ztx!=null?{id:u.id,zx:Math.round(u.ztx)}:{id:u.id});
+    if(u.hitTimes){u.hq=u.hitTimes.slice();u.ht=0;}else if(u.hitDelay)u.dh=u.hitDelay;else strikePv(u);}
   }else if(!blocked){u.x=Math.max(55,Math.min(745,u.x+dir*u.speed*(u.slow>0?.25:1)*dt));u.mv=true;}
  }
  // 적 처치 보상: 개인별 회계력과 싱글플레이 적 처치 방식에 맞춰 지급
  for(const u of s.units)if(u.hp<=0&&!u.paid){
-  u.paid=true;const winner=s.players[1-u.side],accounting=bounded((winner.stats.accounting||1)/20,0,1);
+  u.paid=true;if(u.vanish)continue; // 1회용 유닛은 상대 보상·사망 연출 없음
+ const winner=s.players[1-u.side],accounting=bounded((winner.stats.accounting||1)/20,0,1);
   const def=MY.find(x=>x.id===u.unitId),reward=Math.round(Math.max(2,((def?def.cost:100)*PVP_COST_MULT)*.24)*2.5*(1+.5*accounting));
   winner.money=Math.min(winner.maxMoney,winner.money+reward);
   ev('die',{id:u.id,u:u.unitId,f:u.form,s:u.side,x:Math.round(u.x)});
@@ -330,8 +339,8 @@ function serialize(){
 // 본인은 항상 오른쪽(아군 성), 상대는 왼쪽(적 성). 상대 유닛은 오른쪽을 보고 전진합니다.
 const PVP_THEME_STAGE=15; // 세계편 노을 배경
 let lastDraw=0,lastUi=0,accumulator=0;
-const view={units:new Map(),fx:[],spk:[],pop:[],ring:[],pj:[],bm:[],lastQ:0,t:0,shake:0,lid:0,lastNow:0};
-function resetView(){view.units.clear();view.fx=[];view.spk=[];view.pop=[];view.ring=[];view.pj=[];view.bm=[];view.lastQ=0;view.t=0;view.shake=0;view.lid=0;view.lastNow=0;}
+const view={units:new Map(),zones:[],fx:[],spk:[],pop:[],ring:[],pj:[],bm:[],lastQ:0,t:0,shake:0,lid:0,lastNow:0};
+function resetView(){view.units.clear();view.zones=[];view.fx=[];view.spk=[];view.pop=[];view.ring=[];view.pj=[];view.bm=[];view.lastQ=0;view.t=0;view.shake=0;view.lid=0;view.lastNow=0;}
 const mirrorX=x=>pv.side===1?800-x:x;
 const teamOf=side=>side===pv.side?0:1;
 function makeViewUnit(id,side,unitId,form,x){
@@ -345,6 +354,7 @@ function applyEvent(e){
  else if(e.k==='die'){let d=view.units.get(e.id);if(!d)d=makeViewUnit(e.id,e.s,e.u,e.f,mirrorX(e.x));if(d){view.units.delete(e.id);d.at=0;d.kt=0;view.fx.push({u:d,t:0});}}
  else if(e.k==='spawn'){const def=MY.find(x=>x.id===e.u);if(def&&def.t==='UR'){const x=mirrorX(e.x);view.ring.push({x,t:0,ally:true});view.shake=Math.max(view.shake,.12);for(let q=0;q<16;q++)view.spk.push({x:x+(Math.random()-.5)*75,y:GY-30-Math.random()*100,t:0,col:['#fbec9a','#e989ff','#93ebff'][q%3]});}}
  else if(e.k==='shot'){const mine=teamOf(e.s)===0;view.pj.push({x0:mine?W-75:75,tx:mirrorX(e.tx),t:0,dur:.8});if(mine)view.lid=.3;}
+ else if(e.k==='acid'){view.zones.push({x:mirrorX(e.x),w:e.w||50,t:e.d||10,max:e.d||10,age:0});}
  else if(e.k==='pop'){if(e.to!=null&&e.to!==pv.side)return;view.pop.push({x:mirrorX(e.x),t:0,s:e.s,c:e.c});}
 }
 function syncView(state,age){
@@ -361,6 +371,7 @@ function syncView(state,age){
  for(const id of [...view.units.keys()])if(!seen.has(id))view.units.delete(id);
 }
 function stepView(dt){
+ view.zones.forEach(z=>{z.age+=dt;z.t-=dt;});view.zones=view.zones.filter(z=>z.t>0);
  view.t+=dt;view.shake=Math.max(0,view.shake-dt);view.lid=Math.max(0,view.lid-dt);
  for(const d of view.units.values()){
   const diff=d.tx-d.x;d.x=Math.abs(diff)>150?d.tx:d.x+diff*Math.min(1,dt*9);
@@ -380,6 +391,7 @@ function renderWorld(state){
  bg();drawEnemyBase(10,150);drawCan(W-60,150);
  castleHpText(Math.max(0,Math.ceil(foe.baseHp))+' / '+Math.round(foe.baseMax),Math.max(0,Math.ceil(me.baseHp))+' / '+Math.round(me.baseMax));
  // 상대 유닛 먼저, 아군 유닛을 위에 (세계편과 같은 겹침 순서)
+ for(const z of view.zones)drawAcidPuddle(g,z);
  const list=[...view.units.values()].sort((a,b)=>b.team-a.team);
  for(const u of list)dsp(u,0);
  for(const f of view.fx)dsp(f.u,f.t);
@@ -407,7 +419,7 @@ function draw(state,now){
  // 싱글플레이 전역(S·CH·stageIdx)을 잠시 화면용 값으로 바꿔 같은 그리기 함수를 그대로 사용
  const oldS=S,oldCH=CH,oldStage=stageIdx;
  try{
-  S={t:view.t,lid:view.lid,shake:view.shake,units:[]};CH=0;stageIdx=PVP_THEME_STAGE;
+  S={t:view.t,lid:view.lid,shake:view.shake,units:[],zones:view.zones};CH=0;stageIdx=PVP_THEME_STAGE;
   renderWorld(state);
   view.shake=Math.max(view.shake,S.shake||0);
  }catch(err){console.warn('[건우도장] 그리기 오류',err);}

@@ -29,6 +29,8 @@ function deco(g0,kinds){
     else if(k==='armor'){for(let y=mid-1;y<H-1;y++)for(let x=0;x<Wd;x++){const c=a[y][x],m={C:'M',B:'M',S:'W',L:'W',D:'N',H:'W'}[c];if(m)a[y][x]=m;}set(x1,top+1,'N');set(x2,top+1,'N');}
     else if(k==='cape'){for(let y=mid;y<H-1;y++)set(minX-1,y,'R');for(let y=mid+1;y<H-1;y++)set(minX-2,y,'R');set(minX-3,H-3,'R');}
     else if(k==='spikes'){for(let x=x1;x<=x2;x+=2)set(x,top-1,'M');}
+    else if(k==='santa'){for(let i=-3;i<=3;i++)set(tc+i,top-1,'W');for(let i=-2;i<=2;i++)set(tc+i,top-2,'R');for(let i=-1;i<=2;i++)set(tc+i,top-3,'R');set(tc+2,top-4,'R');set(tc+3,top-4,'W');set(tc+3,top-5,'W');}
+    else if(k==='antler'){for(const [sx,dir] of [[x1,-1],[x2,1]]){set(sx,top-1,'O');set(sx,top-2,'O');set(sx+dir,top-3,'O');set(sx,top-3,'O');set(sx,top-4,'O');set(sx-dir,top-4,'O');}}
     else if(k==='antenna'){set(tc,top-1,'K');set(tc,top-2,'K');set(tc,top-3,'Y');set(tc-1,top-3,'Y');set(tc+1,top-3,'Y');set(tc,top-4,'Y');}
     else if(k==='ring'){for(let i=-3;i<=3;i++)set(tc+i,top-3,i===-3||i===3?'.':'Y');set(tc-3,top-2,'Y');set(tc+3,top-2,'Y');}
   });
@@ -69,6 +71,8 @@ function unitSpriteImage(u){
 }
 // 원본 그리드를 그려 PNG 로딩 전에도 그림이 끊기지 않게 합니다.
 function drawUnitSprite(c,u,x,y,s,flip){
+  if(u&&u.gun&&window.drawGunIcon){window.drawGunIcon(c,x,y,(u.spriteW||36)*s,(u.spriteH||21)*s,flip);return;}
+  if(u&&u.acid&&window.drawAcidIcon){window.drawAcidIcon(c,x,y,(u.spriteW||64)*s,(u.spriteH||64)*s);return;}
   if(u&&u.eunha&&window.drawEunhaIcon){window.drawEunhaIcon(c,x,y,(u.spriteW||86)*s,(u.spriteH||74)*s,flip);return;}
   if(u&&u.train&&window.drawSteamTrainIcon){window.drawSteamTrainIcon(c,x,y,(u.spriteW||88)*s,(u.spriteH||42)*s,flip,u.trainSkin);return;}
   const image=unitSpriteImage(u),w=(u.spriteW||Math.max(...u.grid.map(r=>r.length)))*s,h=(u.spriteH||u.grid.length)*s;

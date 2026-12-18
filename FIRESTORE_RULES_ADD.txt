@@ -74,3 +74,11 @@ match /dojoRooms/{code} {
     allow update: if false;
   }
 }
+
+// ── 2026-12 점검 모드 설정 (19-maintenance.js) ──
+// 누구나 읽기, 관리자 아이디(gwcreater)만 쓰기. 기존 규칙과 같은 match /databases/{database}/documents 안에 추가하세요.
+match /config/{doc} {
+  allow read: if true;
+  allow write: if request.auth != null
+    && request.auth.token.email == 'gwcreater@users.gunwoo-war.game';
+}
