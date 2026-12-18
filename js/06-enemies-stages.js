@@ -18,6 +18,10 @@ let ENAR='HGLKNMXUYFROC';
 const EN_SPECIAL={O:{slow:2,description:'무속성 · 사거리 230 · 느린 공격 · 공격에 맞은 아군을 2초 동안 강하게 느리게'},C:{description:'무속성 · 거대한 상어 형태 · 빠른 공격 · 높은 체력'}};
 // 원작 기준 일반 속성: Snache, Hippoe, Jackie Peng, Gory, Croco, Le'boin, Kang Roo, Squire Rel, Teacher Bear 등은 무속성. Sir Seal과 B.B.Bunny는 빨간 적.
 // 세계편에서는 미래편/레전드 전용 속성을 적에게 부여하지 않음.
+// 미래편 42스테이지(STAGE 42)부터 적 체력·공격력 15% 완화
+const FUTURE_LATE_NERF=0.85;
+// 적 처치 보상 돈 배율 (전체 +25%)
+const KILL_MONEY=1.25;
 const BOSS_HP_FACTOR=0.72,BOSS_ATK_FACTOR=0.72,ENEMY_HP_NERF=0.78,ENEMY_ATK_NERF=0.72;
 Object.values(EN).forEach(e=>{e[2]*=ATKM;});
 // 적 모양 (오른쪽을 봐요) — K 윤곽 / C 몸 / D 그림자 / H 하이라이트 / A 포인트

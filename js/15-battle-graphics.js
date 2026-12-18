@@ -5,6 +5,8 @@ function castleHpText(en,my){g.font='bold 14px sans-serif';
   txt(en,Math.max(35,g.measureText(en).width/2+6),128,14);txt(my,Math.min(W-38,W-g.measureText(my).width/2-6),128,14);}
 function dsp(u,ft){
   if(u.T.train&&window.drawSteamTrainUnit){window.drawSteamTrainUnit(g,u,ft);return;}
+  if(u.T.gun&&window.drawGunUnit){window.drawGunUnit(g,u,ft);return;}
+  if(u.T.acid&&window.drawAcidUnit){window.drawAcidUnit(g,u,ft);return;}
   if(u.T.eunha&&window.drawEunhaUnit){window.drawEunhaUnit(g,u,ft);return;}
   if(u.T.pilssam&&window.PILSSAM){PILSSAM.draw(g,u,ft);return;}
   const T=u.T,grid=u.team===0?T.grid:u.code==='O'?CORN_EX:u.code==='C'||u.code==='0'?TOOTH_EX:u.code==='Ω'?CORN_EX:u.code==='A'?deco(FIGHT,['armor','wings']):(T.grid||TPL[T.tpl]),s=T.s,h=(T.spriteH||grid.length)*s,w=(T.spriteW||Math.max(...grid.map(r=>r.length)))*s,dir=u.team===0?-1:1,an=T.an;
@@ -67,6 +69,14 @@ function dsp(u,ft){
         else{const k=(q-0.4)/0.6;rot=dir*0.2*(1-k);ox=dir*16*(1-k);const cx=u.x+dir*(w/2+T.range*0.6);
           g.save();g.globalAlpha=Math.max(0,1-k);g.strokeStyle=T.acc||'#fff';g.lineWidth=5;g.beginPath();g.ellipse(cx,GY,24+k*T.range*0.9,6+k*10,0,0,7);g.stroke();
           g.fillStyle='#8a6b3a';for(let i=0;i<7;i++)g.fillRect(cx+(i-3)*14*k-3,GY-6-Math.sin(k*Math.PI)*(14+i%3*8),6,6);g.restore();}
+      }else if(an==='ornament'){ // 트리 요정: 꼭대기 별이 빛나고 → 장식 구슬이 범위에 쏟아짐
+        const m=Math.sin(q*Math.PI);sy=1+0.06*m;oy-=4*m;
+        g.save();const sx0=u.x,sy0=GY-h-6;const sg=g.createRadialGradient(sx0,sy0,2,sx0,sy0,30+20*m);sg.addColorStop(0,'rgba(255,240,150,'+(0.9*m)+')');sg.addColorStop(1,'rgba(255,240,150,0)');g.fillStyle=sg;g.fillRect(sx0-50,sy0-50,100,100);
+        const cols=['#ff4a4a','#ffd84a','#4ab4ff','#ff8ad0','#7dff9b','#ffffff'];
+        for(let i=0;i<9;i++){const d=(0.12+0.1*i)*T.range,bx=u.x+dir*d,st=0.15+(i%3)*0.08,k=Math.max(0,Math.min(1,(q-st)/0.45));if(k<=0)continue;
+          const by=-20+(GY-10+20)*k;g.globalAlpha=k<1?1:Math.max(0,1-(q-st-0.45)*4);g.fillStyle=cols[i%6];g.beginPath();g.arc(bx,by,5,0,7);g.fill();g.fillStyle='#ffffffcc';g.fillRect(bx-2,by-3,2,2);
+          if(k>=1){g.strokeStyle=cols[i%6];g.lineWidth=2;g.beginPath();g.arc(bx,GY-8,6+(q-st-0.45)*40,0,7);g.stroke();}}
+        g.restore();
       }else if(an==='spin'){ // 불가사리: 빙글 돌며 별 표창 투척
         rot=dir*q*Math.PI*4;const sx0=u.x+dir*w/2,len=T.range*Math.min(1,q*1.4),x=sx0+dir*len,y=GY-h*0.55;
         g.save();g.translate(x,y);g.rotate(q*20);g.globalAlpha=Math.min(1,p*3);g.fillStyle=T.acc||'#ffe08a';
@@ -173,7 +183,14 @@ function mathBg(){
   rg=g.createRadialGradient(W-40,GY-40,10,W-40,GY-40,200);rg.addColorStop(0,'#3bb0ff44');rg.addColorStop(1,'#3bb0ff00');g.fillStyle=rg;g.fillRect(W-300,0,300,300);
 }
 function bg(){
-  if(isMathCH(CH)){mathBg();return;}
+  if(isMathCH(CH)){mathBg();snowFx();return;}
+  bgBase();snowFx();
+}
+// 크리스마스 이벤트 기간: 전장에 눈이 내려요
+function snowFx(){if(typeof xmasOn!=='function'||!xmasOn())return;const t=S.t;g.save();g.fillStyle='#ffffff';
+  for(let i=0;i<46;i++){const x=((i*97.3+Math.sin(t*0.8+i)*14+t*(8+i%4*3))%(W+20))-10,y=((i*53.7+t*(22+i%5*7))%(GY+20))-10;g.globalAlpha=0.55+0.45*((i%3)/2);const r=i%6?2:3;g.fillRect(x,y,r,r);}
+  g.globalAlpha=0.5;g.fillRect(-20,GY-2,W+40,3);g.restore();}
+function bgBase(){
   const th=theme(stageIdx),B=BGT[th],t=S.t;
   const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,B[0]);gr.addColorStop(1,B[1]);g.fillStyle=gr;g.fillRect(-20,-20,W+40,340);
   if(B[6]){const n=[0,26,64,120][B[6]];g.fillStyle='#fff';for(let i=0;i<n;i++){g.globalAlpha=0.3+0.7*Math.abs(Math.sin(t*1.4+i*1.7));const big=i%9===0;g.fillRect((i*97.3)%W,(i*53.7)%(GY-70),big?3:2,big?3:2);}g.globalAlpha=1;}
@@ -204,6 +221,7 @@ function draw(){
   g.save();if(S.shake>0)g.translate((Math.random()-.5)*S.shake*14,(Math.random()-.5)*S.shake*10);
   bg();drawEnemyBase(10,150);drawCan(W-60,150);
   castleHpText(Math.ceil(S.en.hp)+' / '+Math.round(S.en.max),Math.ceil(S.my.hp)+' / '+Math.round(S.my.max));
+  if(S.zones)for(const z of S.zones)drawAcidPuddle(g,z);
   for(const d of S.dust){const q=d.t/0.4;g.globalAlpha=0.5*(1-q);g.fillStyle='#efe3c4';g.fillRect(d.x-2-q*6,GY-3-q*9,4+q*6,3+q*2);}g.globalAlpha=1;
   for(const u of S.units)dsp(u,0);
   for(const f of S.fx)dsp(f.u,f.t);
