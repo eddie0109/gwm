@@ -26,6 +26,8 @@ const traitProgressFor=(traits,progresses)=>Math.max(0,...(traits||[]).map(t=>pr
 // 보물 완성 시 해당 속성 적으로부터 받는 모든 피해 50% 감소, 해당 속성 적에게 주는 피해 50% 증가.
 const treasureIncomingMult=(traits,progresses)=>1-0.5*traitProgressFor(traits,progresses);
 const treasureOutgoingMult=(traits,progresses)=>1+0.5*traitProgressFor(traits,progresses);
+// 적 처치 보상 돈 배율 (냥코식): 기본 ×1.25 × 회계력(최대 ×1.6) × 세계편 보물 모은 비율(올보물 ×2) → 올보물·회계력 최대 ×4
+const killMoneyMult=()=>KILL_MONEY*(1+0.6*basicProgress('accounting'))*(1+totalTreasure()/(ALLT.length*3));
 const basicProgress=(key)=>Math.min(1,(basicLv[key]||1)/20);
 const walletCapacity=()=>Math.round((600+(6000-600)*(economicProgress(0)+basicProgress('wallet'))/2)/100)*100;
 const incomeMultiplier=()=>1+1.75*(economicProgress(1)+basicProgress('worker'))/2;
