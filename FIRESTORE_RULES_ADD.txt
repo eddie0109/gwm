@@ -1,3 +1,4 @@
+// ※ 전체 규칙은 저장소의 firestore.rules 파일에 있어요. 콘솔 규칙을 그 파일 내용으로 통째로 바꾸면 됩니다.
 // Firebase Console → Firestore Database → 규칙
 // 중요: 이 코드는 기존 rules_version = '2'; service cloud.firestore {
 // match /databases/{database}/documents { ... } } 안에 추가해야 합니다.
