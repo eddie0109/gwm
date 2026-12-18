@@ -28,6 +28,7 @@ function creatorUnlock(){
   for(const ch of [0,1,2])for(const item of ALLT)trc[treasureKey(ch,item)]=1;
   for(const ch of [3,4,5])for(const item of FUTURE_ITEMS)trc[treasureKey(ch,item)]=1;
   for(const b of VTS_BOSSES)vtsCleared[b.id]=1;
+  if(typeof XMAS_SETS!=='undefined')for(const set of XMAS_SETS)xev[set.id]=20; // 크리스마스 한정 스테이지 전부 클리어
   for(const u of MY){own[u.id]=1;
     if(u.t==='N'){lv[u.id]=20;plusLv[u.id]=Math.max(plusLv[u.id]||0,10);}else lv[u.id]=30;
     const c=u.trn;if(c){const t={hp:0,atk:0,spd:0};let left=c.pool;for(const k of ['atk','hp','spd']){const n=Math.min(c.max[k],left);t[k]=n;left-=n;}tn[u.id]=t;}}
