@@ -42,6 +42,7 @@ function buildVTSStages(){
      :'체력 '+vtsFmt(boss.hp)+(boss.multi?' (여러 마리)':'')+' · 공격력 '+boss.atk.toLocaleString()+' · 사거리 '+boss.range+(boss.area?' · 범위 공격':' · 단일 공격');
    legendRow(box,img,boss.name+' · 초고난도'+(vtsCleared[boss.id]?' ✓ 클리어':''),[detail,(boss.note?boss.note+' · ':'')+(own[boss.reward]?'획득 완료: '+boss.name:'최초 클리어 보상: '+boss.name+' 캐릭터')],()=>startVTSStage(i));
  });
+ if(typeof xmasOn==='function'&&xmasOn())buildXmasSets(box);
  const h=document.createElement('h3');h.textContent='⭐ 경험치 스테이지';box.appendChild(h);
  const p=document.createElement('p');p.textContent='언제든 반복 도전 가능. 승리하면 많은 XP를 받아요. 초상급부터는 적 성을 때리면 보스가 나와요.';box.appendChild(p);
  XP_STAGES.forEach((x,i)=>{
@@ -61,6 +62,10 @@ function spawnVTSBoss(boss,x,quiet){
 // 건우 스토리 공통 진행: 여러 마리 보스 순차 출현 · 무리 추가 · 성 피격 증원 / 경험치 스테이지 출현
 function legendTick(dt){
  const hitCastle=S.en.hp<S.en.max;
+ if(S.xmasStage){const st=xmasStageDef(S.xmSet,S.xmIdx);S.eSpawn-=dt;
+   if(st.boss&&hitCastle&&!S.bossOut){S.bossOut=true;spawnEn(st.boss,true);}
+   if(S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<12){const n=S.spawnN%5===4?2:1;for(let k=0;k<n;k++)spawnEn(st.pool[Math.floor(S.rng()*st.pool.length)],false);S.spawnN++;S.eSpawn=st.interval*(0.8+S.rng()*0.5);}
+   return;}
  if(S.xpStage){const x=XP_STAGES[S.xpIdx];S.eSpawn-=dt;
    if(x.boss&&hitCastle&&!S.bossOut){S.bossOut=true;spawnEn(x.boss,true);}
    if(S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<12){const n=S.spawnN%5===4?3:1;for(let k=0;k<n;k++)spawnEn(x.pool[Math.floor(S.rng()*x.pool.length)],false);S.spawnN++;S.eSpawn=x.interval*(0.8+S.rng()*0.5);}
@@ -112,4 +117,47 @@ function startVTSStage(i){
  S=legendBaseState({vtsStage:i,en:{hp:castle,max:castle},retry:()=>startVTSStage(i)});applyWk();
  // 보스는 적 성을 처음 때리면 등장 (legendTick)
  legendLaunch(boss.name+' 초고난도');
+}
+
+// ════════ 🎄 크리스마스 한정 스테이지 (건우 스토리) ════════
+// 세트마다 20스테이지(순서대로 개방). 20스테이지까지 모두 깨면 보석 1000개 + 세트 전용 EX 캐릭터(04b-christmas.js).
+// 적들은 모두 산타 모자를 쓰고 나와요. 진행은 계정 저장(xev)에 남아요.
+const XMAS_SETS=[
+ {id:'s1',name:'🏘️ 눈 내리는 마을',reward:'xm_ginger',mult:1.4,pool:'DSTPJBHG',mid:'G',boss:'X',stage:5},
+ {id:'s2',name:'🏭 산타의 선물 공장',reward:'xm_sleigh',mult:2.6,pool:'HGBJRZLKQ',mid:'N',boss:'F',stage:20},
+ {id:'s3',name:'🏰 얼음 여왕의 궁전',reward:'xm_flake',mult:4.2,pool:'LKQNXMUZY',mid:'Y',boss:'C',stage:35}
+];
+function xmasStageDef(si,i){
+ const set=XMAS_SETS[si],k=Math.min(set.pool.length,3+Math.floor(i/3));
+ return {mult:+(set.mult*(1+i*0.07)).toFixed(2),castle:Math.round((5000+i*1400)*set.mult/1.4),pool:set.pool.slice(0,k),interval:Math.max(1.8,3.2-i*0.06),
+   boss:i===19?set.boss:i===9?set.mid:''};
+}
+function buildXmasSets(box){
+ const h=document.createElement('h3');h.textContent='🎄 크리스마스 한정 스테이지 (~1/7)';box.appendChild(h);
+ const p=document.createElement('p');p.textContent='세트마다 20스테이지. 20스테이지까지 모두 깨면 보석 1000개와 새 EX 캐릭터를 받아요. 10스테이지와 20스테이지는 성을 때리면 보스가 나와요.';box.appendChild(p);
+ XMAS_SETS.forEach((set,si)=>{
+   const done=xev[set.id]||0,rew=MY.find(u=>u.id===set.reward),card=document.createElement('div');card.className='tr xm-set';
+   const head=document.createElement('div');head.className='xm-head';
+   const ic=document.createElement('canvas');ic.className='ic';ic.width=rew.grid[0].length*3;ic.height=rew.grid.length*3;spr(rew.grid,0,0,3,false,pl(rew),ic.getContext('2d'));
+   const t=document.createElement('span');t.innerHTML='<b>'+set.name+'</b> '+(done>=20?'<span class="xm-clear">✔ 완료</span>':'<small>('+done+' / 20)</small>')+'<br><small>완료 보상: 💎 1000 + EX 「'+rew.name+'」'+(own[rew.id]?' (획득함)':'')+'</small>';
+   head.append(ic,t);card.appendChild(head);
+   const grid=document.createElement('div');grid.className='xm-grid';
+   for(let i=0;i<20;i++){const b=document.createElement('button'),open=i<=done,st=xmasStageDef(si,i);b.textContent=(i+1)+(st.boss?'👑':'');b.className=i<done?'cl':'';b.disabled=!open;
+     b.title=open?'STAGE '+(i+1)+' · 적 ×'+st.mult:'이전 스테이지를 먼저 깨세요';b.onclick=()=>startXmasStage(si,i);grid.appendChild(b);}
+   card.appendChild(grid);box.appendChild(card);
+ });
+}
+function startXmasStage(si,i){
+ const set=XMAS_SETS[si],st=xmasStageDef(si,i);if(!set||i>(xev[set.id]||0))return;
+ stageIdx=set.stage;CH=0;$('unitInfoLayer').classList.add('hide');speedUp=false;renderSpeedToggle();buildSlots(LEGEND_CM);
+ S=legendBaseState({xmasStage:true,xmSet:si,xmIdx:i,en:{hp:st.castle,max:st.castle},mult:st.mult,eSpawn:1.5,rng:stageRng(7000+si*100+i),retry:()=>startXmasStage(si,i)});applyWk();
+ legendLaunch('🎄 '+set.name+' · STAGE '+(i+1)+(st.boss?' 👑':''));
+}
+function legendXmasWin(){
+ const set=XMAS_SETS[S.xmSet],i=S.xmIdx,first=i>=(xev[set.id]||0),gx=Math.round((1500+i*250)*(1+S.xmSet*0.8)*(first?1:0.3));
+ xp+=gx;qs.wins++;S.xpg=gx;
+ if(first)xev[set.id]=i+1;
+ S.drop=first?'크리스마스 스테이지 '+(i+1)+' 첫 클리어!':'크리스마스 스테이지 재도전 클리어!';
+ if(first&&i===19){em+=1000;S.drop2='🎁 '+set.name+' 완료! 💎 1000';if(!own[set.reward]){own[set.reward]=1;S.drop2+=' + EX 「'+MY.find(u=>u.id===set.reward).name+'」 획득!';}}
+ save();
 }

@@ -8,7 +8,7 @@ function update(dt){
   S.shake=Math.max(0,S.shake-dt);S.bw=Math.max(0,S.bw-dt);
   if(!S.vtsMode&&!S.boss&&d[2]&&S.en.hp<S.en.max){S.boss=true;spawnEn(d[2],true);}
   S.eSpawn-=dt;
-  if(S.vtsMode&&!S.xpStage&&S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<9){
+  if(S.vtsMode&&!S.xpStage&&!S.xmasStage&&S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<9){
     const boss=VTS_BOSSES[S.vtsStage],pool=boss.support;
     spawnEn(pool[S.spawnN%pool.length],false);S.spawnN++;
     S.eSpawn=boss.interval;
@@ -53,7 +53,7 @@ function update(dt){
   S.fx.forEach(f=>f.t+=dt);S.fx=S.fx.filter(f=>f.t<0.6);S.pop.forEach(p=>p.t+=dt);S.pop=S.pop.filter(p=>p.t<0.7);
   S.dust.forEach(p=>p.t+=dt);S.dust=S.dust.filter(p=>p.t<0.4);S.spk.forEach(p=>p.t+=dt);S.spk=S.spk.filter(p=>p.t<0.25);S.ring.forEach(r=>r.t+=dt);S.ring=S.ring.filter(r=>r.t<0.8);
   S.my.hp=Math.max(0,S.my.hp);S.en.hp=Math.max(0,S.en.hp);
-  if(S.en.hp<=0){S.over='win';sfx('win');if(S.xpStage){legendXPWin();}else if(S.vtsMode){
+  if(S.en.hp<=0){S.over='win';sfx('win');if(S.xpStage){legendXPWin();}else if(S.xmasStage){legendXmasWin();}else if(S.vtsMode){
     const boss=VTS_BOSSES[S.vtsStage],first=!vtsCleared[boss.id],gx=first?9000:1800;
     xp+=gx;qs.wins++;S.xpg=gx;vtsCleared[boss.id]=1;
     if(!own[boss.reward]){own[boss.reward]=1;S.drop2='캐릭터 획득: '+boss.name+'!';}

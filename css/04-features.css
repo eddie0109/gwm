@@ -143,3 +143,15 @@
 #adminPanel p{margin:0!important;font-size:.85rem;opacity:1!important}
 #adminPanel input{background:#fff;color:#222;border-color:#888}
 #adminPanel .nav button{font-size:.85rem}
+/* 뽑기: 버튼 여러 개 + 10회 결과 */
+#gp .nav button{font-size:.8rem;padding:8px 4px}
+.g10{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:3px}
+.g10c{font-size:.7rem;padding:1px 6px;border-radius:8px;border:1px solid #0005;color:#222}
+.g10c i{font-style:normal;color:#2a7a2a}.g10c b{color:#c0392b}
+/* 크리스마스 한정 스테이지 */
+.xm-set{margin:6px 0;padding:8px}
+.xm-head{display:flex;align-items:center;gap:10px}.xm-head canvas{max-height:44px}
+.xm-clear{color:#1d7a2a;font-weight:900}
+.xm-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
+.xm-grid button{padding:5px 0;font-size:.8rem}
+.xm-grid button.cl{background:linear-gradient(#b8f5c4,#5cd68a);border-color:#1d5a2a}
