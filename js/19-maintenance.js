@@ -19,6 +19,22 @@ async function loadCfg(){
   }catch(e){MAINT.on=false;MAINT.err='점검 설정을 읽지 못했어요 (네트워크).';}
   MAINT.loaded=true;
 }
+// ── 제작자(gwcreater) 계정: 모든 스테이지 클리어 · 모든 보물 · 모든 캐릭터 보유 · 최대 레벨/특훈/기본 능력
+// 로그인할 때마다 자동으로 다시 채웁니다(새 캐릭터·스테이지가 추가돼도 바로 반영). 제작자 본인 저장 데이터에만 적용돼요.
+let creatorApplied='';
+function creatorUnlock(){
+  if(!isAdmin()||creatorApplied===user.uid)return;creatorApplied=user.uid;
+  for(let ch=0;ch<STS.length;ch++)for(let i=0;i<STS[ch].length;i++)cleared[ch*100+i]=1;
+  for(const ch of [0,1,2])for(const item of ALLT)trc[treasureKey(ch,item)]=1;
+  for(const ch of [3,4,5])for(const item of FUTURE_ITEMS)trc[treasureKey(ch,item)]=1;
+  for(const b of VTS_BOSSES)vtsCleared[b.id]=1;
+  for(const u of MY){own[u.id]=1;
+    if(u.t==='N'){lv[u.id]=20;plusLv[u.id]=Math.max(plusLv[u.id]||0,10);}else lv[u.id]=30;
+    const c=u.trn;if(c){const t={hp:0,atk:0,spd:0};let left=c.pool;for(const k of ['atk','hp','spd']){const n=Math.min(c.max[k],left);t[k]=n;left-=n;}tn[u.id]=t;}}
+  for(const k in basicLv)basicLv[k]=30;
+  save();toast('🛠 제작자 계정: 모든 스테이지·보물·캐릭터·최대 레벨을 적용했어요.');
+  if(!$('world').classList.contains('hide'))buildWorld();
+}
 function gate(){
   const block=MAINT.on&&!isAdmin()&&!adminLogin;
   $('maint').classList.toggle('hide',!block);
@@ -53,6 +69,6 @@ setInterval(()=>{void window.maintGate();},60000);
 // 로그인 상태(자동 로그인 포함)가 바뀌면 다시 판단
 let lastKey=null;setInterval(()=>{const k=user?(user.uid||user.id)+'|'+(user.login||''):'';if(k!==lastKey){lastKey=k;if(MAINT.loaded)gate();}},800);
 // 월드 화면이 열릴 때(로그인 완료) 관리자 로그인 모드 해제 후 다시 판단
-const worldObs=new MutationObserver(()=>{if(!$('world').classList.contains('hide')){adminLogin=false;gate();}});
+const worldObs=new MutationObserver(()=>{if(!$('world').classList.contains('hide')){adminLogin=false;gate();creatorUnlock();}}); // 저장 데이터를 다 불러온 뒤(월드 화면) 제작자 적용
 worldObs.observe($('world'),{attributes:true,attributeFilter:['class']});
 })();
