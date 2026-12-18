@@ -28,7 +28,7 @@ let SL=[],gres=null;
 const lvCap=()=>cleared[247]?30:cleared[147]?20:10; // XP 레벨 상한, +레벨은 무제한
 const lvCost=(u,L)=>Math.round(120*L*(0.7+0.3*L)*TM[u.t]/10)*10;
 const avail=u=>u.t==='N'?(u.unlock==null||!!cleared[u.unlock]||!!own[u.id]):!!own[u.id];
-const lockTxt=u=>u.ev==='xmas'?'🎄 크리스마스 이벤트 뽑기에서만 획득 (12/1 ~ 1/7)':u.id.startsWith('vts_')?u.name+' 전용 VTS 스테이지 승리 보상':u.t==='N'?(u.unlock+1)+'번 맵 클리어 또는 일반 뽑기':u.t==='EX'?({'fist':'1','cornbar':'2','healthytooth':'3'}[u.id]||'1')+'장 마지막 스테이지 보스를 쓰러뜨리면 획득':'레어 뽑기에서만 획득';
+const lockTxt=u=>u.xmasReward?'🎄 건우 스토리 크리스마스 한정 스테이지 20개를 모두 클리어하면 획득':u.ev==='xmas'?'🎄 크리스마스 이벤트 뽑기에서만 획득 (12/1 ~ 1/7)':u.id.startsWith('vts_')?u.name+' 전용 VTS 스테이지 승리 보상':u.t==='N'?(u.unlock+1)+'번 맵 클리어 또는 일반 뽑기':u.t==='EX'?({'fist':'1','cornbar':'2','healthytooth':'3'}[u.id]||'1')+'장 마지막 스테이지 보스를 쓰러뜨리면 획득':'레어 뽑기에서만 획득';
 const totalLevel=id=>(lv[id]||1)+(plusLv[id]||0);
 const evolveLevel=u=>10;
 const evolutionStage=u=>{

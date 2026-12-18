@@ -48,6 +48,7 @@ function buildGa(){
   const p=$('gp');p.innerHTML='';const busy=!!(gres&&gres.anim),pend=!!(gres&&gres.dup&&!gres.done);
   const msg=document.createElement('div');msg.style.cssText='min-height:22px;font-size:.9rem';
   if(busy)msg.textContent='뽑는 중…';
+  else if(gres&&gres.multi)msg.innerHTML='<b>10회 뽑기 결과</b><div class="g10">'+gres.multi.map(r=>'<span class="g10c" style="background:'+TIERC[r.u.t]+'">'+fm(r.u).name+(r.dup?' <i>+'+r.plus+'</i>':' <b>NEW</b>')+'</span>').join('')+'</div>';
   else if(gres)msg.innerHTML='<b>'+fm(gres.u).name+'</b> 획득! <small>'+(gres.dup?('중복 획득 '+gres.done+' · XP 레벨과 별도'):'새 캐릭터를 얻었어요!')+'</small>';
   else msg.innerHTML=chosenBanner===1?'<small>🎄 크리스마스 한정: 이벤트 레어 70% · 이벤트 슈퍼레어 25% · 이벤트 울슈레 5% (12/1 ~ 1/7)</small>':'<small>일반 뽑기: 기본 / 레어 뽑기: 공통 레어 70% · 공통 슈퍼레어 25% · 울슈레 5%</small>'; 
   p.appendChild(msg);
@@ -57,20 +58,31 @@ function buildGa(){
     mk('중복 강화 +'+next+' 받기',()=>{plusLv[gres.u.id]=next;gres.done='+'+next+' 적용! (XP Lv'+(lv[gres.u.id]||1)+'과 별도)';save();buildGa();},false);
     p.appendChild(row);return;}
   const lock=busy||pend;
-  if(chosenBanner===1){mk('🎄 크리스마스 뽑기 (🌟1)',()=>pull('x'),lock||rt<1);mk('🎄 크리스마스 뽑기 (💎150)',()=>pull('xe'),lock||em<150);}
-  else{mk('일반 뽑기 (🎫1)',()=>pull('n'),lock||tk<1);
-  mk('🌟 레어 뽑기 (🌟1)',()=>pull('r'),lock||rt<1);}
+  if(chosenBanner===1){mk('🎄 뽑기 (🌟1)',()=>pull('x',1,'rt'),lock||rt<1);mk('🎄 10회 (🌟10)',()=>pull('x',10,'rt'),lock||rt<10);mk('🎄 10회 (💎750)',()=>pull('x',10,'em'),lock||em<750);}
+  else{mk('일반 뽑기 (🎫1)',()=>pull('n',1,'tk'),lock||tk<1);mk('일반 10회 (🎫10)',()=>pull('n',10,'tk'),lock||tk<10);
+  mk('🌟 레어 (🌟1)',()=>pull('r',1,'rt'),lock||rt<1);mk('🌟 레어 10회 (🌟10)',()=>pull('r',10,'rt'),lock||rt<10);mk('🌟 레어 10회 (💎750)',()=>pull('r',10,'em'),lock||em<750);}
   mk('💎30 → 🎫1',()=>{em-=30;tk++;save();buildGa();},busy||em<30);
   mk('💎100 → 🌟1',()=>{em-=100;rt++;save();buildGa();},busy||em<100);
   p.appendChild(row);
 }
-function pull(kind){
-  if(gres&&(gres.anim||(gres.dup&&!gres.done)))return;
-  if(kind==='r'||kind==='x'){if(rt<1)return;rt--;}else if(kind==='xe'){if(em<150)return;em-=150;}else{if(tk<1)return;tk--;}
-  qs.ga++;
-  let pool;if(kind==='r'||kind==='x'||kind==='xe'){const x=Math.random(),tier=x<0.05?'UR':x<0.30?'SR':'R',ev=kind!=='r';pool=MY.filter(u=>u.t===tier&&(ev?u.ev==='xmas':!u.ev));}else pool=MY.filter(u=>u.t==='N');
+// 뽑기 1번: kind 'n' 일반(기본 캐릭터) / 'r' 레어(공통) / 'x' 크리스마스(이벤트 전용)
+function drawOne(kind){
+  let pool;
+  if(kind==='n')pool=MY.filter(u=>u.t==='N');
+  else{const x=Math.random(),tier=x<0.05?'UR':x<0.30?'SR':'R';pool=MY.filter(u=>u.t===tier&&(kind==='x'?u.ev==='xmas':!u.ev));}
   const u=pool[Math.floor(Math.random()*pool.length)],dup=avail(u);
-  if(dup)plusLv[u.id]=(plusLv[u.id]||0)+1;
-  else own[u.id]=1;
-  gres={u,dup,done:dup?'+'+plusLv[u.id]+' 강화 적용!':null,anim:1,kind};gst={mode:'anim',t0:performance.now(),kind};save();sfx('gacha',kind!=='n');buildGa();gStart();}
-
+  if(dup)plusLv[u.id]=(plusLv[u.id]||0)+1;else own[u.id]=1;
+  qs.ga++;return {u,dup,plus:plusLv[u.id]||0};
+}
+// n회 뽑기. pay: 'tk' 건우 티켓(1회당 1) / 'rt' 레어 티켓(1회당 1) / 'em' 보석(10회 750)
+const TIER_RANK={UR:4,SR:3,R:2,N:1,EX:0};
+function pull(kind,n,pay){
+  n=n||1;pay=pay||(kind==='n'?'tk':'rt');
+  if(gres&&(gres.anim||(gres.dup&&!gres.done)))return;
+  const cost=pay==='em'?(n===10?750:100*n):n;
+  if(pay==='tk'){if(tk<cost)return;tk-=cost;}else if(pay==='rt'){if(rt<cost)return;rt-=cost;}else{if(em<cost)return;em-=cost;}
+  const res=[];for(let i=0;i<n;i++)res.push(drawOne(kind));
+  const best=res.reduce((a,b)=>TIER_RANK[b.u.t]>TIER_RANK[a.u.t]||(TIER_RANK[b.u.t]===TIER_RANK[a.u.t]&&!b.dup&&a.dup)?b:a,res[0]);
+  gres={u:best.u,dup:best.dup,done:best.dup?'+'+best.plus+' 강화 적용!':null,anim:1,kind,multi:n>1?res:null};
+  gst={mode:'anim',t0:performance.now(),kind};save();sfx('gacha',kind!=='n'||best.u.t==='UR');buildGa();gStart();
+}
