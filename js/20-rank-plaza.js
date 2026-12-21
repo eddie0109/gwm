@@ -16,7 +16,6 @@ function rankStats(){
 }
 const FS_ROOT='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
 const canCloud=()=>!!(user&&user.type==='cloud'&&restAuth);
-const isCreator=()=>!!(user&&user.type==='cloud'&&user.login==='gwcreater'); // 제작자 계정은 모두 열려 있어 랭킹에서 빼요
 async function fsRun(kind,body,pub){ // kind: runQuery | runAggregationQuery. pub=true면 로그인 없이 (랭킹 보기)
  const h={'Content-Type':'application/json'};if(!pub||canCloud())h.Authorization='Bearer '+await restToken();
  const r=await fetch(FS_ROOT+':'+kind+(pub&&!canCloud()?'?key='+FB.apiKey:''),{method:'POST',headers:h,body:JSON.stringify(body)});
@@ -26,25 +25,39 @@ async function fsRun(kind,body,pub){ // kind: runQuery | runAggregationQuery. pu
 const qDocs=j=>(j||[]).filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),ut:x.document.updateTime,...fsDecF(x.document.fields)}));
 const fsWhere=(f,op,v)=>({fieldFilter:{field:{fieldPath:f},op,value:fsEnc(v)}});
 
-// ── 랭킹 올리기: 저장할 때마다 (점수가 바뀌었을 때만, 4초 모아서)
-let rankT=0,rankLast='';
-function rankPush(){
- if(!canCloud()||isCreator())return; // 제작자 계정은 랭킹에서 빼요
- clearTimeout(rankT);rankT=setTimeout(async()=>{
-   const s=rankStats(),key=user.uid+'|'+s.score+'|'+user.name;if(key===rankLast)return;
-   try{await fsReq('PATCH','rankings/'+encodeURIComponent(user.uid),{fields:fsEncF({name:String(user.name||'건우').slice(0,20),lv:s.lv,clears:s.clears,score:s.score,t:Date.now()})});rankLast=key;}
-   catch(e){console.warn('[랭킹 저장]',e);}
- },4000);
+// ── 랭킹 올리기: 무조건 자동으로
+// 로그인할 때 · 저장할 때마다 · 랭킹을 열 때 · 30초마다 점수를 확인해서 바뀌었으면 올려요. 실패하면 다음 확인 때 다시 시도해요.
+// 아이디 로그인(REST)도, 예전 구글 로그인(SDK)도 모두 올라가요. (게스트·닉네임 플레이는 서버 계정이 없어 올릴 수 없어요)
+const rankUser=()=>!!(user&&user.type==='cloud'&&user.uid&&(restAuth||(fbA&&fbA.currentUser)));
+let rankT=0,rankLast='',rankBusy=null;
+async function rankUpload(force){
+ if(!rankUser())return false;
+ const s=rankStats(),name=String(user.name||'건우').slice(0,20),key=user.uid+'|'+s.score+'|'+s.lv+'|'+name;
+ if(!force&&key===rankLast)return true;
+ if(rankBusy)return rankBusy;
+ const data={name,lv:s.lv,clears:s.clears,score:s.score,t:Date.now()};
+ rankBusy=(async()=>{
+   try{
+     if(restAuth&&user.rest!==false&&restAuth.uid===user.uid)await fsReq('PATCH','rankings/'+encodeURIComponent(user.uid),{fields:fsEncF(data)});
+     else await fbDb.collection('rankings').doc(user.uid).set(data);
+     rankLast=key;return true;
+   }catch(e){console.warn('[랭킹 저장]',e);return false;}
+   finally{rankBusy=null;}
+ })();
+ return rankBusy;
 }
+function rankPush(){clearTimeout(rankT);rankT=setTimeout(()=>{void rankUpload();},1500);}
 {const _push=cloudPush;cloudPush=function(){_push();rankPush();};}
+setInterval(()=>{void rankUpload();},30000);
+{let lastU='';setInterval(()=>{const k=rankUser()?user.uid:'';if(k&&k!==lastU){lastU=k;rankLast='';rankPush();}else if(!k)lastU='';},2000);} // 로그인하자마자 올리기
 
 // ── 랭킹 화면
 async function buildRank(){
  const box=$('rankList'),me=rankStats();
  $('rankMine').innerHTML='<b>내 점수 '+me.score.toLocaleString()+'</b> <small>= 총 합계 레벨 '+me.lv.toLocaleString()+' + 스테이지 클리어 '+me.clears.toLocaleString()+'개</small>'+
-   (canCloud()?(typeof isAdmin==='function'&&isAdmin()?' <small>(제작자 계정은 랭킹에 오르지 않아요)</small>':' <small id="rankPos">순위 확인 중…</small>'):' <small>· 클라우드 계정(아이디)으로 로그인하면 랭킹에 올라가요</small>');
+   (rankUser()?' <small id="rankPos">순위 확인 중…</small>':' <small>· 클라우드 계정(아이디)으로 로그인하면 랭킹에 올라가요</small>');
  box.innerHTML='<p class="rk-wait">랭킹을 불러오는 중…</p>';
- if(canCloud())rankPush();
+ await rankUpload(true);
  try{
    const j=await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:100}},true);
    const list=qDocs(j);box.innerHTML='';
@@ -52,7 +65,7 @@ async function buildRank(){
    list.forEach((d,i)=>{const row=document.createElement('div');row.className='tr rk-row'+(user&&d.id===user.uid?' me':'')+(i<3?' top'+(i+1):'');
      row.innerHTML='<span class="rk-no">'+(['🥇','🥈','🥉'][i]||(i+1))+'</span><b class="rk-name"></b><span class="rk-score">'+(+d.score||0).toLocaleString()+'점</span><small>레벨 '+(+d.lv||0).toLocaleString()+' · 클리어 '+(+d.clears||0).toLocaleString()+'</small>';
      row.querySelector('.rk-name').textContent=d.name||'건우';box.appendChild(row);});
-   if(canCloud()&&$('rankPos')){
+   if(rankUser()&&$('rankPos')){
      const a=await fsRun('runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'rankings'}],where:fsWhere('score','GREATER_THAN',me.score)},aggregations:[{alias:'n',count:{}}]}},true);
      const n=+((a[0]&&a[0].result&&a[0].result.aggregateFields&&a[0].result.aggregateFields.n&&a[0].result.aggregateFields.n.integerValue)||0);
      $('rankPos').textContent='· 지금 '+(n+1).toLocaleString()+'위';}
