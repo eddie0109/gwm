@@ -16,7 +16,7 @@ let basicLv={wallet:1,worker:1,research:1,accounting:1,baseHp:1,cannon:1},upCate
 let UID='guest',user=null,cleared={},trc={},lv={},plusLv={},xp=0,tk=2,em=0,rt=1,own={},fsel={},tn={},form=[],qc={},qs={wins:0,kills:0,cn:0,wk:1,ga:0},seenEnemies={},vtsCleared={},daily={last:'',streak:0,total:0,history:[]},energy={value:100,updated:Date.now()},CH=0;
 const K=k=>k+(UID==='guest'?'':'@'+UID); // 게스트는 예전 저장 키를 그대로 사용
 const ck=i=>CH*100+i; // 클리어 기록 키: 1장 0~47, 2장 100~147, 3장 200~247
-const snap=()=>({clear:cleared,trc,lv,xp,meta:{tk,em,rt,own,fsel,plusLv,tn,form,qc,qs,basicLv,seenEnemies,vtsCleared,daily,energy,mig,pq,xev}});
+const snap=()=>({clear:cleared,trc,lv,xp,meta:{tk,em,rt,own,fsel,plusLv,tn,form,qc,qs,basicLv,seenEnemies,vtsCleared,daily,energy,mig,pq,xev,tks}});
 function grantClearedRewards(){if(cleared[47])own.fist=1;if(cleared[147])own.cornbar=1;if(cleared[247])own.healthytooth=1;}
 function applyData(d){const m=d.meta||{};cleared=d.clear||{};trc=d.trc||{};
   // 기존 단일 보물 저장을 1장 보물로 이관 (로그인 계정별 저장 호환)
@@ -24,7 +24,7 @@ function applyData(d){const m=d.meta||{};cleared=d.clear||{};trc=d.trc||{};
   for(const item of ALLT)delete trc[item];lv=d.lv||{};plusLv=m.plusLv||{};xp=+d.xp||0;
   basicLv=Object.assign({wallet:1,worker:1,research:1,accounting:1,baseHp:1,cannon:1},m.basicLv||{});
   tk=m.tk===undefined?2:+m.tk||0;em=+m.em||0;rt=m.rt===undefined?1:+m.rt||0;own=m.own||{};fsel=m.fsel||{};tn=m.tn||{};form=Array.isArray(m.form)?m.form:[];qc=m.qc||{};
-  qs=Object.assign({wins:0,kills:0,cn:0,wk:1,ga:0},m.qs||{});seenEnemies=m.seenEnemies||{};vtsCleared=m.vtsCleared||{};daily=Object.assign({last:'',streak:0,total:0,history:[]},m.daily||{});energy=Object.assign({value:100,updated:Date.now()},m.energy||{});mig=m.mig||{};pq=m.pq||{};xev=m.xev||{};migrateFutureTreasures();grantClearedRewards();resetVTSOnce();xmasGift();}
+  qs=Object.assign({wins:0,kills:0,cn:0,wk:1,ga:0},m.qs||{});seenEnemies=m.seenEnemies||{};vtsCleared=m.vtsCleared||{};daily=Object.assign({last:'',streak:0,total:0,history:[]},m.daily||{});energy=Object.assign({value:100,updated:Date.now()},m.energy||{});mig=m.mig||{};pq=m.pq||{};xev=m.xev||{};tks=m.tks||{};migrateFutureTreasures();grantClearedRewards();resetVTSOnce();xmasGift();}
 // 🎄 크리스마스 선물: 이벤트 기간에 접속한 모든 계정에 보석 3000개 (계정당 한 번)
 let xmasGiftToast=false;
 function xmasGift(){if(typeof xmasOn!=='function'||!xmasOn()||mig.xmasGift2026)return;em+=3000;mig.xmasGift2026=1;
@@ -35,7 +35,7 @@ function resetVTSOnce(){if(mig.vtsReset1)return;
   form=form.filter(id=>!String(id).startsWith('vts_'));vtsCleared={};mig.vtsReset1=1;}
 function loadAll(){const j=(k,d)=>{try{return JSON.parse(localStorage.getItem(K(k))||'null')||d;}catch(e){return d;}};let x=0;try{x=+localStorage.getItem(K('gw_xp'))||0;}catch(e){}
   applyData({clear:j('gw_clear',{}),trc:j('gw_trc',{}),lv:j('gw_lv',{}),xp:x,meta:j('gw_meta',{})});}
-let fbA=null,fbDb=null,pushT=0,mig={},pq={},xev={}; // xev: 크리스마스 한정 스테이지 진행 {세트id: 깬 스테이지 수} // pq: 일일·주간·월간 퀘스트 기준점과 수령 기록
+let fbA=null,fbDb=null,pushT=0,mig={},pq={},xev={},tks={}; // tks: 건우 티켓 스테이지 하루 도전 기록 {d:날짜,n:횟수} // xev: 크리스마스 한정 스테이지 진행 {세트id: 깬 스테이지 수} // pq: 일일·주간·월간 퀘스트 기준점과 수령 기록
 function save(){try{const d=snap();localStorage.setItem(K('gw_clear'),JSON.stringify(d.clear));localStorage.setItem(K('gw_trc'),JSON.stringify(d.trc));localStorage.setItem(K('gw_lv'),JSON.stringify(d.lv));localStorage.setItem(K('gw_xp'),String(d.xp));localStorage.setItem(K('gw_meta'),JSON.stringify(d.meta));}catch(e){}cloudPush();}
 const ldScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('스크립트를 불러오지 못했어요'));document.head.appendChild(s);});
 let fbReady=null; // 여러 곳에서 동시에 불러도 Firebase는 한 번만 로드

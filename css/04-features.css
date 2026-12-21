@@ -3,8 +3,8 @@
 #speedToggle{font-size:13px;line-height:1.1;padding:6px 10px;min-width:116px;border:3px solid #25170c;border-bottom-width:5px;border-radius:6px;background:linear-gradient(#e6e1d8,#b8afa3);color:#372b1b;font-weight:900;cursor:pointer;white-space:nowrap}
 #speedToggle.on{background:linear-gradient(#fff6a5,#ffce38 52%,#f47a20);color:#2a1507}
 /* ===== 월드 선택 / 챕터 탭 / 보물 세트 ===== */
-.wgrid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-content:center;padding:6px 2px}
-.wcard{height:285px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;font-size:1.2rem;line-height:1.3;white-space:normal;text-align:center}
+.wgrid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:center;padding:6px 2px}
+.wcard{height:205px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;font-size:1.2rem;line-height:1.3;white-space:normal;text-align:center}
 .wcard .wi{font-size:3rem;line-height:1}
 .wcard small{font-weight:800;font-size:.78rem;opacity:.85;line-height:1.35}
 .wcard.wip{filter:grayscale(.85) brightness(.88)}
@@ -155,3 +155,26 @@
 .xm-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .xm-grid button{padding:5px 0;font-size:.8rem}
 .xm-grid button.cl{background:linear-gradient(#b8f5c4,#5cd68a);border-color:#1d5a2a}
+
+/* 🏆 랭킹 · 🤝 트레이딩 플라자 */
+#rankList,#plList,#plMine{overflow-y:auto;min-height:0;padding:2px 4px 12px}
+#rankList{flex:1}
+.rk-mine{margin:0}.rk-wait{text-align:center;opacity:.8;padding:18px}
+.rk-row{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:2px 10px;padding:7px 12px;margin-bottom:5px}
+.rk-row small{grid-column:2/4}
+.rk-no{grid-row:1/3;font-size:1.3rem;font-weight:900;text-align:center}
+.rk-name{font-size:1.02rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-score{font-weight:900;font-size:1.05rem}
+.rk-row.me{outline:3px solid #ff8a2a}
+.rk-row.top1{background:linear-gradient(135deg,#fff6b8,#ffd84a)}.rk-row.top2{background:linear-gradient(135deg,#f4f7fb,#c8d2de)}.rk-row.top3{background:linear-gradient(135deg,#ffe2c4,#e0a56a)}
+.pl-wallet{font-weight:800;font-size:.95rem}
+.pl-cols{flex:1;min-height:0;display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+.pl-col{min-height:0;display:flex;flex-direction:column}
+.pl-col h3{margin:4px 0}
+#plList{flex:1}#plMine{flex:1}
+.pl-row{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-bottom:6px}
+.pl-row span{flex:1}.pl-row.mine{flex-wrap:wrap}.pl-row.mine small{flex-basis:100%;order:3}
+.pl-form{display:flex;flex-direction:column;gap:6px;margin:0}
+.pl-form label{display:flex;align-items:center;gap:6px;font-weight:800;font-size:.88rem}
+.pl-form select{flex:1;padding:4px;font-size:.9rem}
+.pl-form input{width:84px;padding:4px;font-size:.9rem}
