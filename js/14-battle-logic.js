@@ -8,7 +8,7 @@ function update(dt){
   S.shake=Math.max(0,S.shake-dt);S.bw=Math.max(0,S.bw-dt);
   if(!S.vtsMode&&!S.boss&&d[2]&&S.en.hp<S.en.max){S.boss=true;spawnEn(d[2],true);}
   S.eSpawn-=dt;
-  if(S.vtsMode&&!S.xpStage&&!S.xmasStage&&S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<9){
+  if(S.vtsMode&&!S.xpStage&&!S.tkStage&&!S.xmasStage&&S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<9){
     const boss=VTS_BOSSES[S.vtsStage],pool=boss.support;
     spawnEn(pool[S.spawnN%pool.length],false);S.spawnN++;
     S.eSpawn=boss.interval;
