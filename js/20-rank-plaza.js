@@ -1,0 +1,133 @@
+// 건우 대전쟁 · 20-rank-plaza.js
+// ════════ 🏆 랭킹 · 🤝 트레이딩 플라자 ════════
+// 랭킹 점수 = 총 합계 레벨(보유 캐릭터 레벨 + 강화 수치의 합) + 스테이지 클리어 개수.
+//   클라우드 계정의 점수는 rankings/{uid} 문서에 올라가요. 누구나 볼 수 있어요.
+// 트레이딩 플라자: 클라우드 계정끼리 🎫 건우 티켓 · 🌟 레어 티켓 · 💎 보석을 서로 바꿔요.
+//   거래를 올리면 내놓은 재화는 플라자에 맡겨지고(내 계정에서 빠짐), 누가 수락하면 그 사람이 대가를 내고 물건을 받아요.
+//   올린 사람은 플라자에 들어올 때 받을 대가를 자동으로 챙겨요. 수락되기 전에는 취소하면 그대로 돌려받아요.
+//   trades/{id} 문서를 씁니다. Firestore 규칙은 firestore.rules 참고.
+
+// ── 점수 계산
+function rankStats(){
+ let lvSum=0;for(const u of MY)if(avail(u))lvSum+=(+lv[u.id]||1)+(+plusLv[u.id]||0);
+ let clears=Object.values(cleared).filter(Boolean).length+Object.values(vtsCleared).filter(Boolean).length;
+ for(const v of Object.values(xev))clears+=+v||0;
+ return {lv:lvSum,clears,score:lvSum+clears};
+}
+const FS_ROOT='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
+const canCloud=()=>!!(user&&user.type==='cloud'&&restAuth);
+const isCreator=()=>!!(user&&user.type==='cloud'&&user.login==='gwcreater'); // 제작자 계정은 모두 열려 있어 랭킹에서 빼요
+async function fsRun(kind,body,pub){ // kind: runQuery | runAggregationQuery. pub=true면 로그인 없이 (랭킹 보기)
+ const h={'Content-Type':'application/json'};if(!pub||canCloud())h.Authorization='Bearer '+await restToken();
+ const r=await fetch(FS_ROOT+':'+kind+(pub&&!canCloud()?'?key='+FB.apiKey:''),{method:'POST',headers:h,body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>[]);if(!r.ok)throw new Error((j[0]&&j[0].error&&j[0].error.status)||(j.error&&j.error.status)||('HTTP '+r.status));
+ return j;
+}
+const qDocs=j=>(j||[]).filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),ut:x.document.updateTime,...fsDecF(x.document.fields)}));
+const fsWhere=(f,op,v)=>({fieldFilter:{field:{fieldPath:f},op,value:fsEnc(v)}});
+
+// ── 랭킹 올리기: 저장할 때마다 (점수가 바뀌었을 때만, 4초 모아서)
+let rankT=0,rankLast='';
+function rankPush(){
+ if(!canCloud()||isCreator())return; // 제작자 계정은 랭킹에서 빼요
+ clearTimeout(rankT);rankT=setTimeout(async()=>{
+   const s=rankStats(),key=user.uid+'|'+s.score+'|'+user.name;if(key===rankLast)return;
+   try{await fsReq('PATCH','rankings/'+encodeURIComponent(user.uid),{fields:fsEncF({name:String(user.name||'건우').slice(0,20),lv:s.lv,clears:s.clears,score:s.score,t:Date.now()})});rankLast=key;}
+   catch(e){console.warn('[랭킹 저장]',e);}
+ },4000);
+}
+{const _push=cloudPush;cloudPush=function(){_push();rankPush();};}
+
+// ── 랭킹 화면
+async function buildRank(){
+ const box=$('rankList'),me=rankStats();
+ $('rankMine').innerHTML='<b>내 점수 '+me.score.toLocaleString()+'</b> <small>= 총 합계 레벨 '+me.lv.toLocaleString()+' + 스테이지 클리어 '+me.clears.toLocaleString()+'개</small>'+
+   (canCloud()?(typeof isAdmin==='function'&&isAdmin()?' <small>(제작자 계정은 랭킹에 오르지 않아요)</small>':' <small id="rankPos">순위 확인 중…</small>'):' <small>· 클라우드 계정(아이디)으로 로그인하면 랭킹에 올라가요</small>');
+ box.innerHTML='<p class="rk-wait">랭킹을 불러오는 중…</p>';
+ if(canCloud())rankPush();
+ try{
+   const j=await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:100}},true);
+   const list=qDocs(j);box.innerHTML='';
+   if(!list.length){box.innerHTML='<p class="rk-wait">아직 랭킹이 비어 있어요. 첫 번째 주인공이 되어 보세요!</p>';}
+   list.forEach((d,i)=>{const row=document.createElement('div');row.className='tr rk-row'+(user&&d.id===user.uid?' me':'')+(i<3?' top'+(i+1):'');
+     row.innerHTML='<span class="rk-no">'+(['🥇','🥈','🥉'][i]||(i+1))+'</span><b class="rk-name"></b><span class="rk-score">'+(+d.score||0).toLocaleString()+'점</span><small>레벨 '+(+d.lv||0).toLocaleString()+' · 클리어 '+(+d.clears||0).toLocaleString()+'</small>';
+     row.querySelector('.rk-name').textContent=d.name||'건우';box.appendChild(row);});
+   if(canCloud()&&$('rankPos')){
+     const a=await fsRun('runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'rankings'}],where:fsWhere('score','GREATER_THAN',me.score)},aggregations:[{alias:'n',count:{}}]}},true);
+     const n=+((a[0]&&a[0].result&&a[0].result.aggregateFields&&a[0].result.aggregateFields.n&&a[0].result.aggregateFields.n.integerValue)||0);
+     $('rankPos').textContent='· 지금 '+(n+1).toLocaleString()+'위';}
+ }catch(e){console.warn('[랭킹]',e);box.innerHTML='<p class="rk-wait">⚠ 랭킹을 불러오지 못했어요 ('+e.message+'). '+(/PERMISSION/.test(e.message)?'운영자: Firestore 보안 규칙에 rankings 규칙을 추가해 주세요.':'잠시 후 다시 시도해 주세요.')+'</p>';}
+}
+$('rankBack').onclick=()=>{buildWorld();show('world');};
+$('rankRefresh').onclick=()=>{void buildRank();};
+
+// ── 트레이딩 플라자
+const CUR={tk:{n:'건우 티켓',i:'🎫',max:999},rt:{n:'레어 티켓',i:'🌟',max:999},em:{n:'보석',i:'💎',max:99999}};
+const curGet=k=>k==='tk'?tk:k==='rt'?rt:em;
+function curAdd(k,n){if(k==='tk')tk+=n;else if(k==='rt')rt+=n;else em+=n;}
+const curTxt=(k,n)=>CUR[k].i+' '+CUR[k].n+' ×'+(+n).toLocaleString();
+const PLAZA_MAX=5;let plazaBusy=false;
+function plazaWallet(){$('plWallet').innerHTML='내 지갑: '+Object.keys(CUR).map(k=>CUR[k].i+' '+curGet(k).toLocaleString()).join(' · ');}
+async function buildPlaza(){
+ plazaWallet();
+ const list=$('plList'),mine=$('plMine');
+ if(!canCloud()){$('plForm').classList.add('hide');mine.innerHTML='';list.innerHTML='<p class="rk-wait">🤝 트레이딩 플라자는 <b>클라우드 계정(아이디)</b>으로 로그인해야 쓸 수 있어요.<br>다른 플레이어와 티켓·보석을 안전하게 바꿀 수 있어요!</p>';return;}
+ $('plForm').classList.remove('hide');list.innerHTML='<p class="rk-wait">거래 목록을 불러오는 중…</p>';
+ try{
+   const [openJ,myJ]=await Promise.all([
+     fsRun('runQuery',{structuredQuery:{from:[{collectionId:'trades'}],where:fsWhere('status','EQUAL','open'),limit:150}}),
+     fsRun('runQuery',{structuredQuery:{from:[{collectionId:'trades'}],where:fsWhere('sellerUid','EQUAL',user.uid),limit:100}})]);
+   const open=qDocs(openJ).filter(d=>d.sellerUid!==user.uid).sort((a,b)=>b.createdAt-a.createdAt);
+   const my=qDocs(myJ).sort((a,b)=>b.createdAt-a.createdAt);
+   // 수락된 내 거래의 대가 받기
+   let got=[];for(const d of my)if(d.status==='done'&&!d.claimed){
+     try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({claimed:true})},'updateMask.fieldPaths=claimed&currentDocument.updateTime='+encodeURIComponent(d.ut));curAdd(d.want,d.wantN);d.claimed=true;got.push(curTxt(d.want,d.wantN));}catch(e){console.warn('[대가 받기]',e);}}
+   if(got.length){save();plazaWallet();toast('🤝 거래 성사! '+got.join(', ')+' 를 받았어요');}
+   // 내 거래
+   mine.innerHTML='';const live=my.filter(d=>d.status==='open'||(d.status==='done'&&Date.now()-d.createdAt<7*864e5));
+   if(!live.length)mine.innerHTML='<p class="rk-wait">올린 거래가 없어요.</p>';
+   for(const d of live){const row=document.createElement('div');row.className='tr pl-row mine';
+     row.innerHTML='<span>'+curTxt(d.give,d.giveN)+' <b>→</b> '+curTxt(d.want,d.wantN)+'</span><small>'+(d.status==='open'?'⏳ 기다리는 중':'✅ '+(d.buyerName||'누군가')+' 님과 거래 완료')+'</small>';
+     if(d.status==='open'){const b=document.createElement('button');b.textContent='취소';b.onclick=()=>plazaCancel(d);row.appendChild(b);}
+     mine.appendChild(row);}
+   // 다른 사람 거래
+   list.innerHTML='';if(!open.length)list.innerHTML='<p class="rk-wait">지금 올라온 거래가 없어요. 먼저 거래를 올려 보세요!</p>';
+   for(const d of open){if(!CUR[d.give]||!CUR[d.want])continue;const row=document.createElement('div');row.className='tr pl-row';
+     row.innerHTML='<span><b class="pl-who"></b> 님이 내놓음: <b>'+curTxt(d.give,d.giveN)+'</b><br><small>원하는 것: '+curTxt(d.want,d.wantN)+'</small></span>';
+     row.querySelector('.pl-who').textContent=d.sellerName||'건우';
+     const b=document.createElement('button');b.textContent='수락';b.disabled=curGet(d.want)<d.wantN;b.title=b.disabled?CUR[d.want].n+'이(가) 모자라요':'';b.onclick=()=>plazaAccept(d);row.appendChild(b);list.appendChild(row);}
+   $('plPost').disabled=my.filter(d=>d.status==='open').length>=PLAZA_MAX;$('plPost').title=$('plPost').disabled?'거래는 동시에 '+PLAZA_MAX+'개까지 올릴 수 있어요':'';
+ }catch(e){console.warn('[플라자]',e);list.innerHTML='<p class="rk-wait">⚠ 플라자에 연결하지 못했어요 ('+e.message+'). '+(/PERMISSION/.test(e.message)?'운영자: Firestore 보안 규칙에 trades 규칙을 추가해 주세요.':'')+'</p>';}
+}
+async function plazaPost(){
+ if(plazaBusy||!canCloud())return;
+ const give=$('plGive').value,want=$('plWant').value,gn=Math.floor(+$('plGiveN').value),wn=Math.floor(+$('plWantN').value);
+ if(give===want){toast('내놓는 것과 원하는 것이 같아요');return;}
+ if(!(gn>=1&&gn<=CUR[give].max)||!(wn>=1&&wn<=CUR[want].max)){toast('수량을 1~'+CUR[give].max+' 사이로 입력해 주세요');return;}
+ if(curGet(give)<gn){toast(CUR[give].n+'이(가) 모자라요');return;}
+ if(!confirm(curTxt(give,gn)+' 를 내놓고 '+curTxt(want,wn)+' 를 받는 거래를 올릴까요?\n올리는 동안 내놓은 것은 플라자에 맡겨져요 (취소하면 돌려받아요).'))return;
+ plazaBusy=true;curAdd(give,-gn);save();
+ try{await fsReq('POST','trades',{fields:fsEncF({sellerUid:user.uid,sellerName:String(user.name||'건우').slice(0,20),give,giveN:gn,want,wantN:wn,status:'open',buyerUid:'',buyerName:'',claimed:false,createdAt:Date.now()})});toast('🤝 거래를 올렸어요!');}
+ catch(e){curAdd(give,gn);save();toast('⚠ 거래를 올리지 못했어요 ('+e.message+')');}
+ finally{plazaBusy=false;void buildPlaza();}
+}
+async function plazaAccept(d){
+ if(plazaBusy)return;if(curGet(d.want)<d.wantN){toast(CUR[d.want].n+'이(가) 모자라요');return;}
+ if(!confirm(curTxt(d.want,d.wantN)+' 를 주고 '+curTxt(d.give,d.giveN)+' 를 받을까요?'))return;
+ plazaBusy=true;
+ try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({status:'done',buyerUid:user.uid,buyerName:String(user.name||'건우').slice(0,20),doneAt:Date.now()})},
+     ['status','buyerUid','buyerName','doneAt'].map(k=>'updateMask.fieldPaths='+k).join('&')+'&currentDocument.updateTime='+encodeURIComponent(d.ut));
+   curAdd(d.want,-d.wantN);curAdd(d.give,d.giveN);save();sfx('win');toast('🤝 거래 완료! '+curTxt(d.give,d.giveN)+' 를 받았어요');}
+ catch(e){toast(e.code==='FAILED_PRECONDITION'||/precondition|다른 사람/i.test(e.message)?'⚠ 이미 다른 사람이 거래했거나 취소된 거래예요':'⚠ 거래하지 못했어요 ('+e.message+')');}
+ finally{plazaBusy=false;void buildPlaza();}
+}
+async function plazaCancel(d){
+ if(plazaBusy)return;plazaBusy=true;
+ try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({status:'cancel'})},'updateMask.fieldPaths=status&currentDocument.updateTime='+encodeURIComponent(d.ut));
+   curAdd(d.give,d.giveN);save();toast('거래를 취소하고 '+curTxt(d.give,d.giveN)+' 를 돌려받았어요');}
+ catch(e){toast('⚠ 취소하지 못했어요 — 이미 누군가 수락했을 수 있어요');}
+ finally{plazaBusy=false;void buildPlaza();}
+}
+$('plPost').onclick=()=>{void plazaPost();};
+$('plRefresh').onclick=()=>{void buildPlaza();};
+$('plBack').onclick=()=>{buildWorld();show('world');};

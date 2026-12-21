@@ -42,6 +42,7 @@ function buildVTSStages(){
      :'체력 '+vtsFmt(boss.hp)+(boss.multi?' (여러 마리)':'')+' · 공격력 '+boss.atk.toLocaleString()+' · 사거리 '+boss.range+(boss.area?' · 범위 공격':' · 단일 공격');
    legendRow(box,img,boss.name+' · 초고난도'+(vtsCleared[boss.id]?' ✓ 클리어':''),[detail,(boss.note?boss.note+' · ':'')+(own[boss.reward]?'획득 완료: '+boss.name:'최초 클리어 보상: '+boss.name+' 캐릭터')],()=>startVTSStage(i));
  });
+ buildTKStages(box);
  if(typeof xmasOn==='function'&&xmasOn())buildXmasSets(box);
  const h=document.createElement('h3');h.textContent='⭐ 경험치 스테이지';box.appendChild(h);
  const p=document.createElement('p');p.textContent='언제든 반복 도전 가능. 승리하면 많은 XP를 받아요. 초상급부터는 적 성을 때리면 보스가 나와요.';box.appendChild(p);
@@ -65,6 +66,10 @@ function legendTick(dt){
  if(S.xmasStage){const st=xmasStageDef(S.xmSet,S.xmIdx);S.eSpawn-=dt;
    if(st.boss&&hitCastle&&!S.bossOut){S.bossOut=true;spawnEn(st.boss,true);}
    if(S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<12){const n=S.spawnN%5===4?2:1;for(let k=0;k<n;k++)spawnEn(st.pool[Math.floor(S.rng()*st.pool.length)],false);S.spawnN++;S.eSpawn=st.interval*(0.8+S.rng()*0.5);}
+   return;}
+ if(S.tkStage){const x=TK_STAGES[S.tkIdx];S.eSpawn-=dt;
+   if(x.boss&&hitCastle&&!S.bossOut){S.bossOut=true;spawnEn(x.boss,true);}
+   if(S.eSpawn<=0&&S.units.filter(u=>u.team===1).length<12){const n=S.spawnN%4===3?2:1;for(let k=0;k<n;k++)spawnEn(x.pool[Math.floor(S.rng()*x.pool.length)],false);S.spawnN++;S.eSpawn=x.interval*(0.8+S.rng()*0.5);}
    return;}
  if(S.xpStage){const x=XP_STAGES[S.xpIdx];S.eSpawn-=dt;
    if(x.boss&&hitCastle&&!S.bossOut){S.bossOut=true;spawnEn(x.boss,true);}
@@ -96,7 +101,7 @@ function legendBaseState(extra){
  const tsd={};TSETS.forEach(set=>{if(set.trait)tsd[set.trait]=traitTreasureProgress(set.trait);});
  const myHp=1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'));
  return Object.assign({vtsMode:true,t:0,money:Math.min(100,walletCapacity()),units:[],cool:MY.map(()=>0),over:null,boss:true,drop:'',drop2:'',fx:[],pop:[],cn:0,cnr:60,lid:0,pj:[],bm:[],dust:[],spk:[],ring:[],shake:0,bw:0,
-   walM:1,rateM:incomeMultiplier(),tsd,cm:LEGEND_CM,future:false,maxM:1000,rate:14,my:{hp:myHp,max:myHp},eSpawn:3,spawnN:0,mult:1,wl:1,vtsQueue:[],vtsBossT:0,castleWaves:[],bossOut:false,spawnBossN:0,rng:stageRng(9000+(extra.xpStage?100+extra.xpIdx:extra.vtsStage||0))},extra);
+   walM:1,rateM:incomeMultiplier(),tsd,cm:LEGEND_CM,future:false,maxM:1000,rate:14,my:{hp:myHp,max:myHp},eSpawn:3,spawnN:0,mult:1,wl:1,vtsQueue:[],vtsBossT:0,castleWaves:[],bossOut:false,spawnBossN:0,rng:stageRng(9000+(extra.tkStage?200+extra.tkIdx:extra.xpStage?100+extra.xpIdx:extra.vtsStage||0))},extra);
 }
 function legendLaunch(title){
  $('stageTitle').textContent=title;show('battle');$('pmenu').classList.add('hide');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -159,5 +164,41 @@ function legendXmasWin(){
  if(first)xev[set.id]=i+1;
  S.drop=first?'크리스마스 스테이지 '+(i+1)+' 첫 클리어!':'크리스마스 스테이지 재도전 클리어!';
  if(first&&i===19){em+=1000;S.drop2='🎁 '+set.name+' 완료! 💎 1000';if(!own[set.reward]){own[set.reward]=1;S.drop2+=' + EX 「'+MY.find(u=>u.id===set.reward).name+'」 획득!';}}
+ save();
+}
+
+// ════════ 🎫 건우 티켓 스테이지 (건우 스토리) ════════
+// 승리하면 건우 티켓이 떨어져요(난이도마다 확률·장수가 달라요). 한국 시간 하루에 모두 합쳐 5번까지 보상을 받을 수 있어요.
+// drop: [[확률, 장수], ...] 각 줄을 따로 굴려서 더해요.
+const TK_DAILY=5;
+const TK_STAGES=[
+ {id:'T1',name:'초급 · 티켓 창고',icon:'🎫',castle:9000,pool:'DSTPJ',interval:2.5,mult:2,drop:[[0.7,1]]},
+ {id:'T2',name:'중급 · 티켓 공장',icon:'🎟️',castle:26000,pool:'HGBJRZL',interval:2.3,mult:4.5,drop:[[1,1],[0.4,1]]},
+ {id:'T3',name:'상급 · 황금 티켓 금고',icon:'👑',castle:70000,pool:'LKQNXMUZ',interval:2.1,mult:8,boss:'Y',drop:[[1,2],[0.5,1]]}
+];
+const tkToday=()=>{const d=typeof koreanDate==='function'?koreanDate():'';if(tks.d!==d){tks.d=d;tks.n=0;}return tks.n||0;};
+const tkDropTxt=x=>x.drop.map(([p,n])=>(p>=1?'확정 ':Math.round(p*100)+'% ')+'🎫'+n).join(' + ');
+function buildTKStages(box){
+ const left=TK_DAILY-tkToday();
+ const h=document.createElement('h3');h.textContent='🎫 건우 티켓 드랍 스테이지';box.appendChild(h);
+ const p=document.createElement('p');p.textContent='승리하면 건우 티켓이 떨어져요! 오늘 남은 보상 횟수: '+Math.max(0,left)+' / '+TK_DAILY+' (한국 시간 0시에 다시 채워져요)';box.appendChild(p);
+ TK_STAGES.forEach((x,i)=>{
+   const ic=document.createElement('span');ic.className='vts-stage-icon xp-icon';ic.textContent=x.icon;
+   legendRow(box,ic,'건우 티켓 스테이지 · '+x.name,['드랍: '+tkDropTxt(x)+' · 적 성 체력 '+x.castle.toLocaleString()+' · 적 배율 ×'+x.mult,'등장: '+[...x.pool].map(c=>EN[c][0]).join(', ')+(x.boss?' · 보스: '+EN[x.boss][0]:'')],()=>startTKStage(i));
+ });
+}
+function startTKStage(i){
+ const x=TK_STAGES[i];if(!x)return;
+ if(tkToday()>=TK_DAILY&&!confirm('오늘 티켓 보상을 모두 받았어요 ('+TK_DAILY+'회).\n그래도 연습으로 도전할까요? (티켓은 나오지 않아요)'))return;
+ stageIdx=10+i*12;CH=0;$('unitInfoLayer').classList.add('hide');speedUp=false;renderSpeedToggle();buildSlots(LEGEND_CM);
+ S=legendBaseState({tkStage:true,tkIdx:i,en:{hp:x.castle,max:x.castle},mult:x.mult,eSpawn:1.5,retry:()=>startTKStage(i)});applyWk();
+ legendLaunch('🎫 건우 티켓 스테이지 · '+x.name);
+}
+function legendTKWin(){
+ const x=TK_STAGES[S.tkIdx],gx=Math.round(x.castle*0.4);xp+=gx;qs.wins++;S.xpg=gx;
+ if(tkToday()<TK_DAILY){let n=0;for(const [p,k] of x.drop)if(Math.random()<p)n+=k;tks.n++;
+   if(n>0){tk+=n;S.drop='🎫 건우 티켓 '+n+'장 획득!';}else S.drop='이번엔 티켓이 나오지 않았어요… ('+tkDropTxt(x)+')';
+   S.drop2='오늘 남은 티켓 보상: '+(TK_DAILY-tks.n)+'회';}
+ else S.drop='오늘 티켓 보상은 모두 받았어요 (연습 클리어)';
  save();
 }

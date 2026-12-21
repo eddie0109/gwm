@@ -1,8 +1,8 @@
 // 건우 대전쟁 · 01-core.js
 // 게임 버전: main에 머지할 때마다 올립니다. 관리자가 이 버전을 「공개」하기 전까지는 점검 화면이 나옵니다 (19-maintenance.js).
-const GW_BUILD='20261218-money';
+const GW_BUILD='20261221-rank';
 const $=id=>document.getElementById(id);
-const show=n=>['start','login','world','vtsSelect','select','tre','up','form','gacha','quest','enemyDex','myDex','attendance','battle','dojo','privateBattle'].forEach(s=>$(s).classList.toggle('hide',s!==n));
+const show=n=>['start','login','world','vtsSelect','select','tre','up','form','gacha','quest','enemyDex','myDex','attendance','battle','dojo','privateBattle','rank','plaza'].forEach(s=>$(s).classList.toggle('hide',s!==n));
 const W=800,GY=250;
 // 960x540 고정 화면을 창 크기에 맞춰 확대/축소
 const game=$('game');
