@@ -92,7 +92,7 @@ async function restPull(uid){
 }
 async function restPush(uid,d){
   const r=await fetch(FS_DOC(uid),{method:'PATCH',headers:{Authorization:'Bearer '+await restToken(),'Content-Type':'application/json'},
-    body:JSON.stringify({fields:{d:{stringValue:d},t:{integerValue:String(Date.now())}}})});
+    body:JSON.stringify({fields:{d:{stringValue:d},t:{integerValue:String(Date.now())},n:{stringValue:String(user&&user.name||'').slice(0,20)}}})});
   if(!r.ok)throw new Error('저장 실패 (HTTP '+r.status+')');
 }
 // ══ 대전용 Firestore 직접 요청 (SDK 없이 같은 사용법) ══
@@ -143,7 +143,7 @@ function sdkSignInQuiet(email,pw){fbInit().then(()=>fbA.signInWithEmailAndPasswo
 function cloudPush(){if(!user||user.type!=='cloud')return;clearTimeout(pushT);
   pushT=setTimeout(()=>{const d=JSON.stringify(snap());
     if(user.rest)restPush(user.uid,d).catch(e=>console.warn('[클라우드 저장]',e));
-    else if(fbDb)fbDb.collection('users').doc(user.uid).set({d,t:Date.now()}).catch(()=>{});},1500);}
+    else if(fbDb)fbDb.collection('users').doc(user.uid).set({d,t:Date.now(),n:String(user.name||'').slice(0,20)}).catch(()=>{});},1500);}
 async function cloudPull(){let d=null;
   if(user.rest)d=await restPull(user.uid);
   else{const r=await fbDb.collection('users').doc(user.uid).get();d=r.exists?r.data().d:null;}

@@ -8,6 +8,8 @@ service cloud.firestore {
     // 본인 계정 번호(uid)의 문서만 읽고 쓸 수 있어요.
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+      // 제작자(gwcreater)는 모든 계정의 저장 데이터를 읽어 랭킹을 채울 수 있어요 (읽기만)
+      allow read: if request.auth != null && request.auth.token.email == 'gwcreater@users.gunwoo-war.game';
     }
 
     // ── 점검 모드 설정 (19-maintenance.js) ──
@@ -19,10 +21,11 @@ service cloud.firestore {
     }
 
     // ── 🏆 랭킹 (20-rank-plaza.js) ──
-    // 누구나 읽기. 쓰기는 본인 uid 문서만, 점수 = 합계 레벨 + 클리어 수.
+    // 누구나 읽기. 쓰기는 본인 uid 문서만(제작자는 모든 플레이어 점수 채우기 가능), 점수 = 합계 레벨 + 클리어 수.
     match /rankings/{uid} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == uid
+      allow write: if request.auth != null
+        && (request.auth.uid == uid || request.auth.token.email == 'gwcreater@users.gunwoo-war.game')
         && request.resource.data.keys().hasOnly(['name','lv','clears','score','t'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 20
         && request.resource.data.lv is int && request.resource.data.lv >= 0 && request.resource.data.lv <= 1000000

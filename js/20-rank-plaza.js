@@ -51,6 +51,37 @@ function rankPush(){clearTimeout(rankT);rankT=setTimeout(()=>{void rankUpload();
 setInterval(()=>{void rankUpload();},30000);
 {let lastU='';setInterval(()=>{const k=rankUser()?user.uid:'';if(k&&k!==lastU){lastU=k;rankLast='';rankPush();}else if(!k)lastU='';},2000);} // 로그인하자마자 올리기
 
+// ── 모든 플레이어 랭킹 채우기 (제작자 계정 gwcreater가 랭킹을 열 때 자동)
+// 클라우드에 저장된 모든 계정(users)의 저장 데이터로 점수를 계산해서, 랭킹에 없거나 점수가 다른 계정을 채워 넣어요.
+// 한 번도 접속하지 않은 예전 계정도 랭킹에 떠요. 이름이 저장돼 있지 않은 예전 계정은 「플레이어-xxxxx」로 보이고, 본인이 접속하면 진짜 닉네임으로 바뀌어요.
+const isCreator=()=>!!(user&&user.type==='cloud'&&user.login==='gwcreater');
+function rankStatsOf(d){
+ const m=d.meta||{},cl=d.clear||{},L=d.lv||{},P=m.plusLv||{},ow=m.own||{};
+ let lvSum=0;for(const u of MY){const has=u.t==='N'?(u.unlock==null||!!cl[u.unlock]||!!ow[u.id]):!!ow[u.id];if(has)lvSum+=(+L[u.id]||1)+(+P[u.id]||0);}
+ let clears=Object.values(cl).filter(Boolean).length+Object.values(m.vtsCleared||{}).filter(Boolean).length;
+ for(const v of Object.values(m.xev||{}))clears+=+v||0;
+ lvSum=Math.max(0,Math.min(1000000,Math.round(lvSum)));clears=Math.max(0,Math.min(100000,Math.round(clears)));
+ return {lv:lvSum,clears,score:lvSum+clears};
+}
+let backfillAt=0;
+async function rankBackfill(){
+ if(!isCreator()||Date.now()-backfillAt<60000)return 0;backfillAt=Date.now();
+ const have={};
+ try{for(const d of qDocs(await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],limit:5000}},true)))have[d.id]=d;}catch(e){console.warn('[랭킹 채우기] 랭킹 읽기',e);return 0;}
+ const todo=[];let tok='';
+ try{do{const r=await fsReq('GET','users',null,'pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):''));
+   for(const doc of (r&&r.documents)||[]){const uid=doc.name.split('/').pop(),f=fsDecF(doc.fields);if(!f.d)continue;
+     let data;try{data=JSON.parse(f.d);}catch(e){continue;}
+     const s=rankStatsOf(data),old=have[uid],name=String(f.n||(old&&old.name)||('플레이어-'+uid.slice(0,5))).slice(0,20);
+     if(uid===user.uid)continue;
+     if(!old||+old.score!==s.score||(f.n&&old.name!==f.n))todo.push([uid,{name,lv:s.lv,clears:s.clears,score:s.score,t:+f.t||Date.now()}]);}
+   tok=r&&r.nextPageToken||'';}while(tok);}
+ catch(e){console.warn('[랭킹 채우기] 계정 목록',e);toast('⚠ 모든 플레이어를 불러오지 못했어요 — Firestore 규칙을 다시 게시했는지 확인해 주세요');return 0;}
+ let n=0;for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(([uid,data])=>fsReq('PATCH','rankings/'+encodeURIComponent(uid),{fields:fsEncF(data)}).then(()=>n++).catch(e=>console.warn('[랭킹 채우기]',uid,e))));
+ if(n)toast('🏆 플레이어 '+n+'명의 점수를 랭킹에 채웠어요');
+ return n;
+}
+
 // ── 랭킹 화면
 async function buildRank(){
  const box=$('rankList'),me=rankStats();
@@ -58,8 +89,9 @@ async function buildRank(){
    (rankUser()?' <small id="rankPos">순위 확인 중…</small>':' <small>· 클라우드 계정(아이디)으로 로그인하면 랭킹에 올라가요</small>');
  box.innerHTML='<p class="rk-wait">랭킹을 불러오는 중…</p>';
  await rankUpload(true);
+ if(isCreator()){box.innerHTML='<p class="rk-wait">모든 플레이어 점수를 모으는 중…</p>';await rankBackfill();}
  try{
-   const j=await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:100}},true);
+   const j=await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:300}},true);
    const list=qDocs(j);box.innerHTML='';
    if(!list.length){box.innerHTML='<p class="rk-wait">아직 랭킹이 비어 있어요. 첫 번째 주인공이 되어 보세요!</p>';}
    list.forEach((d,i)=>{const row=document.createElement('div');row.className='tr rk-row'+(user&&d.id===user.uid?' me':'')+(i<3?' top'+(i+1):'');
