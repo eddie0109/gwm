@@ -92,7 +92,6 @@ async function buildRank(){
  $('rankMine').innerHTML='<b>내 점수 '+me.score.toLocaleString()+'</b> <small>= 총 합계 레벨 '+me.lv.toLocaleString()+' + 스테이지 클리어 '+me.clears.toLocaleString()+'개</small>'+
    (rankUser()?' <small id="rankPos">순위 확인 중…</small>':' <small>· 클라우드 계정(아이디)으로 로그인하면 랭킹에 올라가요</small>');
  box.innerHTML='<p class="rk-wait">랭킹을 불러오는 중…</p>';
- {let b=$('rankNames');if(isCreator()&&!b){b=document.createElement('button');b.id='rankNames';b.textContent='👑 닉네임 불러오기';b.onclick=()=>{void rankLoadNames();};$('rankRefresh').before(b);}if(b)b.classList.toggle('hide',!isCreator());}
  await rankUpload(true);
  if(isCreator()){box.innerHTML='<p class="rk-wait">모든 플레이어 점수를 모으는 중…</p>';await rankBackfill();}
  try{
@@ -116,34 +115,6 @@ async function rankRename(d){
  if(v==null)return;const name=v.trim().slice(0,20);if(!name)return;
  try{await fsReq('PATCH','rankings/'+encodeURIComponent(d.id),{fields:fsEncF({name,lv:+d.lv||0,clears:+d.clears||0,score:(+d.lv||0)+(+d.clears||0),t:Date.now()})});toast('✏️ 닉네임을 「'+name+'」(으)로 바꿨어요');void buildRank();}
  catch(e){toast('⚠ 닉네임을 바꾸지 못했어요 ('+e.message+')');}
-}
-// 제작자: 구글(Firebase 프로젝트 주인 계정)로 로그인해서 모든 계정의 진짜 닉네임을 한 번에 불러와요.
-// 닉네임은 Firebase 로그인 정보에만 있어서, 프로젝트 주인 권한(Identity Toolkit 관리자 API)으로만 읽을 수 있어요.
-let ownerA=null;
-async function rankLoadNames(){
- if(!isCreator())return;
- const btn=$('rankNames');if(btn)btn.disabled=true;
- try{
-   await fbInit();if(!ownerA)ownerA=firebase.initializeApp(FB,'owner').auth();
-   const p=new firebase.auth.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/cloud-platform');p.setCustomParameters({prompt:'select_account'});
-   toast('Firebase 프로젝트를 만든 구글 계정으로 로그인해 주세요');
-   const r=await ownerA.signInWithPopup(p);const at=r&&r.credential&&r.credential.accessToken;
-   ownerA.signOut().catch(()=>{});
-   if(!at)throw new Error('구글 권한을 받지 못했어요');
-   const names={};let tok='';
-   do{const res=await fetch('https://identitytoolkit.googleapis.com/v1/projects/'+FB.projectId+'/accounts:batchGet?maxResults=1000'+(tok?'&nextPageToken='+encodeURIComponent(tok):''),{headers:{Authorization:'Bearer '+at}});
-     const j=await res.json().catch(()=>({}));
-     if(!res.ok)throw new Error((j.error&&j.error.message)||('HTTP '+res.status));
-     for(const u of j.users||[]){const em=u.email||'';const n=u.displayName||(em.endsWith('@'+ID_DOMAIN)?em.split('@')[0]:'');if(n)names[u.localId]=n.slice(0,20);}
-     tok=j.nextPageToken||'';}while(tok);
-   const rows=qDocs(await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],limit:5000}},true));
-   const todo=rows.filter(d=>names[d.id]&&d.name!==names[d.id]);
-   let n=0;for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(d=>fsReq('PATCH','rankings/'+encodeURIComponent(d.id),{fields:fsEncF({name:names[d.id],lv:+d.lv||0,clears:+d.clears||0,score:(+d.lv||0)+(+d.clears||0),t:+d.t||Date.now()})}).then(()=>n++).catch(e=>console.warn('[닉네임]',d.id,e))));
-   toast('👑 닉네임 '+n+'개를 바꿨어요 (계정 '+Object.keys(names).length+'개 확인)');void buildRank();
- }catch(e){console.warn('[닉네임 불러오기]',e);
-   const m=String(e&&e.message||e);
-   toast(/PERMISSION|403|denied/i.test(m)?'⚠ 이 구글 계정은 Firebase 프로젝트 주인이 아니에요 — 프로젝트를 만든 구글 계정으로 로그인해 주세요':/popup-closed|cancelled/i.test(m)?'로그인을 취소했어요':'⚠ 닉네임을 불러오지 못했어요 ('+m+')');}
- finally{if(btn)btn.disabled=false;}
 }
 $('rankBack').onclick=()=>{buildWorld();show('world');};
 $('rankRefresh').onclick=()=>{void buildRank();};
