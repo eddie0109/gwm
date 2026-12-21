@@ -41,11 +41,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['sellerUid','sellerName','give','giveN','want','wantN','uLv','uPlus','status','buyerUid','buyerName','claimed','createdAt'])
         && request.resource.data.sellerUid == request.auth.uid
         && request.resource.data.sellerName is string && request.resource.data.sellerName.size() <= 20
-        // 재화(tk·rt·em) 또는 캐릭터('u:캐릭터id', 수량 1)
+        // 재화(tk·rt·em) 또는 캐릭터('u:캐릭터id', 수량 = 캐릭터 개수)
         && request.resource.data.give is string && request.resource.data.give.matches('^(tk|rt|em|u:[A-Za-z0-9_]{1,40})$')
         && request.resource.data.want is string && request.resource.data.want.matches('^(tk|rt|em|u:[A-Za-z0-9_]{1,40})$')
-        && (!request.resource.data.give.matches('^u:.*') || request.resource.data.giveN == 1)
-        && (!request.resource.data.want.matches('^u:.*') || request.resource.data.wantN == 1)
         && (!('uLv' in request.resource.data) || (request.resource.data.uLv is int && request.resource.data.uLv >= 0 && request.resource.data.uLv <= 100000))
         && (!('uPlus' in request.resource.data) || (request.resource.data.uPlus is int && request.resource.data.uPlus >= 0 && request.resource.data.uPlus <= 100000))
         && request.resource.data.give != request.resource.data.want

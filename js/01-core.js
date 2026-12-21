@@ -1,6 +1,6 @@
 // 건우 대전쟁 · 01-core.js
 // 게임 버전: main에 머지할 때마다 올립니다. 관리자가 이 버전을 「공개」하기 전까지는 점검 화면이 나옵니다 (19-maintenance.js).
-const GW_BUILD='20261221-rank5';
+const GW_BUILD='20261221-rank6';
 const $=id=>document.getElementById(id);
 const show=n=>['start','login','world','vtsSelect','select','tre','up','form','gacha','quest','enemyDex','myDex','attendance','battle','dojo','privateBattle','rank','plaza'].forEach(s=>$(s).classList.toggle('hide',s!==n));
 const W=800,GY=250;

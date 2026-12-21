@@ -120,7 +120,7 @@ $('rankBack').onclick=()=>{buildWorld();show('world');};
 $('rankRefresh').onclick=()=>{void buildRank();};
 
 // ── 트레이딩 플라자 (티켓 · 보석 · 캐릭터)
-// 캐릭터는 'u:캐릭터id' 로 거래해요. 레벨·강화도 그대로 넘어가요. (기본 캐릭터(N)와 VTS 캐릭터는 거래할 수 없어요)
+// 캐릭터는 'u:캐릭터id' 로 거래해요. 수량 = 캐릭터 개수 (본체 1 + 강화 +N 개). 본체까지 모두 팔면 레벨도 함께 넘어가요. (기본 캐릭터(N)와 VTS 캐릭터는 거래할 수 없어요)
 const CUR={tk:{n:'건우 티켓',i:'🎫',max:999},rt:{n:'레어 티켓',i:'🌟',max:999},em:{n:'보석',i:'💎',max:99999}};
 const curGet=k=>k==='tk'?tk:k==='rt'?rt:em;
 function curAdd(k,n){if(k==='tk')tk+=n;else if(k==='rt')rt+=n;else em+=n;}
@@ -129,24 +129,37 @@ const tradeable=u=>!!u&&u.t!=='N'&&!u.id.startsWith('vts_');
 const itemOk=k=>!!CUR[k]||(isU(k)&&tradeable(uOf(k)));
 const itemName=k=>isU(k)?(uOf(k)||{name:'?'}).name:CUR[k].n;
 function itemTxt(k,n,l,pl){if(!isU(k))return CUR[k].i+' '+CUR[k].n+' ×'+(+n).toLocaleString();
- const u=uOf(k);return '🧸 '+(u?'['+u.t+'] '+u.name:'캐릭터')+(l?' (Lv.'+l+(pl?' +'+pl:'')+')':'');}
-const itemHave=(k,n)=>isU(k)?!!own[k.slice(2)]:curGet(k)>=n;
+ const u=uOf(k),c=(+n||1)+(+pl||0);return '🧸 '+(u?'['+u.t+'] '+u.name:'캐릭터')+' ×'+c+(l?' (Lv.'+l+')':'');}
+const uCount=id=>own[id]?1+(+plusLv[id]||0):0; // 가진 개수 = 본체 1 + 강화 수
+const itemMax=k=>isU(k)?uCount(k.slice(2)):curGet(k);
+const itemHave=(k,n)=>itemMax(k)>=n;
+// 내놓기: 강화(+)부터 빼고, 본체까지 모두 내놓으면 캐릭터가 사라지고 레벨이 함께 넘어가요
 function itemTake(k,n){if(!isU(k)){curAdd(k,-n);return {l:0,p:0};}
- const id=k.slice(2),r={l:+lv[id]||1,p:+plusLv[id]||0};delete own[id];delete lv[id];delete plusLv[id];delete tn[id];delete fsel[id];form=form.filter(x=>x!==id);return r;}
+ const id=k.slice(2),pl=+plusLv[id]||0;
+ if(n<=pl){plusLv[id]=pl-n;return {l:0,p:0};}
+ const r={l:+lv[id]||1,p:0};delete own[id];delete lv[id];delete plusLv[id];delete tn[id];delete fsel[id];form=form.filter(x=>x!==id);return r;}
+// 받기: 없으면 본체 1개 + 나머지는 강화, 이미 있으면 전부 강화로
 function itemGive(k,n,l,p){if(!isU(k)){curAdd(k,n);return;}
- const id=k.slice(2);if(own[id]){plusLv[id]=(+plusLv[id]||0)+1+(+p||0);return;} // 이미 있으면 강화로 바꿔 줘요
- own[id]=1;lv[id]=Math.max(1,+l||1);if(+p)plusLv[id]=+p;}
+ const id=k.slice(2),c=(+n||1)+(+p||0);
+ if(own[id]){plusLv[id]=(+plusLv[id]||0)+c;return;}
+ own[id]=1;lv[id]=Math.max(1,+l||1);if(c>1)plusLv[id]=c-1;}
 const PLAZA_MAX=5;let plazaBusy=false;
 function plazaWallet(){$('plWallet').innerHTML='내 지갑: '+Object.keys(CUR).map(k=>CUR[k].i+' '+curGet(k).toLocaleString()).join(' · ');}
 function plazaFill(){
  const opt=(sel,mineOnly)=>{const v=sel.value;sel.innerHTML='';
    const g1=document.createElement('optgroup');g1.label='재화';for(const k of Object.keys(CUR))g1.append(new Option(CUR[k].i+' '+CUR[k].n,k));sel.append(g1);
    const g2=document.createElement('optgroup');g2.label=mineOnly?'내 캐릭터':'캐릭터';
-   for(const u of MY)if(tradeable(u)&&(!mineOnly||own[u.id]))g2.append(new Option('🧸 ['+u.t+'] '+u.name+(mineOnly?' (Lv.'+(+lv[u.id]||1)+((+plusLv[u.id])?' +'+plusLv[u.id]:'')+')':''),'u:'+u.id));
+   for(const u of MY)if(tradeable(u)&&(!mineOnly||own[u.id]))g2.append(new Option('🧸 ['+u.t+'] '+u.name+(mineOnly?' (Lv.'+(+lv[u.id]||1)+' · '+uCount(u.id)+'개 = 본체 1'+((+plusLv[u.id])?' + 강화 '+plusLv[u.id]:'')+')':(own[u.id]?' (보유 '+uCount(u.id)+'개)':'')),'u:'+u.id));
    if(g2.children.length)sel.append(g2);
    if([...sel.options].some(o=>o.value===v))sel.value=v;};
  opt($('plGive'),true);opt($('plWant'),false);plazaQty();}
-function plazaQty(){for(const [s,n] of [['plGive','plGiveN'],['plWant','plWantN']]){const u=isU($(s).value);$(n).disabled=u;if(u)$(n).value=1;}}
+function plazaQty(){
+ const g=$('plGive').value,gi=$('plGiveN');
+ if(isU(g)){const mx=itemMax(g);gi.max=mx;gi.value=Math.min(Math.max(1,+gi.value||1),mx);gi.title='최대 '+mx+'개 (본체 1 + 강화 '+(mx-1)+')';}
+ else{gi.max=CUR[g].max;gi.title='';}
+ const w=$('plWant').value,wi=$('plWantN');wi.max=isU(w)?99:CUR[w].max;if(isU(w)&&+wi.value>99)wi.value=1;
+ $('plHint').textContent=isU(g)?'내 '+itemName(g)+' '+itemMax(g)+'개 중 '+(+gi.value||1)+'개 팔기'+((+gi.value||1)>=itemMax(g)?' · 본체까지 모두 넘어가요 (레벨 포함)':' · 강화(+)에서 빠져요'):'';}
+$('plGiveN').oninput=plazaQty;
 $('plGive').onchange=plazaQty;$('plWant').onchange=plazaQty;
 async function buildPlaza(){
  plazaWallet();
@@ -178,7 +191,7 @@ async function buildPlaza(){
      row.innerHTML='<span><b class="pl-who"></b> 님이 내놓음: <b>'+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+'</b><br><small>원하는 것: '+itemTxt(d.want,d.wantN)+'</small></span>';
      row.querySelector('.pl-who').textContent=d.sellerName||'건우';
      const b=document.createElement('button');b.textContent='수락';
-     const why=!itemHave(d.want,d.wantN)?itemName(d.want)+(isU(d.want)?' 캐릭터가 없어요':'이(가) 모자라요'):'';
+     const why=!itemHave(d.want,d.wantN)?itemName(d.want)+(isU(d.want)?' 캐릭터가 '+d.wantN+'개 없어요':'이(가) 모자라요'):'';
      b.disabled=!!why;b.title=why;b.onclick=()=>plazaAccept(d);row.appendChild(b);list.appendChild(row);}
    $('plPost').disabled=my.filter(d=>d.status==='open').length>=PLAZA_MAX;$('plPost').title=$('plPost').disabled?'거래는 동시에 '+PLAZA_MAX+'개까지 올릴 수 있어요':'';
  }catch(e){console.warn('[플라자]',e);list.innerHTML='<p class="rk-wait">⚠ 플라자에 연결하지 못했어요 ('+e.message+'). '+(/PERMISSION/.test(e.message)?'운영자: Firestore 보안 규칙을 다시 게시해 주세요.':'')+'</p>';}
@@ -186,25 +199,25 @@ async function buildPlaza(){
 async function plazaPost(){
  if(plazaBusy||!canCloud())return;
  const give=$('plGive').value,want=$('plWant').value;
- const gn=isU(give)?1:Math.floor(+$('plGiveN').value),wn=isU(want)?1:Math.floor(+$('plWantN').value);
+ const gn=Math.floor(+$('plGiveN').value),wn=Math.floor(+$('plWantN').value);
  if(!itemOk(give)||!itemOk(want))return;
  if(give===want){toast('내놓는 것과 원하는 것이 같아요');return;}
- if(!isU(give)&&!(gn>=1&&gn<=CUR[give].max)){toast('수량을 1~'+CUR[give].max+' 사이로 입력해 주세요');return;}
- if(!isU(want)&&!(wn>=1&&wn<=CUR[want].max)){toast('수량을 1~'+CUR[want].max+' 사이로 입력해 주세요');return;}
- if(!itemHave(give,gn)){toast(itemName(give)+(isU(give)?' 캐릭터가 없어요':'이(가) 모자라요'));return;}
- if(isU(want)&&own[want.slice(2)]){toast('이미 가진 캐릭터예요 — 다른 캐릭터를 골라 주세요');return;}
- const gl=isU(give)?(+lv[give.slice(2)]||1):0,gp=isU(give)?(+plusLv[give.slice(2)]||0):0;
- if(!confirm(itemTxt(give,gn,gl,gp)+' 를 내놓고 '+itemTxt(want,wn)+' 를 받는 거래를 올릴까요?\n올리는 동안 내놓은 것은 플라자에 맡겨져요 (취소하면 돌려받아요).'+(isU(give)?'\n※ 맡긴 캐릭터는 편성에서 빠져요.':'')))return;
+ const gmx=isU(give)?99:CUR[give].max,wmx=isU(want)?99:CUR[want].max;
+ if(!(gn>=1&&gn<=gmx)){toast('내놓을 수량을 1~'+gmx+' 사이로 입력해 주세요');return;}
+ if(!(wn>=1&&wn<=wmx)){toast('원하는 수량을 1~'+wmx+' 사이로 입력해 주세요');return;}
+ if(!itemHave(give,gn)){toast(itemName(give)+(isU(give)?' 캐릭터가 '+gn+'개 없어요 (지금 '+itemMax(give)+'개)':'이(가) 모자라요'));return;}
+ const all=isU(give)&&gn>=itemMax(give),gl=all?(+lv[give.slice(2)]||1):0;
+ if(!confirm(itemTxt(give,gn,gl)+' 를 내놓고 '+itemTxt(want,wn)+' 를 받는 거래를 올릴까요?\n올리는 동안 내놓은 것은 플라자에 맡겨져요 (취소하면 돌려받아요).'+(isU(give)?(all?'\n※ 본체까지 모두 내놓아서 캐릭터가 편성에서 빠져요.':'\n※ 강화(+)에서 '+gn+'개가 빠져요. 캐릭터는 그대로 남아요.'):'')))return;
  plazaBusy=true;const r=itemTake(give,gn);save();
- try{await fsReq('POST','trades',{fields:fsEncF({sellerUid:user.uid,sellerName:String(user.name||'건우').slice(0,20),give,giveN:gn,want,wantN:wn,uLv:r.l,uPlus:r.p,status:'open',buyerUid:'',buyerName:'',claimed:false,createdAt:Date.now()})});toast('🤝 거래를 올렸어요!');}
+ try{await fsReq('POST','trades',{fields:fsEncF({sellerUid:user.uid,sellerName:String(user.name||'건우').slice(0,20),give,giveN:gn,want,wantN:wn,uLv:r.l,uPlus:0,status:'open',buyerUid:'',buyerName:'',claimed:false,createdAt:Date.now()})});toast('🤝 거래를 올렸어요!');}
  catch(e){itemGive(give,gn,r.l,r.p);save();toast('⚠ 거래를 올리지 못했어요 ('+e.message+')');}
  finally{plazaBusy=false;void buildPlaza();}
 }
 async function plazaAccept(d){
- if(plazaBusy)return;if(!itemHave(d.want,d.wantN)){toast(itemName(d.want)+(isU(d.want)?' 캐릭터가 없어요':'이(가) 모자라요'));return;}
- const dup=isU(d.give)&&own[d.give.slice(2)];
- const wl=isU(d.want)?(+lv[d.want.slice(2)]||1):0,wp=isU(d.want)?(+plusLv[d.want.slice(2)]||0):0;
- if(!confirm(itemTxt(d.want,d.wantN,wl,wp)+' 를 주고 '+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+' 를 받을까요?'+(dup?'\n※ 이미 가진 캐릭터라서 강화(+'+(1+(+d.uPlus||0))+')로 바뀌어요.':'')+(isU(d.want)?'\n※ 주는 캐릭터는 레벨·강화와 함께 넘어가요.':'')))return;
+ if(plazaBusy)return;if(!itemHave(d.want,d.wantN)){toast(itemName(d.want)+(isU(d.want)?' 캐릭터가 '+d.wantN+'개 없어요':'이(가) 모자라요'));return;}
+ const dup=isU(d.give)&&own[d.give.slice(2)],wAll=isU(d.want)&&d.wantN>=itemMax(d.want);
+ const wl=wAll?(+lv[d.want.slice(2)]||1):0,wp=0;
+ if(!confirm(itemTxt(d.want,d.wantN,wl)+' 를 주고 '+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+' 를 받을까요?'+(dup?'\n※ 이미 가진 캐릭터라서 받은 만큼 강화(+)가 올라가요.':'')+(isU(d.want)?(wAll?'\n※ 주는 캐릭터는 본체까지 모두 넘어가요 (레벨 포함).':'\n※ 주는 캐릭터는 강화(+)에서 빠져요.'):'')))return;
  plazaBusy=true;
  try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({status:'done',buyerUid:user.uid,buyerName:String(user.name||'건우').slice(0,20),doneAt:Date.now(),bLv:wl,bPlus:wp})},
      ['status','buyerUid','buyerName','doneAt','bLv','bPlus'].map(k=>'updateMask.fieldPaths='+k).join('&')+'&currentDocument.updateTime='+encodeURIComponent(d.ut));
