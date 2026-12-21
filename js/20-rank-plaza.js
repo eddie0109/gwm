@@ -92,6 +92,7 @@ async function buildRank(){
  $('rankMine').innerHTML='<b>내 점수 '+me.score.toLocaleString()+'</b> <small>= 총 합계 레벨 '+me.lv.toLocaleString()+' + 스테이지 클리어 '+me.clears.toLocaleString()+'개</small>'+
    (rankUser()?' <small id="rankPos">순위 확인 중…</small>':' <small>· 클라우드 계정(아이디)으로 로그인하면 랭킹에 올라가요</small>');
  box.innerHTML='<p class="rk-wait">랭킹을 불러오는 중…</p>';
+ {let b=$('rankNames');if(isCreator()&&!b){b=document.createElement('button');b.id='rankNames';b.textContent='👑 닉네임 불러오기';b.onclick=()=>{void rankLoadNames();};$('rankRefresh').before(b);}if(b)b.classList.toggle('hide',!isCreator());}
  await rankUpload(true);
  if(isCreator()){box.innerHTML='<p class="rk-wait">모든 플레이어 점수를 모으는 중…</p>';await rankBackfill();}
  try{
@@ -116,21 +117,71 @@ async function rankRename(d){
  try{await fsReq('PATCH','rankings/'+encodeURIComponent(d.id),{fields:fsEncF({name,lv:+d.lv||0,clears:+d.clears||0,score:(+d.lv||0)+(+d.clears||0),t:Date.now()})});toast('✏️ 닉네임을 「'+name+'」(으)로 바꿨어요');void buildRank();}
  catch(e){toast('⚠ 닉네임을 바꾸지 못했어요 ('+e.message+')');}
 }
+// 제작자: 구글(Firebase 프로젝트 주인 계정)로 로그인해서 모든 계정의 진짜 닉네임을 한 번에 불러와요.
+// 닉네임은 Firebase 로그인 정보에만 있어서, 프로젝트 주인 권한(Identity Toolkit 관리자 API)으로만 읽을 수 있어요.
+let ownerA=null;
+async function rankLoadNames(){
+ if(!isCreator())return;
+ const btn=$('rankNames');if(btn)btn.disabled=true;
+ try{
+   await fbInit();if(!ownerA)ownerA=firebase.initializeApp(FB,'owner').auth();
+   const p=new firebase.auth.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/cloud-platform');p.setCustomParameters({prompt:'select_account'});
+   toast('Firebase 프로젝트를 만든 구글 계정으로 로그인해 주세요');
+   const r=await ownerA.signInWithPopup(p);const at=r&&r.credential&&r.credential.accessToken;
+   ownerA.signOut().catch(()=>{});
+   if(!at)throw new Error('구글 권한을 받지 못했어요');
+   const names={};let tok='';
+   do{const res=await fetch('https://identitytoolkit.googleapis.com/v1/projects/'+FB.projectId+'/accounts:batchGet?maxResults=1000'+(tok?'&nextPageToken='+encodeURIComponent(tok):''),{headers:{Authorization:'Bearer '+at}});
+     const j=await res.json().catch(()=>({}));
+     if(!res.ok)throw new Error((j.error&&j.error.message)||('HTTP '+res.status));
+     for(const u of j.users||[]){const em=u.email||'';const n=u.displayName||(em.endsWith('@'+ID_DOMAIN)?em.split('@')[0]:'');if(n)names[u.localId]=n.slice(0,20);}
+     tok=j.nextPageToken||'';}while(tok);
+   const rows=qDocs(await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],limit:5000}},true));
+   const todo=rows.filter(d=>names[d.id]&&d.name!==names[d.id]);
+   let n=0;for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(d=>fsReq('PATCH','rankings/'+encodeURIComponent(d.id),{fields:fsEncF({name:names[d.id],lv:+d.lv||0,clears:+d.clears||0,score:(+d.lv||0)+(+d.clears||0),t:+d.t||Date.now()})}).then(()=>n++).catch(e=>console.warn('[닉네임]',d.id,e))));
+   toast('👑 닉네임 '+n+'개를 바꿨어요 (계정 '+Object.keys(names).length+'개 확인)');void buildRank();
+ }catch(e){console.warn('[닉네임 불러오기]',e);
+   const m=String(e&&e.message||e);
+   toast(/PERMISSION|403|denied/i.test(m)?'⚠ 이 구글 계정은 Firebase 프로젝트 주인이 아니에요 — 프로젝트를 만든 구글 계정으로 로그인해 주세요':/popup-closed|cancelled/i.test(m)?'로그인을 취소했어요':'⚠ 닉네임을 불러오지 못했어요 ('+m+')');}
+ finally{if(btn)btn.disabled=false;}
+}
 $('rankBack').onclick=()=>{buildWorld();show('world');};
 $('rankRefresh').onclick=()=>{void buildRank();};
 
-// ── 트레이딩 플라자
+// ── 트레이딩 플라자 (티켓 · 보석 · 캐릭터)
+// 캐릭터는 'u:캐릭터id' 로 거래해요. 레벨·강화도 그대로 넘어가요. (기본 캐릭터(N)와 VTS 캐릭터는 거래할 수 없어요)
 const CUR={tk:{n:'건우 티켓',i:'🎫',max:999},rt:{n:'레어 티켓',i:'🌟',max:999},em:{n:'보석',i:'💎',max:99999}};
 const curGet=k=>k==='tk'?tk:k==='rt'?rt:em;
 function curAdd(k,n){if(k==='tk')tk+=n;else if(k==='rt')rt+=n;else em+=n;}
-const curTxt=(k,n)=>CUR[k].i+' '+CUR[k].n+' ×'+(+n).toLocaleString();
+const isU=k=>String(k).startsWith('u:'),uOf=k=>MY.find(u=>u.id===String(k).slice(2));
+const tradeable=u=>!!u&&u.t!=='N'&&!u.id.startsWith('vts_');
+const itemOk=k=>!!CUR[k]||(isU(k)&&tradeable(uOf(k)));
+const itemName=k=>isU(k)?(uOf(k)||{name:'?'}).name:CUR[k].n;
+function itemTxt(k,n,l,pl){if(!isU(k))return CUR[k].i+' '+CUR[k].n+' ×'+(+n).toLocaleString();
+ const u=uOf(k);return '🧸 '+(u?'['+u.t+'] '+u.name:'캐릭터')+(l?' (Lv.'+l+(pl?' +'+pl:'')+')':'');}
+const itemHave=(k,n)=>isU(k)?!!own[k.slice(2)]:curGet(k)>=n;
+function itemTake(k,n){if(!isU(k)){curAdd(k,-n);return {l:0,p:0};}
+ const id=k.slice(2),r={l:+lv[id]||1,p:+plusLv[id]||0};delete own[id];delete lv[id];delete plusLv[id];delete tn[id];delete fsel[id];form=form.filter(x=>x!==id);return r;}
+function itemGive(k,n,l,p){if(!isU(k)){curAdd(k,n);return;}
+ const id=k.slice(2);if(own[id]){plusLv[id]=(+plusLv[id]||0)+1+(+p||0);return;} // 이미 있으면 강화로 바꿔 줘요
+ own[id]=1;lv[id]=Math.max(1,+l||1);if(+p)plusLv[id]=+p;}
 const PLAZA_MAX=5;let plazaBusy=false;
 function plazaWallet(){$('plWallet').innerHTML='내 지갑: '+Object.keys(CUR).map(k=>CUR[k].i+' '+curGet(k).toLocaleString()).join(' · ');}
+function plazaFill(){
+ const opt=(sel,mineOnly)=>{const v=sel.value;sel.innerHTML='';
+   const g1=document.createElement('optgroup');g1.label='재화';for(const k of Object.keys(CUR))g1.append(new Option(CUR[k].i+' '+CUR[k].n,k));sel.append(g1);
+   const g2=document.createElement('optgroup');g2.label=mineOnly?'내 캐릭터':'캐릭터';
+   for(const u of MY)if(tradeable(u)&&(!mineOnly||own[u.id]))g2.append(new Option('🧸 ['+u.t+'] '+u.name+(mineOnly?' (Lv.'+(+lv[u.id]||1)+((+plusLv[u.id])?' +'+plusLv[u.id]:'')+')':''),'u:'+u.id));
+   if(g2.children.length)sel.append(g2);
+   if([...sel.options].some(o=>o.value===v))sel.value=v;};
+ opt($('plGive'),true);opt($('plWant'),false);plazaQty();}
+function plazaQty(){for(const [s,n] of [['plGive','plGiveN'],['plWant','plWantN']]){const u=isU($(s).value);$(n).disabled=u;if(u)$(n).value=1;}}
+$('plGive').onchange=plazaQty;$('plWant').onchange=plazaQty;
 async function buildPlaza(){
  plazaWallet();
  const list=$('plList'),mine=$('plMine');
- if(!canCloud()){$('plForm').classList.add('hide');mine.innerHTML='';list.innerHTML='<p class="rk-wait">🤝 트레이딩 플라자는 <b>클라우드 계정(아이디)</b>으로 로그인해야 쓸 수 있어요.<br>다른 플레이어와 티켓·보석을 안전하게 바꿀 수 있어요!</p>';return;}
- $('plForm').classList.remove('hide');list.innerHTML='<p class="rk-wait">거래 목록을 불러오는 중…</p>';
+ if(!canCloud()){$('plForm').classList.add('hide');mine.innerHTML='';list.innerHTML='<p class="rk-wait">🤝 트레이딩 플라자는 <b>클라우드 계정(아이디)</b>으로 로그인해야 쓸 수 있어요.<br>다른 플레이어와 티켓·보석·캐릭터를 안전하게 바꿀 수 있어요!</p>';return;}
+ $('plForm').classList.remove('hide');plazaFill();list.innerHTML='<p class="rk-wait">거래 목록을 불러오는 중…</p>';
  try{
    const [openJ,myJ]=await Promise.all([
      fsRun('runQuery',{structuredQuery:{from:[{collectionId:'trades'}],where:fsWhere('status','EQUAL','open'),limit:150}}),
@@ -138,51 +189,62 @@ async function buildPlaza(){
    const open=qDocs(openJ).filter(d=>d.sellerUid!==user.uid).sort((a,b)=>b.createdAt-a.createdAt);
    const my=qDocs(myJ).sort((a,b)=>b.createdAt-a.createdAt);
    // 수락된 내 거래의 대가 받기
-   let got=[];for(const d of my)if(d.status==='done'&&!d.claimed){
-     try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({claimed:true})},'updateMask.fieldPaths=claimed&currentDocument.updateTime='+encodeURIComponent(d.ut));curAdd(d.want,d.wantN);d.claimed=true;got.push(curTxt(d.want,d.wantN));}catch(e){console.warn('[대가 받기]',e);}}
-   if(got.length){save();plazaWallet();toast('🤝 거래 성사! '+got.join(', ')+' 를 받았어요');}
+   let got=[];for(const d of my)if(d.status==='done'&&!d.claimed&&itemOk(d.want)){
+     try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({claimed:true})},'updateMask.fieldPaths=claimed&currentDocument.updateTime='+encodeURIComponent(d.ut));itemGive(d.want,d.wantN,d.bLv,d.bPlus);d.claimed=true;got.push(itemTxt(d.want,d.wantN,d.bLv,d.bPlus));}catch(e){console.warn('[대가 받기]',e);}}
+   if(got.length){save();plazaWallet();plazaFill();toast('🤝 거래 성사! '+got.join(', ')+' 를 받았어요');}
    // 내 거래
-   mine.innerHTML='';const live=my.filter(d=>d.status==='open'||(d.status==='done'&&Date.now()-d.createdAt<7*864e5));
+   mine.innerHTML='';const live=my.filter(d=>itemOk(d.give)&&itemOk(d.want)&&(d.status==='open'||(d.status==='done'&&Date.now()-d.createdAt<7*864e5)));
    if(!live.length)mine.innerHTML='<p class="rk-wait">올린 거래가 없어요.</p>';
    for(const d of live){const row=document.createElement('div');row.className='tr pl-row mine';
-     row.innerHTML='<span>'+curTxt(d.give,d.giveN)+' <b>→</b> '+curTxt(d.want,d.wantN)+'</span><small>'+(d.status==='open'?'⏳ 기다리는 중':'✅ '+(d.buyerName||'누군가')+' 님과 거래 완료')+'</small>';
+     row.innerHTML='<span>'+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+' <b>→</b> '+itemTxt(d.want,d.wantN)+'</span><small>'+(d.status==='open'?'⏳ 기다리는 중':'✅ <i class="pl-b"></i> 님과 거래 완료')+'</small>';
+     const bi=row.querySelector('.pl-b');if(bi)bi.textContent=d.buyerName||'누군가';
      if(d.status==='open'){const b=document.createElement('button');b.textContent='취소';b.onclick=()=>plazaCancel(d);row.appendChild(b);}
      mine.appendChild(row);}
    // 다른 사람 거래
-   list.innerHTML='';if(!open.length)list.innerHTML='<p class="rk-wait">지금 올라온 거래가 없어요. 먼저 거래를 올려 보세요!</p>';
-   for(const d of open){if(!CUR[d.give]||!CUR[d.want])continue;const row=document.createElement('div');row.className='tr pl-row';
-     row.innerHTML='<span><b class="pl-who"></b> 님이 내놓음: <b>'+curTxt(d.give,d.giveN)+'</b><br><small>원하는 것: '+curTxt(d.want,d.wantN)+'</small></span>';
+   list.innerHTML='';const shown=open.filter(d=>itemOk(d.give)&&itemOk(d.want));
+   if(!shown.length)list.innerHTML='<p class="rk-wait">지금 올라온 거래가 없어요. 먼저 거래를 올려 보세요!</p>';
+   for(const d of shown){const row=document.createElement('div');row.className='tr pl-row';
+     row.innerHTML='<span><b class="pl-who"></b> 님이 내놓음: <b>'+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+'</b><br><small>원하는 것: '+itemTxt(d.want,d.wantN)+'</small></span>';
      row.querySelector('.pl-who').textContent=d.sellerName||'건우';
-     const b=document.createElement('button');b.textContent='수락';b.disabled=curGet(d.want)<d.wantN;b.title=b.disabled?CUR[d.want].n+'이(가) 모자라요':'';b.onclick=()=>plazaAccept(d);row.appendChild(b);list.appendChild(row);}
+     const b=document.createElement('button');b.textContent='수락';
+     const why=!itemHave(d.want,d.wantN)?itemName(d.want)+(isU(d.want)?' 캐릭터가 없어요':'이(가) 모자라요'):'';
+     b.disabled=!!why;b.title=why;b.onclick=()=>plazaAccept(d);row.appendChild(b);list.appendChild(row);}
    $('plPost').disabled=my.filter(d=>d.status==='open').length>=PLAZA_MAX;$('plPost').title=$('plPost').disabled?'거래는 동시에 '+PLAZA_MAX+'개까지 올릴 수 있어요':'';
- }catch(e){console.warn('[플라자]',e);list.innerHTML='<p class="rk-wait">⚠ 플라자에 연결하지 못했어요 ('+e.message+'). '+(/PERMISSION/.test(e.message)?'운영자: Firestore 보안 규칙에 trades 규칙을 추가해 주세요.':'')+'</p>';}
+ }catch(e){console.warn('[플라자]',e);list.innerHTML='<p class="rk-wait">⚠ 플라자에 연결하지 못했어요 ('+e.message+'). '+(/PERMISSION/.test(e.message)?'운영자: Firestore 보안 규칙을 다시 게시해 주세요.':'')+'</p>';}
 }
 async function plazaPost(){
  if(plazaBusy||!canCloud())return;
- const give=$('plGive').value,want=$('plWant').value,gn=Math.floor(+$('plGiveN').value),wn=Math.floor(+$('plWantN').value);
+ const give=$('plGive').value,want=$('plWant').value;
+ const gn=isU(give)?1:Math.floor(+$('plGiveN').value),wn=isU(want)?1:Math.floor(+$('plWantN').value);
+ if(!itemOk(give)||!itemOk(want))return;
  if(give===want){toast('내놓는 것과 원하는 것이 같아요');return;}
- if(!(gn>=1&&gn<=CUR[give].max)||!(wn>=1&&wn<=CUR[want].max)){toast('수량을 1~'+CUR[give].max+' 사이로 입력해 주세요');return;}
- if(curGet(give)<gn){toast(CUR[give].n+'이(가) 모자라요');return;}
- if(!confirm(curTxt(give,gn)+' 를 내놓고 '+curTxt(want,wn)+' 를 받는 거래를 올릴까요?\n올리는 동안 내놓은 것은 플라자에 맡겨져요 (취소하면 돌려받아요).'))return;
- plazaBusy=true;curAdd(give,-gn);save();
- try{await fsReq('POST','trades',{fields:fsEncF({sellerUid:user.uid,sellerName:String(user.name||'건우').slice(0,20),give,giveN:gn,want,wantN:wn,status:'open',buyerUid:'',buyerName:'',claimed:false,createdAt:Date.now()})});toast('🤝 거래를 올렸어요!');}
- catch(e){curAdd(give,gn);save();toast('⚠ 거래를 올리지 못했어요 ('+e.message+')');}
+ if(!isU(give)&&!(gn>=1&&gn<=CUR[give].max)){toast('수량을 1~'+CUR[give].max+' 사이로 입력해 주세요');return;}
+ if(!isU(want)&&!(wn>=1&&wn<=CUR[want].max)){toast('수량을 1~'+CUR[want].max+' 사이로 입력해 주세요');return;}
+ if(!itemHave(give,gn)){toast(itemName(give)+(isU(give)?' 캐릭터가 없어요':'이(가) 모자라요'));return;}
+ if(isU(want)&&own[want.slice(2)]){toast('이미 가진 캐릭터예요 — 다른 캐릭터를 골라 주세요');return;}
+ const gl=isU(give)?(+lv[give.slice(2)]||1):0,gp=isU(give)?(+plusLv[give.slice(2)]||0):0;
+ if(!confirm(itemTxt(give,gn,gl,gp)+' 를 내놓고 '+itemTxt(want,wn)+' 를 받는 거래를 올릴까요?\n올리는 동안 내놓은 것은 플라자에 맡겨져요 (취소하면 돌려받아요).'+(isU(give)?'\n※ 맡긴 캐릭터는 편성에서 빠져요.':'')))return;
+ plazaBusy=true;const r=itemTake(give,gn);save();
+ try{await fsReq('POST','trades',{fields:fsEncF({sellerUid:user.uid,sellerName:String(user.name||'건우').slice(0,20),give,giveN:gn,want,wantN:wn,uLv:r.l,uPlus:r.p,status:'open',buyerUid:'',buyerName:'',claimed:false,createdAt:Date.now()})});toast('🤝 거래를 올렸어요!');}
+ catch(e){itemGive(give,gn,r.l,r.p);save();toast('⚠ 거래를 올리지 못했어요 ('+e.message+')');}
  finally{plazaBusy=false;void buildPlaza();}
 }
 async function plazaAccept(d){
- if(plazaBusy)return;if(curGet(d.want)<d.wantN){toast(CUR[d.want].n+'이(가) 모자라요');return;}
- if(!confirm(curTxt(d.want,d.wantN)+' 를 주고 '+curTxt(d.give,d.giveN)+' 를 받을까요?'))return;
+ if(plazaBusy)return;if(!itemHave(d.want,d.wantN)){toast(itemName(d.want)+(isU(d.want)?' 캐릭터가 없어요':'이(가) 모자라요'));return;}
+ const dup=isU(d.give)&&own[d.give.slice(2)];
+ const wl=isU(d.want)?(+lv[d.want.slice(2)]||1):0,wp=isU(d.want)?(+plusLv[d.want.slice(2)]||0):0;
+ if(!confirm(itemTxt(d.want,d.wantN,wl,wp)+' 를 주고 '+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+' 를 받을까요?'+(dup?'\n※ 이미 가진 캐릭터라서 강화(+'+(1+(+d.uPlus||0))+')로 바뀌어요.':'')+(isU(d.want)?'\n※ 주는 캐릭터는 레벨·강화와 함께 넘어가요.':'')))return;
  plazaBusy=true;
- try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({status:'done',buyerUid:user.uid,buyerName:String(user.name||'건우').slice(0,20),doneAt:Date.now()})},
-     ['status','buyerUid','buyerName','doneAt'].map(k=>'updateMask.fieldPaths='+k).join('&')+'&currentDocument.updateTime='+encodeURIComponent(d.ut));
-   curAdd(d.want,-d.wantN);curAdd(d.give,d.giveN);save();sfx('win');toast('🤝 거래 완료! '+curTxt(d.give,d.giveN)+' 를 받았어요');}
+ try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({status:'done',buyerUid:user.uid,buyerName:String(user.name||'건우').slice(0,20),doneAt:Date.now(),bLv:wl,bPlus:wp})},
+     ['status','buyerUid','buyerName','doneAt','bLv','bPlus'].map(k=>'updateMask.fieldPaths='+k).join('&')+'&currentDocument.updateTime='+encodeURIComponent(d.ut));
+   itemTake(d.want,d.wantN);itemGive(d.give,d.giveN,d.uLv,d.uPlus);save();sfx('win');toast('🤝 거래 완료! '+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+' 를 받았어요');}
  catch(e){toast(e.code==='FAILED_PRECONDITION'||/precondition|다른 사람/i.test(e.message)?'⚠ 이미 다른 사람이 거래했거나 취소된 거래예요':'⚠ 거래하지 못했어요 ('+e.message+')');}
  finally{plazaBusy=false;void buildPlaza();}
 }
 async function plazaCancel(d){
  if(plazaBusy)return;plazaBusy=true;
  try{await fsReq('PATCH','trades/'+d.id,{fields:fsEncF({status:'cancel'})},'updateMask.fieldPaths=status&currentDocument.updateTime='+encodeURIComponent(d.ut));
-   curAdd(d.give,d.giveN);save();toast('거래를 취소하고 '+curTxt(d.give,d.giveN)+' 를 돌려받았어요');}
+   itemGive(d.give,d.giveN,d.uLv,d.uPlus);save();toast('거래를 취소하고 '+itemTxt(d.give,d.giveN,d.uLv,d.uPlus)+' 를 돌려받았어요');}
  catch(e){toast('⚠ 취소하지 못했어요 — 이미 누군가 수락했을 수 있어요');}
  finally{plazaBusy=false;void buildPlaza();}
 }

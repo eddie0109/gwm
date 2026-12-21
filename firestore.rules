@@ -38,10 +38,16 @@ service cloud.firestore {
     match /trades/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['sellerUid','sellerName','give','giveN','want','wantN','status','buyerUid','buyerName','claimed','createdAt'])
+        && request.resource.data.keys().hasOnly(['sellerUid','sellerName','give','giveN','want','wantN','uLv','uPlus','status','buyerUid','buyerName','claimed','createdAt'])
         && request.resource.data.sellerUid == request.auth.uid
         && request.resource.data.sellerName is string && request.resource.data.sellerName.size() <= 20
-        && request.resource.data.give in ['tk','rt','em'] && request.resource.data.want in ['tk','rt','em']
+        // 재화(tk·rt·em) 또는 캐릭터('u:캐릭터id', 수량 1)
+        && request.resource.data.give is string && request.resource.data.give.matches('^(tk|rt|em|u:[A-Za-z0-9_]{1,40})$')
+        && request.resource.data.want is string && request.resource.data.want.matches('^(tk|rt|em|u:[A-Za-z0-9_]{1,40})$')
+        && (!request.resource.data.give.matches('^u:.*') || request.resource.data.giveN == 1)
+        && (!request.resource.data.want.matches('^u:.*') || request.resource.data.wantN == 1)
+        && (!('uLv' in request.resource.data) || (request.resource.data.uLv is int && request.resource.data.uLv >= 0 && request.resource.data.uLv <= 100000))
+        && (!('uPlus' in request.resource.data) || (request.resource.data.uPlus is int && request.resource.data.uPlus >= 0 && request.resource.data.uPlus <= 100000))
         && request.resource.data.give != request.resource.data.want
         && request.resource.data.giveN is int && request.resource.data.giveN >= 1 && request.resource.data.giveN <= 99999
         && request.resource.data.wantN is int && request.resource.data.wantN >= 1 && request.resource.data.wantN <= 99999
@@ -54,7 +60,7 @@ service cloud.firestore {
           resource.data.status == 'open' && resource.data.sellerUid != request.auth.uid
           && request.resource.data.status == 'done' && request.resource.data.buyerUid == request.auth.uid
           && request.resource.data.buyerName is string && request.resource.data.buyerName.size() <= 20
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','buyerUid','buyerName','doneAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','buyerUid','buyerName','doneAt','bLv','bPlus'])
         ) || (
           // 올린 사람이 취소
           resource.data.sellerUid == request.auth.uid && resource.data.status == 'open'
