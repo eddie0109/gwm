@@ -68,13 +68,17 @@ async function rankBackfill(){
  if(!isCreator()||Date.now()-backfillAt<60000)return 0;backfillAt=Date.now();
  const have={};
  try{for(const d of qDocs(await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'rankings'}],limit:5000}},true)))have[d.id]=d;}catch(e){console.warn('[랭킹 채우기] 랭킹 읽기',e);return 0;}
+ // 트레이딩 플라자 기록에 남은 닉네임도 가져와요 (닉네임은 로그인 정보에만 있어서 다른 계정 것은 직접 읽을 수 없어요)
+ const nm={};
+ try{for(const t of qDocs(await fsRun('runQuery',{structuredQuery:{from:[{collectionId:'trades'}],limit:2000}})) ){if(t.sellerUid&&t.sellerName)nm[t.sellerUid]=t.sellerName;if(t.buyerUid&&t.buyerName)nm[t.buyerUid]=t.buyerName;}}catch(e){}
+ const isPh=x=>!x||/^플레이어-/.test(x);
  const todo=[];let tok='';
  try{do{const r=await fsReq('GET','users',null,'pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):''));
    for(const doc of (r&&r.documents)||[]){const uid=doc.name.split('/').pop(),f=fsDecF(doc.fields);if(!f.d)continue;
      let data;try{data=JSON.parse(f.d);}catch(e){continue;}
-     const s=rankStatsOf(data),old=have[uid],name=String(f.n||(old&&old.name)||('플레이어-'+uid.slice(0,5))).slice(0,20);
+     const s=rankStatsOf(data),old=have[uid],oldN=old&&!isPh(old.name)?old.name:'',name=String(f.n||oldN||nm[uid]||('플레이어-'+uid.slice(0,5))).slice(0,20);
      if(uid===user.uid)continue;
-     if(!old||+old.score!==s.score||(f.n&&old.name!==f.n))todo.push([uid,{name,lv:s.lv,clears:s.clears,score:s.score,t:+f.t||Date.now()}]);}
+     if(!old||+old.score!==s.score||old.name!==name)todo.push([uid,{name,lv:s.lv,clears:s.clears,score:s.score,t:+f.t||Date.now()}]);}
    tok=r&&r.nextPageToken||'';}while(tok);}
  catch(e){console.warn('[랭킹 채우기] 계정 목록',e);toast('⚠ 모든 플레이어를 불러오지 못했어요 — Firestore 규칙을 다시 게시했는지 확인해 주세요');return 0;}
  let n=0;for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(([uid,data])=>fsReq('PATCH','rankings/'+encodeURIComponent(uid),{fields:fsEncF(data)}).then(()=>n++).catch(e=>console.warn('[랭킹 채우기]',uid,e))));
@@ -96,12 +100,21 @@ async function buildRank(){
    if(!list.length){box.innerHTML='<p class="rk-wait">아직 랭킹이 비어 있어요. 첫 번째 주인공이 되어 보세요!</p>';}
    list.forEach((d,i)=>{const row=document.createElement('div');row.className='tr rk-row'+(user&&d.id===user.uid?' me':'')+(i<3?' top'+(i+1):'');
      row.innerHTML='<span class="rk-no">'+(['🥇','🥈','🥉'][i]||(i+1))+'</span><b class="rk-name"></b><span class="rk-score">'+(+d.score||0).toLocaleString()+'점</span><small>레벨 '+(+d.lv||0).toLocaleString()+' · 클리어 '+(+d.clears||0).toLocaleString()+'</small>';
-     row.querySelector('.rk-name').textContent=d.name||'건우';box.appendChild(row);});
+     row.querySelector('.rk-name').textContent=d.name||'건우';
+     if(isCreator()){const b=document.createElement('button');b.className='rk-edit';b.textContent='✏️';b.title='닉네임 바꾸기 (계정 번호 '+d.id+')';b.onclick=()=>rankRename(d);row.appendChild(b);}
+     box.appendChild(row);});
    if(rankUser()&&$('rankPos')){
      const a=await fsRun('runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'rankings'}],where:fsWhere('score','GREATER_THAN',me.score)},aggregations:[{alias:'n',count:{}}]}},true);
      const n=+((a[0]&&a[0].result&&a[0].result.aggregateFields&&a[0].result.aggregateFields.n&&a[0].result.aggregateFields.n.integerValue)||0);
      $('rankPos').textContent='· 지금 '+(n+1).toLocaleString()+'위';}
  }catch(e){console.warn('[랭킹]',e);box.innerHTML='<p class="rk-wait">⚠ 랭킹을 불러오지 못했어요 ('+e.message+'). '+(/PERMISSION/.test(e.message)?'운영자: Firestore 보안 규칙에 rankings 규칙을 추가해 주세요.':'잠시 후 다시 시도해 주세요.')+'</p>';}
+}
+// 제작자: 랭킹에 보이는 닉네임 직접 고치기 (Firebase 콘솔 → Authentication에서 계정 번호(UID)로 아이디를 찾을 수 있어요)
+async function rankRename(d){
+ const v=prompt('계정 번호: '+d.id+'\n\n랭킹에 보일 닉네임을 입력하세요 (20자까지)\n※ 본인이 접속하면 본인 닉네임으로 바뀌어요',d.name||'');
+ if(v==null)return;const name=v.trim().slice(0,20);if(!name)return;
+ try{await fsReq('PATCH','rankings/'+encodeURIComponent(d.id),{fields:fsEncF({name,lv:+d.lv||0,clears:+d.clears||0,score:(+d.lv||0)+(+d.clears||0),t:Date.now()})});toast('✏️ 닉네임을 「'+name+'」(으)로 바꿨어요');void buildRank();}
+ catch(e){toast('⚠ 닉네임을 바꾸지 못했어요 ('+e.message+')');}
 }
 $('rankBack').onclick=()=>{buildWorld();show('world');};
 $('rankRefresh').onclick=()=>{void buildRank();};
