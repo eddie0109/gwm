@@ -39,7 +39,9 @@ function showUnitInfo(k){
   if(u.alienMult)special.push('에일리언 특효: 에일리언 적에게 '+u.alienMult+'배 데미지');
   if(u.kb>=5)special.push('히트백 '+u.kb+'회: 체력이 '+u.kb+'번 깎일 때마다 한 번씩만 밀려남');
   if(u.dodge)special.push('공격 무효: 모든 적의 공격을 '+Math.round(u.dodge*100)+'% 확률로 무효화');
-  if(u.hitDelay)special.push('돌진 공격: 증기를 모은 뒤 들이받는 순간 피해 (도중에 밀려나면 공격 취소)');
+  if(u.rage)special.push('공격력 업: 체력이 '+Math.round((u.rageAt||0.3)*100)+'% 이하가 되면 공격력 +'+Math.round(u.rage*100)+'% (×'+(1+u.rage)+') · 붉은 불꽃 오라가 켜져요');
+  if(u.hamchan)special.push('깨물어부수기: 에너지 턱이 콱! 다무는 순간 피해 (도중에 밀려나면 공격 취소)');
+  if(u.hitDelay&&!u.hamchan)special.push('돌진 공격: 증기를 모은 뒤 들이받는 순간 피해 (도중에 밀려나면 공격 취소)');
   if(u.float)special.push('부유하는 외형 (추가 전투 보너스 없음)');
   const desc=(base.desc||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const body=$('unitInfoBody');
@@ -104,7 +106,7 @@ function startStage(i){
      walM:1,rateM:incomeMultiplier(),tsd,cm:CHC[CH],future:CH>=3&&CH<6,rule:curRule,maxM:1000,rate:14,
      my:{hp:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base')),max:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))},en:{hp:eh,max:eh},eSpawn:2,spawnN:0,mult:CHM[CH],wl:1,rng:stageRng(CH*100+i)};applyWk();
   if(curRule)toast('📋 출격 조건: '+MATH_RULES[curRule].name);
-  $('stageTitle').textContent=(isMathCH(CH)?'수학편 ':CH>=3?'미래편 ':'세계편 ')+(CH%3+1)+'장 STAGE '+(i+1)+'  '+d[0]+(curRule?'  📋'+MATH_RULES[curRule].name:'')+(CH>=3&&d[4]?'  ['+FUTURE_PATTERN_NAMES[d[4]]+']':'');
+  $('stageTitle').textContent=(isGwCH(CH)?'건우편 ':isMathCH(CH)?'수학편 ':CH>=3?'미래편 ':'세계편 ')+(CH%3+1)+'장 STAGE '+(i+1)+'  '+d[0]+(curRule?'  📋'+MATH_RULES[curRule].name:'')+(CH>=3&&d[4]?'  ['+FUTURE_PATTERN_NAMES[d[4]]+']':'');
   show('battle');$('pmenu').classList.add('hide');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function setPause(p){if(!S||S.over)return;S.paused=p;$('pmenu').classList.toggle('hide',!p);if(!p)last=performance.now();}
@@ -120,7 +122,7 @@ const STAR_ALIENS={};
 function stageRng(key){return seededRand(1000003+key*7919);}
 // 크리스마스 스테이지: 적에게 산타 모자
 const SANTA_GRID={};const santaGrid=code=>SANTA_GRID[code]||(SANTA_GRID[code]=deco(enemyGrid(code),['santa']));
-function spawnEn(code,boss){if(STAR_ALIENS[code]&&!S.space)return;if(MATH_BOSSES[code]){spawnPilssam(code);return;}if(code==='O'&&!(CH===1&&stageIdx===47&&boss))return;if(!seenEnemies[code]){seenEnemies[code]=1;save();}const e=EN[code],area=ENAR.includes(code),scale=CH>=3?(ENTY[code].includes('에일리언')?futureAlienMult()*(CH===3?1:CH===4?1.25:1.55):1.15):WORLD_ENEMY_SCALE,late=CH>=3&&CH<6&&stageIdx>=41&&!S.vtsMode?FUTURE_LATE_NERF:1,h=e[1]*S.mult*ENM*scale*ENEMY_HP_NERF*(boss?2*BOSS_HP_FACTOR:1)*(isMathCH(CH)?MATH_SCALE:1)*late,kb=boss?2:3;
+function spawnEn(code,boss){if(STAR_ALIENS[code]&&!S.space)return;if(MATH_BOSSES[code]){spawnPilssam(code);return;}if(code==='O'&&!(CH===1&&stageIdx===47&&boss))return;if(!seenEnemies[code]){seenEnemies[code]=1;save();}const e=EN[code],area=ENAR.includes(code),scale=CH>=3&&!isGwCH(CH)?(ENTY[code].includes('에일리언')?futureAlienMult()*(CH===3?1:CH===4?1.25:1.55):1.15):WORLD_ENEMY_SCALE,late=CH>=3&&CH<6&&stageIdx>=41&&!S.vtsMode?FUTURE_LATE_NERF:1,h=e[1]*S.mult*ENM*scale*ENEMY_HP_NERF*(boss?2*BOSS_HP_FACTOR:1)*(isMathCH(CH)?MATH_SCALE:1)*late,kb=boss?2:3;
   S.units.push({team:1,boss,code,T:{name:e[0],grid:S.xmasStage?santaGrid(code):enemyGrid(code),float:!!ENEMY_FLOAT[code],hp:h,atk:e[2]*(0.8+S.mult*0.2)*ENM*scale*ENEMY_ATK_NERF*(boss?1.5*BOSS_ATK_FACTOR:1)*(isMathCH(CH)?MATH_SCALE:1)*late,speed:e[3],range:Math.round(e[4]*(area?1.3:1)),cd:code==='C'&&boss?0.7:code==='O'&&boss?4:boss?1.3:1,s:enemyScale(code,e[6]),col:e[5],tpl:e[7],acc:e[8],ty:ENTY[code],rw:ENR[code],an:ENAN[code],slowOnHit:code==='O'?2:0,area},x:80,hp:h,max:h,kbn:kb,nk:h-h/kb,t:0,kt:0,at:0,ph:Math.random()*3});
   if(boss){sfx('boss');S.shake=0.7;S.bw=1.4;S.ring.push({x:80,t:0});for(const o of S.units)if(o.team===0){o.kt=0.5;o.kv=420;o.t=Math.max(o.t,1);}} // 보스 등장: 아군 전체가 와르르 밀려나요
 }
