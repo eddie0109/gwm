@@ -61,7 +61,7 @@ U({id:'gtong',name:'건우통',grid:CAN,hp:240,atk:1,range:24,speed:28,cd:1.23,c
   f2:{name:'철갑건우통',grid:deco(CAN,['horns','armor','cape']),pal:{S:'#ffd54a',B:'#3f4d5c',L:'#7f8fa0'},aura:'#ffd84a'}}),
 U({id:'hanchi',name:'한치',grid:SQUID,hp:80,atk:24,range:100,speed:30,cd:1.5,cost:150,cool:10,kb:2,area:true,an:'tent',col:'#f2a8a0',acc:'#d96a6a',t:'N',ty:['블랙'],unlock:7,trn:trnOf(5,10,6,10),desc:'촉수를 쭉 뻗어 앞의 적들을 한꺼번에 때리는 범위 공격 유닛. 폼 체인지하면 바닥에서 문어발이 솟아오르는 크라켄이 돼요.',
   f2:{name:'대왕한치',grid:KRAKEN,col:'#7a5cd6',acc:'#ff8ad0',aura:'#d9b3ff'}}),
-U({id:'dorag',name:'도라지과자맨',grid:DORA,hp:220,atk:14,range:24,speed:34,cd:.9,cost:300,cool:9,kb:2,an:'fire',col:'#e0562a',acc:'#ff9a3c',t:'N',ty:['레드'],unlock:13,trn:trnOf(8,10,6),desc:'도라지과자를 먹고 불꽃을 뿜는 근접 전사. 체력이 좋고 불꽃으로 앞의 적을 태워요.',
+U({id:'dorag',name:'도라지과자맨',grid:DORA,hp:220,atk:14,range:24,speed:34,cd:.9,cost:300,cool:6,kb:2,area:true,an:'fire',col:'#e0562a',acc:'#ff9a3c',t:'N',ty:['레드'],unlock:13,trn:trnOf(8,10,6),desc:'도라지과자를 먹고 불꽃을 뿜는 근접 전사. 체력이 좋고 불꽃으로 앞의 적들을 한꺼번에 태우는 범위 공격을 해요.',
   f2:{name:'도라지불꽃맨',grid:deco(DORA,['flame','armor']),col:'#ff2d1a',acc:'#ffd23a',aura:'#ff8a3a'}}),
 U({id:'energy',name:'에너지원',grid:ORB,hp:140,atk:6,range:28,speed:70,cd:.45,cost:200,cool:12,kb:2,an:'beam',glow:true,float:true,col:'#46a8ff',acc:'#d5f0ff',aura:'#7fd0ff',t:'N',ty:['에일리언'],unlock:17,trn:trnOf(4,6,12,10),desc:'공중에 떠서 에너지탄을 빠르게 연사하는 유닛. 이동이 빠르고 연타가 좋아요.',
   f2:{name:'초에너지원',grid:deco(ORB,['ring','spikes']),col:'#7a5cff',acc:'#e6dcff',aura:'#b9a6ff'}}),
