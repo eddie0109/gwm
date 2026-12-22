@@ -4,7 +4,7 @@
 // 체력 30% 이하가 되면 「공격력 업」(+200%) — 붉은 불꽃 오라와 ATK UP 표시가 켜져요.
 (function(){
 'use strict';
-const FW=80,FH=56,AX=22,AY=52,SC=1.6;
+const FW=80,FH=56,AX=22,AY=52,SC=2.1;
 const ANIM={
  idle:{row:0,d:[160,160,160,160],loop:true},
  walk:{row:1,d:[90,90,90,90,90,90],loop:true},
@@ -35,8 +35,8 @@ const rage=u=>!!(u.T.rage&&u.hp>0&&u.hp<=u.max*(u.T.rageAt||0.3));
 function rageBack(c,st,cx,cy,tm){
  const p=0.7+0.3*Math.sin(tm*9);
  c.save();c.globalCompositeOperation='lighter';
- const g=c.createRadialGradient(cx,cy,4,cx,cy,62);g.addColorStop(0,'rgba(255,90,40,'+(0.55*p)+')');g.addColorStop(0.6,'rgba(255,40,20,'+(0.22*p)+')');g.addColorStop(1,'rgba(255,0,0,0)');
- c.fillStyle=g;c.beginPath();c.ellipse(cx,cy,64,46,0,0,7);c.fill();
+ const K=SC/1.6,g=c.createRadialGradient(cx,cy,4,cx,cy,62*K);g.addColorStop(0,'rgba(255,90,40,'+(0.55*p)+')');g.addColorStop(0.6,'rgba(255,40,20,'+(0.22*p)+')');g.addColorStop(1,'rgba(255,0,0,0)');
+ c.fillStyle=g;c.beginPath();c.ellipse(cx,cy,64*K,46*K,0,0,7);c.fill();
  for(const q of st.fl){const a=q.life/q.max;c.globalAlpha=a;c.fillStyle=a>0.6?'#fff3a0':a>0.3?'#ff9a2a':'#ff3b1a';c.fillRect(q.x-q.r/2,q.y-q.r,q.r,q.r*1.6);}
  c.restore();
 }
@@ -62,11 +62,11 @@ window.drawHamchanUnit=function(c,u,ft){
  const on=ft===0&&rage(u);
  if(on&&!st.on&&S){S.pop.push({x:u.x,t:0,s:'공격력 UP!',c:'#ff7a3a'});S.ring.push({x:cx,t:0,ally:true});S.shake=Math.max(S.shake,0.15);}
  st.on=on;
- if(on){if(Math.random()<dt*40&&st.fl.length<40)st.fl.push({x:cx+(Math.random()-0.5)*50,y:GY-4-Math.random()*10,vy:-60-Math.random()*60,r:2+Math.random()*3,life:0.6,max:0.6});}
+ if(on){if(Math.random()<dt*40&&st.fl.length<40)st.fl.push({x:cx+(Math.random()-0.5)*50*SC/1.6,y:GY-4-Math.random()*10,vy:-60-Math.random()*60,r:2+Math.random()*3,life:0.6,max:0.6});}
  for(const q of st.fl){q.life-=dt;q.y+=q.vy*dt;q.x+=Math.sin(tm*8+q.y*0.1)*0.4;}st.fl=st.fl.filter(q=>q.life>0);
  c.save();
  if(ft>0){const q=ft/0.6;c.globalAlpha=Math.max(0,1-q);c.translate(-fwd*q*40,-q*20);}
- else{c.fillStyle='rgba(40,20,0,0.3)';c.beginPath();c.ellipse(cx,GY+2,26,5,0,0,7);c.fill();}
+ else{c.fillStyle='rgba(40,20,0,0.3)';c.beginPath();c.ellipse(cx,GY+2,26*SC/1.6,5,0,0,7);c.fill();}
  if(on)rageBack(c,st,cx,cy,tm);
  if(ready()){frame(c,a,f,ax,GY,SC,faceLeft);
    if(on){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=0.22+0.12*Math.sin(tm*12);frame(c,a,f,ax,GY,SC,faceLeft);c.restore();}

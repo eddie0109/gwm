@@ -27,6 +27,7 @@ function creatorUnlock(){
   for(let ch=0;ch<STS.length;ch++)for(let i=0;i<STS[ch].length;i++)cleared[ch*100+i]=1;
   for(const ch of [0,1,2])for(const item of ALLT)trc[treasureKey(ch,item)]=1;
   for(const ch of [3,4,5])for(const item of FUTURE_ITEMS)trc[treasureKey(ch,item)]=1;
+  if(typeof GW_ITEMS!=='undefined')for(const ch of [9,10,11])for(const item of GW_ITEMS)trc[treasureKey(ch,item)]=1; // 건우편 올보물
   for(const b of VTS_BOSSES)vtsCleared[b.id]=1;
   if(typeof XMAS_SETS!=='undefined')for(const set of XMAS_SETS)xev[set.id]=20; // 크리스마스 한정 스테이지 전부 클리어
   for(const u of MY){own[u.id]=1;

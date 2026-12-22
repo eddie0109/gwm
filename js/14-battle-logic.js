@@ -136,6 +136,7 @@ function futureSpawn(d){
   else if(pat==='swarm'){spawnEn(fill.length&&S.rng()<0.6?pick(fill):any(),false);S.spawnN++;S.eSpawn=1.8+S.rng()*0.9;}
   else if(pat==='wave'){const n=1+Math.floor(S.spawnN/5)%3;for(let k=0;k<n;k++)spawnEn(any(),false);S.spawnN++;S.eSpawn=S.spawnN%5===0?7:2.8;}
   else{spawnEn(any(),false);S.spawnN++;S.eSpawn=3.0+S.rng()*1.4;}
+  if(isGwCH(CH))S.eSpawn*=0.8; // 건우편: 적이 더 자주 나와요
 }
 
 // 황산 장판: 위에 있는 상대를 느리게 + 초당 dps 피해 (0.25초마다 나눠서 적용, 히트백 판정 포함)
