@@ -101,10 +101,10 @@ function startStage(i){
   if(CH>=3&&CH<6){if(currentEnergy()<1){toast('기력이 부족해요. 타임머신 보물을 모으면 회복이 빨라져요.');return;}energy.value--;save();}
   stageIdx=i;$('unitInfoLayer').classList.add('hide');speedUp=false;renderSpeedToggle();const d=STS[CH][i];curRule=isMathCH(CH)?d[5]||'':'';buildSlots();
   const eh=Math.round((300+d[1]*0.1)*CHM[CH]);
-  const tsd={};TSETS.forEach(set=>{if(set.trait)tsd[set.trait]=traitTreasureProgress(set.trait);});
+  const tsd={};TSETS.forEach(set=>{if(set.trait)tsd[set.trait]=traitTreasureProgress(set.trait);});tsd['건우']=gwTreasureProgress('g_fruit');
   S={t:0,money:Math.min(100,walletCapacity()),units:[],cool:MY.map(()=>0),over:null,boss:false,drop:'',drop2:'',fx:[],pop:[],cn:0,cnr:60,lid:0,pj:[],bm:[],dust:[],spk:[],ring:[],shake:0,bw:0,
      walM:1,rateM:incomeMultiplier(),tsd,cm:CHC[CH],future:CH>=3&&CH<6,rule:curRule,maxM:1000,rate:14,
-     my:{hp:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base')),max:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))},en:{hp:eh,max:eh},eSpawn:2,spawnN:0,mult:CHM[CH],wl:1,rng:stageRng(CH*100+i)};applyWk();
+     my:{hp:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base')),max:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base'))},en:{hp:eh,max:eh},eSpawn:2,spawnN:0,mult:CHM[CH],wl:1,rng:stageRng(CH*100+i)};applyWk();
   if(curRule)toast('📋 출격 조건: '+MATH_RULES[curRule].name);
   $('stageTitle').textContent=(isGwCH(CH)?'건우편 ':isMathCH(CH)?'수학편 ':CH>=3?'미래편 ':'세계편 ')+(CH%3+1)+'장 STAGE '+(i+1)+'  '+d[0]+(curRule?'  📋'+MATH_RULES[curRule].name:'')+(CH>=3&&d[4]?'  ['+FUTURE_PATTERN_NAMES[d[4]]+']':'');
   show('battle');$('pmenu').classList.add('hide');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -114,7 +114,7 @@ $('pause').onclick=()=>setPause(true);
 $('resume').onclick=()=>setPause(false);
 $('exit').onclick=()=>{const wasVTS=!!(S&&S.vtsMode);closeUnitInfo();cancelAnimationFrame(raf);S=null;$('pmenu').classList.add('hide');if(wasVTS){buildVTSStages();show('vtsSelect');}else{buildGrid();show('select');}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
-function spawnMy(k){const T=fm(MY[k]),m=lm(T.id),h=T.hp*m*tnm(T.id,'hp');
+function spawnMy(k){const T=fm(MY[k]),m=lm(T.id)*(1+0.15*gwTreasureProgress('g_seed')),h=T.hp*m*tnm(T.id,'hp');
   S.units.push({team:0,T:Object.assign({},T,{atk:T.atk*m*tnm(T.id,'atk'),speed:T.speed*tnm(T.id,'spd'),pudDps:(T.pudDps||0)*m*tnm(T.id,'atk')}),x:W-80,hp:h,max:h,kbn:T.kb,nk:h-h/T.kb,t:0,kt:0,at:0,ph:Math.random()*3});}
 // 스타에일리언(STAR_ALIENS에 등록한 적)은 우주편(S.space)에서만 출현합니다. 현재 미래편 적은 모두 일반 에일리언이에요.
 const STAR_ALIENS={};

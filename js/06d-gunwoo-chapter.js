@@ -21,7 +21,7 @@ const GW_EN={
 const GW_TY={'가':'무속성','나':'무속성','다':'레드','라':'메탈','마':'레드','바':'부유','사':'블랙','아':'천사','자':'블랙','차':'무속성'};
 const GW_AN={'가':'slash','나':'claw','다':'beam','라':'smash','마':'fire','바':'beam','사':'claw','아':'burst','자':'smash','차':'burst'};
 const GW_RW={'가':40,'나':30,'다':90,'라':300,'마':120,'바':80,'사':150,'아':500,'자':1500,'차':5000};
-for(const k in GW_EN){const e=GW_EN[k];e[2]*=ATKM;EN[k]=e;ENTY[k]=[GW_TY[k]];ENAN[k]=GW_AN[k];ENR[k]=GW_RW[k];}
+for(const k in GW_EN){const e=GW_EN[k];e[2]*=ATKM;EN[k]=e;ENTY[k]=GW_TY[k]==='무속성'?['건우']:['건우',GW_TY[k]];ENAN[k]=GW_AN[k];ENR[k]=GW_RW[k];}
 ENAR+='다아차';ENEMY_FLOAT['바']=1;
 ENEMY_ART['자']=deco(FIGHT,['armor','cape']);ENEMY_ART['차']=deco(FIGHT,['crown','cape','wings']);
 EN_SPECIAL['자']={description:'건우건우 정부를 지키는 경호실장 · 단단하고 강한 근접 공격'};
@@ -54,5 +54,19 @@ function makeGwStage(ch,i){
 }
 STS.push(...[0,1,2].map(ch=>Array.from({length:48},(_,i)=>makeGwStage(ch,i))));
 if(STS.length!==12)throw Error('건우편 장 번호 오류: '+STS.length);
+// ── 건우편 보물: 장마다 48개 (스테이지마다 1개, 승리 시 50% 확률). 효과는 3개 장에서 모은 비율만큼 모든 전투에 적용돼요.
+const G_TSETS=[
+ {id:'g_fruit',name:'건우 열매',eff:'건우 속성 적에게 받는 피해 감소 · 주는 피해 증가 (3개 장 24개 완성 시 −50% / +50%)',items:['건우 열매 Ⅰ','건우 열매 Ⅱ','건우 열매 Ⅲ','건우 열매 Ⅳ','건우 열매 Ⅴ','건우 열매 Ⅵ','건우 열매 Ⅶ','건우 열매 Ⅷ']},
+ {id:'g_wallet',name:'건우시 금고',eff:'최대 돈 증가 (최대 +1500원)',items:['건우시 동전','건우시 지폐','건우시 수표','건우시 금괴','건우시 금고 열쇠','건우시 중앙금고']},
+ {id:'g_rate',name:'건우특별시 예산',eff:'돈 수입 속도 증가 (최대 +30%)',items:['예산 신청서','예산 결재 도장','추가경정예산','특별교부금','건우 세금 고지서','특별시 예산안']},
+ {id:'g_base',name:'정부청사 설계도',eff:'건우성 최대 체력 증가 (최대 +30%)',items:['청사 기초 설계도','청사 철근 도면','청사 외벽 도면','청사 지붕 도면','청사 방공호 도면','청사 완성 도면']},
+ {id:'g_cannon',name:'준치 대포 부품',eff:'쓰레기포 위력 증가 (최대 +50%)',items:['준치 포신','준치 포탄','준치 조준경','준치 화약','준치 방열판','준치 발사 버튼']},
+ {id:'g_cool',name:'건우 행정 간소화',eff:'캐릭터 생산 쿨타임 감소 (최대 −15%)',items:['간소화 서류 Ⅰ','간소화 서류 Ⅱ','간소화 서류 Ⅲ','빠른 결재 도장','원스톱 창구','전자 결재 시스템']},
+ {id:'g_seed',name:'햄찬의 해바라기씨',eff:'모든 아군 공격력 증가 (최대 +15%)',items:['해바라기씨 한 알','해바라기씨 한 줌','해바라기씨 봉지','황금 해바라기씨','볼주머니 비상식량']},
+ {id:'g_memorial',name:'건우편 기념품',eff:'장식 수집 보물 (추가 전투 강화 없음)',items:['건우시 기념 배지','특별시 승격 기념주화','준치 보호구역 깃발','건우 국회 출입증','건우건우 정부 옥새']}
+];
+const GW_ITEMS=G_TSETS.flatMap(x=>x.items);
+if(GW_ITEMS.length!==48)throw Error('건우편 보물 개수 오류: '+GW_ITEMS.length);
+const gwTreasureProgress=id=>{const set=G_TSETS.find(x=>x.id===id);return set?[9,10,11].reduce((n,c)=>n+set.items.filter(x=>hasTreasure(c,x)).length,0)/(set.items.length*3):0;};
 // 배경: 낮의 건우시 → 노을 특별시 → 밤의 도시 → 정부 청사
 const gwTheme=i=>i<12?0:i<24?1:i<36?3:i<47?2:3;

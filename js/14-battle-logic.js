@@ -20,7 +20,7 @@ function update(dt){
     else{spawnEn(list[Math.floor(S.rng()*list.length)],false);S.spawnN++;S.eSpawn=4.8+S.rng()*1.7;}
   }
   for(const p of S.pj)p.t+=dt;
-  for(const p of S.pj)if(p.t>=p.dur){p.done=1;const dm=150*S.mult*(1+basicProgress('cannon'))*(1+0.4*futureTreasureProgress('f_cannon'));
+  for(const p of S.pj)if(p.t>=p.dur){p.done=1;const dm=150*S.mult*(1+basicProgress('cannon'))*(1+0.4*futureTreasureProgress('f_cannon'))*(1+0.5*gwTreasureProgress('g_cannon'));
     for(const o of S.units)if(o.team===1&&o.hp>0&&Math.abs(o.x-p.tx)<=70){hit(o,dm*treasureOutgoingMult(o.T.ty,S.tsd));if(o.hp>0&&o.kt<=0){o.kt=0.35;o.t=Math.max(o.t,0.6);}}
     S.bm.push({x:p.tx,t:0});}
   S.pj=S.pj.filter(p=>!p.done);S.bm.forEach(b=>b.t+=dt);S.bm=S.bm.filter(b=>b.t<0.5);
@@ -61,14 +61,14 @@ function update(dt){
   }else{const first=!cleared[ck(stageIdx)];
     const gx=Math.round((300+stageIdx*60+stageIdx*stageIdx*3)*CHXP[CH]*(first?1:0.2));xp+=gx;qs.wins++;S.xpg=gx;
     const left=stageTreasure(CH,stageIdx).filter(t=>!hasTreasure(CH,t));
-    if(isGwCH(CH)){const gem=stageIdx===47?200:stageIdx%12===11?30:10;if(first)em+=gem;S.drop=first?'건우편 첫 클리어 보상 💎'+gem:'건우편 재도전 클리어!';}
-    else if(isMathCH(CH)){const gem=stageIdx===23?100:stageIdx===11?30:10;if(first)em+=gem;S.drop=first?'수학편 첫 클리어 보상 💎'+gem:'수학편 재도전 클리어!';}
-    else if(!left.length){S.drop='이 스테이지의 보물은 이미 획득했어요!';}
+    let gwGem='';if(isGwCH(CH)&&first){const gem=stageIdx===47?200:stageIdx%12===11?30:10;em+=gem;gwGem='💎'+gem+' · ';}
+    if(isMathCH(CH)){const gem=stageIdx===23?100:stageIdx===11?30:10;if(first)em+=gem;S.drop=first?'수학편 첫 클리어 보상 💎'+gem:'수학편 재도전 클리어!';}
+    else if(!left.length){S.drop=gwGem+'이 스테이지의 보물은 이미 획득했어요!';}
     else if(Math.random()<0.5){ // 매번 승리할 때 독립적으로 50% 확률
       const t=left[Math.floor(Math.random()*left.length)];trc[treasureKey(CH,t)]=1;
-      const st=(CH>=3?F_TSETS:TSETS).find(s=>s.items.includes(t));
-      S.drop='보물 획득: '+t+(setDone(CH,st)?' — '+st.name+' 완성!':'');
-    }else S.drop='이번엔 보물이 나오지 않았어요 (획득 확률 50%)';
+      const st=(CH>=9?G_TSETS:CH>=3?F_TSETS:TSETS).find(s=>s.items.includes(t));
+      S.drop=gwGem+'보물 획득: '+t+(setDone(CH,st)?' — '+st.name+' 완성!':'');
+    }else S.drop=gwGem+'이번엔 보물이 나오지 않았어요 (획득 확률 50%)';
     if(first){cleared[ck(stageIdx)]=1;
       if(CH===0){if(stageIdx===2)S.drop2='새 캐릭터: 건우통!';if(stageIdx===7)S.drop2='새 캐릭터: 한치!';if(stageIdx===13)S.drop2='새 캐릭터: 도라지과자맨!';if(stageIdx===17)S.drop2='새 캐릭터: 에너지원!';
         if(stageIdx===6){rt++;S.drop2='🌟 레어 티켓 +1!';}
