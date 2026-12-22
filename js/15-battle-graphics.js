@@ -8,6 +8,7 @@ function dsp(u,ft){
   if(u.T.gun&&window.drawGunUnit){window.drawGunUnit(g,u,ft);return;}
   if(u.T.acid&&window.drawAcidUnit){window.drawAcidUnit(g,u,ft);return;}
   if(u.T.eunha&&window.drawEunhaUnit){window.drawEunhaUnit(g,u,ft);return;}
+  if(u.T.hamchan&&window.drawHamchanUnit){window.drawHamchanUnit(g,u,ft);return;}
   if(u.T.pilssam&&window.PILSSAM){PILSSAM.draw(g,u,ft);return;}
   const T=u.T,grid=u.team===0?T.grid:u.code==='O'?CORN_EX:u.code==='C'||u.code==='0'?TOOTH_EX:u.code==='Ω'?CORN_EX:u.code==='A'?deco(FIGHT,['armor','wings']):(T.grid||TPL[T.tpl]),s=T.s,h=(T.spriteH||grid.length)*s,w=(T.spriteW||Math.max(...grid.map(r=>r.length)))*s,dir=u.team===0?-1:1,an=T.an;
   let ox=0,oy=-(T.float?8:0),rot=0,al=1,sx=1,sy=1;
@@ -139,7 +140,7 @@ function drawCan(x,y){
   g.strokeStyle=PAL.K;g.lineWidth=2;g.strokeRect(x-4,y-14+ly,52,8);
 }
 function drawEnemyBase(x,y){ // 적 성: 벽돌 + 포탑 + 뾰족 지붕 + 펄럭이는 깃발 + 빛나는 창 (장마다 색이 달라져요)
-  const c=[['#8b8f99','#6a6e78','#50545e'],['#8a6fb0','#6a5090','#4a3570'],['#6a4a4a','#4a2f2f','#2a1a1a'],['#4896bc','#276e89','#15425a'],['#4f70ba','#263985','#172053'],['#6849ad','#30237d','#171246'],['#4a6a5a','#2f4a3d','#1e3328'],['#7a3b3b','#5a2626','#3a1414'],['#4a3c86','#2c2550','#1a1433']][CH],t=S?S.t:0;
+  const c=[['#8b8f99','#6a6e78','#50545e'],['#8a6fb0','#6a5090','#4a3570'],['#6a4a4a','#4a2f2f','#2a1a1a'],['#4896bc','#276e89','#15425a'],['#4f70ba','#263985','#172053'],['#6849ad','#30237d','#171246'],['#4a6a5a','#2f4a3d','#1e3328'],['#7a3b3b','#5a2626','#3a1414'],['#4a3c86','#2c2550','#1a1433'],['#5a6a80','#3a4a60','#222c3c'],['#b07a3a','#7a4f22','#4a2e12'],['#2a2a36','#8e2b3a','#141418']][CH],t=S?S.t:0;
   g.fillStyle=c[0];g.fillRect(x+6,y+14,42,86);
   g.fillStyle=c[1];for(let j=0;j<8;j++)for(let i=0;i<3;i++)g.fillRect(x+8+i*13+(j%2)*5,y+18+j*10,10,2);
   g.fillStyle=c[2];g.fillRect(x+6,y+14,4,86);g.fillRect(x+44,y+14,4,86);
@@ -191,7 +192,7 @@ function snowFx(){if(typeof xmasOn!=='function'||!xmasOn())return;const t=S.t;g.
   for(let i=0;i<46;i++){const x=((i*97.3+Math.sin(t*0.8+i)*14+t*(8+i%4*3))%(W+20))-10,y=((i*53.7+t*(22+i%5*7))%(GY+20))-10;g.globalAlpha=0.55+0.45*((i%3)/2);const r=i%6?2:3;g.fillRect(x,y,r,r);}
   g.globalAlpha=0.5;g.fillRect(-20,GY-2,W+40,3);g.restore();}
 function bgBase(){
-  const th=theme(stageIdx),B=BGT[th],t=S.t;
+  const th=isGwCH(CH)?gwTheme(stageIdx):theme(stageIdx),B=BGT[th],t=S.t;
   const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,B[0]);gr.addColorStop(1,B[1]);g.fillStyle=gr;g.fillRect(-20,-20,W+40,340);
   if(B[6]){const n=[0,26,64,120][B[6]];g.fillStyle='#fff';for(let i=0;i<n;i++){g.globalAlpha=0.3+0.7*Math.abs(Math.sin(t*1.4+i*1.7));const big=i%9===0;g.fillRect((i*97.3)%W,(i*53.7)%(GY-70),big?3:2,big?3:2);}g.globalAlpha=1;}
   if(B[7]<2){const rg=g.createRadialGradient(650,70,6,650,70,95);rg.addColorStop(0,B[7]?'#fff2c0':'#fffbe0');rg.addColorStop(1,'#fff0');g.fillStyle=rg;g.fillRect(540,0,230,190);

@@ -1,6 +1,6 @@
 // 건우 대전쟁 · 14-battle-logic.js
 const AD={ornament:.8,spin:.45,zap:.45,spike:.5,pierce:.42,water:.7,snip:.5,train:.9,tent:.5,beam:.35,fire:.4,burst:.45,smash:.6,claw:.3,slash:.35};
-const CHXP=[1,1.5,2.5,2.2,3.3,4.5,3.5,5,7];
+const CHXP=[1,1.5,2.5,2.2,3.3,4.5,3.5,5,7,4,5.5,7.5];
 function update(dt){
   if(S.over)return;
   const d=S.vtsMode?['VTS 전투',0,null,[]]:STS[CH][stageIdx];
@@ -61,7 +61,8 @@ function update(dt){
   }else{const first=!cleared[ck(stageIdx)];
     const gx=Math.round((300+stageIdx*60+stageIdx*stageIdx*3)*CHXP[CH]*(first?1:0.2));xp+=gx;qs.wins++;S.xpg=gx;
     const left=stageTreasure(CH,stageIdx).filter(t=>!hasTreasure(CH,t));
-    if(isMathCH(CH)){const gem=stageIdx===23?100:stageIdx===11?30:10;if(first)em+=gem;S.drop=first?'수학편 첫 클리어 보상 💎'+gem:'수학편 재도전 클리어!';}
+    if(isGwCH(CH)){const gem=stageIdx===47?200:stageIdx%12===11?30:10;if(first)em+=gem;S.drop=first?'건우편 첫 클리어 보상 💎'+gem:'건우편 재도전 클리어!';}
+    else if(isMathCH(CH)){const gem=stageIdx===23?100:stageIdx===11?30:10;if(first)em+=gem;S.drop=first?'수학편 첫 클리어 보상 💎'+gem:'수학편 재도전 클리어!';}
     else if(!left.length){S.drop='이 스테이지의 보물은 이미 획득했어요!';}
     else if(Math.random()<0.5){ // 매번 승리할 때 독립적으로 50% 확률
       const t=left[Math.floor(Math.random()*left.length)];trc[treasureKey(CH,t)]=1;
@@ -74,14 +75,21 @@ function update(dt){
         if(stageIdx===47&&!own.fist){own.fist=1;S.drop2='EX 캐릭터 획득: 격투가 강철!';}}
       if(CH===1&&stageIdx===47&&!own.cornbar){own.cornbar=1;S.drop2='EX 캐릭터 획득: 옥수수익어가는바!';}
       if(CH===2&&stageIdx===47&&!own.healthytooth){own.healthytooth=1;S.drop2='EX 캐릭터 획득: 건치!';}
-       if(CH>=3&&stageIdx===47){S.drop2=['격투가 강철','옥수수익어가는바','건치'][CH-3]+' EX 3형 해금! (해당 유닛 XP Lv20 필요)';}
+       if(CH>=3&&CH<6&&stageIdx===47){S.drop2=['격투가 강철','옥수수익어가는바','건치'][CH-3]+' EX 3형 해금! (해당 유닛 XP Lv20 필요)';}
       if(isMathCH(CH)&&stageIdx===23)S.drop2='필쌤 격파! 수학편 '+(CH-5)+'장 클리어'+(CH<8?' · '+(CH-4)+'장 해금!':' · 수학편 완주!');
-      if(stageIdx===47)S.drop2=(S.drop2?S.drop2+' / ':'')+(CH===0?'세계편 2장 · 미래편 해금!':CH===1?'세계편 3장 · Lv20 해금!':CH===2?'Lv30 해금!':CH===3?'미래편 2장 해금!':CH===4?'미래편 3장 해금!':'미래편 완주!');}
+      if(isGwCH(CH)&&stageIdx===47)S.drop2='🏛️ 건우건우 정부 함락! 건우편 '+(CH-8)+'장 클리어'+(CH<11?' · '+(CH-7)+'장 해금!':' · 건우편 완주!');
+      else if(stageIdx===47)S.drop2=(S.drop2?S.drop2+' / ':'')+(CH===0?'세계편 2장 · 미래편 해금!':CH===1?'세계편 3장 · Lv20 해금!':CH===2?'Lv30 해금!':CH===3?'미래편 2장 해금!':CH===4?'미래편 3장 해금!':'미래편 완주!');}
     grantClearedRewards();save();}}
   else if(S.my.hp<=0){S.over='lose';sfx('lose');}
 }
 
+// 공격력 업(햄찬): 체력이 rageAt 이하이면 공격력 +rage배 (예: rage 2 → +200% = ×3)
+const rageMult=u=>u.T.rage&&u.hp>0&&u.hp<=u.max*(u.T.rageAt||0.3)?1+u.T.rage:1;
 function strike(u,dir,target,best,bd,bs,R){
+  const rm=rageMult(u);if(rm!==1){const T0=u.T;u.T=Object.assign({},T0,{atk:T0.atk*rm});try{return strike0(u,dir,target,best,bd,bs,R);}finally{u.T=T0;}}
+  return strike0(u,dir,target,best,bd,bs,R);
+}
+function strike0(u,dir,target,best,bd,bs,R){
   if(u.T.acid){ // 1회용: 깨지며 사라지고 황산 장판 생성
     (S.zones||(S.zones=[])).push({x:u.ztx!=null?u.ztx:u.x,w:u.T.pudW||50,t:u.T.pudDur||10,max:u.T.pudDur||10,age:0,team:u.team,dps:u.T.pudDps||5000,acc:0});
     u.hp=0;u.vanish=true;S.shake=Math.max(S.shake,0.2);sfxHit();return;}

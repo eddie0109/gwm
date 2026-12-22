@@ -232,7 +232,7 @@ function command(side,kind,slot){
   p.cool[slot]=Math.max(floor,v.T.cool*(1-.75*r));p.coolMax[slot]=p.cool[slot];
   const kb=Math.max(1,v.T.kb||2),x=side===0?720:80;
   s.units.push({id:++s.seq,side,unitId:item.id,form:item.form||1,x,hp:v.hp,maxHp:v.hp,atk:v.T.atk,range:bounded(v.T.range,18,400),minR:bounded(v.T.minR||0,0,350,0),speed:v.T.speed,cd:Math.max(.3,v.T.cd),timer:0,area:!!v.T.area,ty:v.T.ty||['무속성'],
-   freezeNeutral:v.T.freezeNeutral||0,freezeStrong:v.T.freezeStrong||0,freezeTime:v.T.freezeTime||0,slowS:!!v.T.slowS,dodge:v.T.dodge||0,alienMult:v.T.alienMult||0,hitDelay:v.T.hitDelay||0,kbRecover:!!v.T.kbRecover,hitTimes:v.T.hitTimes||null,aim:!!v.T.aim,acid:!!v.T.acid,pudDps:(v.T.pudDps||0)*(v.T.atk/Math.max(1e-6,(MY.find(x=>x.id===item.id)||v.T).atk)),pudW:v.T.pudW||50,pudDur:v.T.pudDur||10,zone:v.T.zone||0,
+   freezeNeutral:v.T.freezeNeutral||0,freezeStrong:v.T.freezeStrong||0,freezeTime:v.T.freezeTime||0,slowS:!!v.T.slowS,dodge:v.T.dodge||0,alienMult:v.T.alienMult||0,hitDelay:v.T.hitDelay||0,rage:v.T.rage||0,rageAt:v.T.rageAt||0.3,kbRecover:!!v.T.kbRecover,hitTimes:v.T.hitTimes||null,aim:!!v.T.aim,acid:!!v.T.acid,pudDps:(v.T.pudDps||0)*(v.T.atk/Math.max(1e-6,(MY.find(x=>x.id===item.id)||v.T).atk)),pudW:v.T.pudW||50,pudDur:v.T.pudDur||10,zone:v.T.zone||0,
    slow:0,freeze:0,dh:0,mv:false,an:v.T.an||'slash',kb,kbn:v.hp-(v.hp/kb),hitEvT:-1,popT:-1});
   ev('spawn',{x,u:item.id});
  }
@@ -261,6 +261,10 @@ function deal(attacker,target,value){
  if(attacker.slowS&&affinity>1)target.slow=Math.max(target.slow,3*(1+.4*fruit));
 }
 function strikePv(u){
+ if(u.rage&&u.hp>0&&u.hp<=u.maxHp*u.rageAt){const a0=u.atk;u.atk=a0*(1+u.rage);try{return strikePv0(u);}finally{u.atk=a0;}}
+ return strikePv0(u);
+}
+function strikePv0(u){
  const s=pv.sim,dir=u.side===0?-1:1;
  if(u.acid){const x=u.ztx!=null?u.ztx:u.x;(s.zones||(s.zones=[])).push({x,w:u.pudW,t:u.pudDur,side:u.side,dps:u.pudDps,acc:0});u.hp=0;u.vanish=true;ev('acid',{x:Math.round(x),w:u.pudW,d:u.pudDur});return;}
  if(u.zone&&u.ztx!=null){for(const v of s.units)if(v.side!==u.side&&v.hp>0&&Math.abs(v.x-u.ztx)<=u.zone)deal(u,v,u.atk);
