@@ -16,12 +16,12 @@ function buildGrid(){
 }
 const tdone=s=>setDone(CH,s);
 function buildTr(){
-  const sets=treasureChapter>=3?F_TSETS:TSETS,items=sets.flatMap(x=>x.items);const n=items.filter(t=>hasTreasure(treasureChapter,t)).length;
-  $('trl').innerHTML='<div class="chtab" id="treTabs"></div><p><small>'+(treasureChapter>=3?'미래편 ':'세계편 ')+(treasureChapter%3+1)+'장 보물 '+n+' / '+items.length+' · 스테이지마다 지정된 보물이 있으며 승리 시 50% 확률로 획득합니다. 각 보물은 조금씩 효과가 누적됩니다.</small></p><div style="height:6px"></div>'+sets.map(set=>{
+  const sets=treasureChapter>=9?G_TSETS:treasureChapter>=3?F_TSETS:TSETS,items=sets.flatMap(x=>x.items);const n=items.filter(t=>hasTreasure(treasureChapter,t)).length;
+  $('trl').innerHTML='<div class="chtab" id="treTabs"></div><p><small>'+(treasureChapter>=9?'건우편 ':treasureChapter>=3?'미래편 ':'세계편 ')+(treasureChapter%3+1)+'장 보물 '+n+' / '+items.length+' · 스테이지마다 지정된 보물이 있으며 승리 시 50% 확률로 획득합니다. 각 보물은 조금씩 효과가 누적됩니다.</small></p><div style="height:6px"></div>'+sets.map(set=>{
     const got=treasureCount(treasureChapter,set.items),done=got===set.items.length;
     return '<div class="tr"><b>'+set.name+'</b> '+(done?'<span style="color:#1d7a2a;font-weight:900">✔ 올보물</span>':'<small>('+got+' / '+set.items.length+')</small>')+'<br><small>'+set.eff+'</small><br>'+set.items.map(item=>'<button type="button" class="tit treasure-jump'+(hasTreasure(treasureChapter,item)?' on':'')+'" data-stage="'+(items.indexOf(item)%48)+'" title="해당 스테이지로 이동">'+(hasTreasure(treasureChapter,item)?item:'???')+'</button>').join('')+'</div>';}).join('');
-  (CH>=3?[3,4,5]:[0,1,2]).forEach(ch=>{const b=document.createElement('button');b.textContent=(ch%3+1)+'장';b.className=ch===treasureChapter?'on':'';b.onclick=()=>{treasureChapter=ch;buildTr();};$('treTabs').appendChild(b);});
-  $('trl').querySelectorAll('.treasure-jump').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.stage,ch=treasureChapter;if((ch>0&&ch!==3&&!cleared[(ch-1)*100+47])||(ch===3&&!cleared[47])){toast(ch+'장을 클리어하지 않아 '+(ch+1)+'장 스테이지가 잠겨 있어요.');return;}if(i>0&&!cleared[ch*100+i-1]){toast('아직 열리지 않은 스테이지예요. 이전 스테이지를 먼저 클리어하세요.');return;}CH=ch;buildGrid();show('select');startStage(i);}));
+  (treasureChapter>=9?[9,10,11]:treasureChapter>=3?[3,4,5]:[0,1,2]).forEach(ch=>{const b=document.createElement('button');b.textContent=(ch%3+1)+'장';b.className=ch===treasureChapter?'on':'';b.onclick=()=>{treasureChapter=ch;buildTr();};$('treTabs').appendChild(b);});
+  $('trl').querySelectorAll('.treasure-jump').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.stage,ch=treasureChapter;if((ch%3>0&&!cleared[(ch-1)*100+47])||(ch%3===0&&ch>0&&!cleared[47])){toast(ch%3>0?(ch%3)+'장을 클리어하지 않아 '+(ch%3+1)+'장 스테이지가 잠겨 있어요.':'세계편 1장을 클리어하면 열려요.');return;}if(i>0&&!cleared[ch*100+i-1]){toast('아직 열리지 않은 스테이지예요. 이전 스테이지를 먼저 클리어하세요.');return;}CH=ch;buildGrid();show('select');startStage(i);}));
 }
 
 let SL=[],gres=null;

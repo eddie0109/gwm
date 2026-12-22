@@ -118,10 +118,11 @@ U({id:'acidtube',name:'황산 시험관',grid:ORB,acid:true,s:1,spriteW:64,sprit
   hitDelay:1.5,adFix:1.5,pudDps:5000,pudDur:10,pudW:50,col:'#5fbf95',acc:'#7ec8f0',aura:'#8ee6b4',t:'UR',ty:['무속성'],trn:trnOf(8,8,4,12),
   desc:'1회용 투척 유닛. 적을 만나면 빙글빙글 날아가 깨지며 사라지고, 그 자리에 10초 동안 황산 장판을 만들어요. 장판 위의 적은 느려지고 1초마다 5000 피해를 받아요. 재생산이 매우 길어요.',
   f2:{name:'농축 황산 시험관',aura:'#c4f5dc'}}),
-// 햄찬: 체력 10000 · DPS 7000 (Lv1 표시 기준, 울트라 버프 ×1.2·공격력 ×2.5 반영 전 값으로 나눠 둠) · 2장 기준 3000원
-U({id:'hamchan',name:'햄찬',grid:ORB,hamchan:true,s:1,spriteW:48,spriteH:40,hp:10000/1.2,atk:7000*1.0/(1.2*2.5),range:24,speed:40,cd:1.0,cost:2000,cool:95,kb:2,an:'crunch',
+// 햄찬: 30레벨(2형) 기준 체력 9000 · DPS 7000. 30레벨 배율 = (1+0.1×29)×1.25(2형) = 4.875,
+// 울트라 버프 ×1.2 · 공격력 ×2.5 반영 전 값으로 나눠 둠 · 2장 기준 3000원
+U({id:'hamchan',name:'햄찬',grid:ORB,hamchan:true,s:1,spriteW:48,spriteH:40,hp:9000/4.875/1.2,atk:7000*1.0/4.875/(1.2*2.5),range:24,speed:40,cd:1.0,cost:2000,cool:95,kb:2,an:'crunch',
   hitDelay:0.35,adFix:0.81,rage:2,rageAt:0.3,col:'#e9a03a',acc:'#ffe08a',aura:'#ff8a3a',t:'UR',ty:['블랙'],trn:trnOf(10,10,6,12),
-  desc:'볼주머니 가득 분노를 채운 골든 햄스터. 거대한 에너지 턱으로 적을 깨물어 부숴요. 체력이 30% 이하가 되면 공격력이 200% 올라가요(×3). 체력과 공격력이 모두 엄청난 근접 돌격대장.',
+  desc:'볼주머니 가득 분노를 채운 골든 햄스터. 거대한 에너지 턱으로 적을 깨물어 부숴요. 체력이 30% 이하가 되면 공격력이 200% 올라가요(×3). 30레벨 기준 체력 9000 · DPS 7000의 근접 돌격대장.',
   f2:{name:'분노의 햄찬'}}),
 // ── EX (각 장의 마지막 보스를 쓰러뜨리면 획득)
 U({id:'fist',name:'격투가 강철',grid:FIGHT,s:4,hp:700,atk:30,range:44,speed:40,cd:.7,cost:3000,cool:14,kb:3,area:true,an:'burst',col:'#d89a68',acc:'#e0402a',t:'EX',ty:['무속성'],trn:trnOf(8,10,6),desc:'1장 보스 격투왕 강철을 쓰러뜨리고 얻은 EX 캐릭터. 빠른 주먹으로 주변을 한꺼번에 때려요. (보스보다는 약해요)',
@@ -172,6 +173,7 @@ for(const u of MY){
 // 울트라 슈퍼 레어 전체 버프: 체력·공격력 +20% (새 UR에도 자동 적용)
 const UR_BUFF=1.2;
 MY.filter(u=>u.t==='UR').forEach(u=>{u.hp=Math.round(u.hp*UR_BUFF);u.atk=u.atk*UR_BUFF;});
+{const h=MY.find(u=>u.id==='hamchan');if(h)h.hp=9000/4.875;} // 햄찬: 반올림 없이 30레벨 체력이 정확히 9000이 되도록
 const ATKM=2.5; // 공격력 전체 상향 (전투가 너무 길어서 아군·적 모두 ×2.5)
 MY.forEach(u=>{u.atk*=ATKM;});
 
