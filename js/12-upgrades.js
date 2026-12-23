@@ -16,7 +16,7 @@ function trainUI(u0){
   const rs=document.createElement('button');rs.textContent='초기화';rs.style.cssText='margin-top:6px;padding:4px 10px';rs.onclick=()=>{cur.hp=cur.atk=cur.spd=0;save();rb();};box.appendChild(rs);
   return box;}
 function buildUp(){
-  $('xpv').textContent='XP '+xp.toLocaleString();const box=$('upl');box.innerHTML='';
+  $('xpv').textContent='XP '+xp.toLocaleString()+' · '+GW_FRUIT+' '+gf+'개';const box=$('upl');box.innerHTML='';
   const tabs=document.createElement('div');tabs.className='chtab';[['N','기본'],['EX','EX'],['R','레어'],['SR','슈퍼 레어'],['UR','울트라 슈퍼 레어']].forEach(([key,name])=>{const b=document.createElement('button');b.textContent=name;b.className=upCategory===key?'on':'';b.onclick=()=>{upCategory=key;buildUp();};tabs.appendChild(b);});box.appendChild(tabs);
   if(upCategory==='N')buildBasicUp(box);
   MY.filter(u=>u.t===upCategory).forEach(u0=>{
@@ -29,19 +29,22 @@ function buildUp(){
       +'<br><small>체력 '+Math.round(u.hp*m*tnm(id,'hp'))+' · 공격력 '+(u.atk*m*tnm(id,'atk')).toFixed(1)+' · DPS '+(u.atk*m*tnm(id,'atk')/u.cd).toFixed(1)+' · 사거리 '+u.range+(u.minR?'(최소 '+u.minR+')':'')+' · 이동속도 '+Math.round(u.speed*tnm(id,'spd'))
       +'<br>생산 비용 (세계편 2장 기준) '+Math.round(u.cost*CHC[1]).toLocaleString()+'원 · 쿨타임 '+unitCooldown(u).toFixed(1)+'초 · 히트백 '+u.kb+'회</small>'
       +'<br><small>굉장함(×2) → '+(STR[at].join('·')||'없음')+' 속성의 적 · 받는 피해 반감(×0.5) → '+RES[u.ty[0]].join('·')+' 속성의 공격'
-      +'<br>이 캐릭터에게 굉장함인 적 속성: '+(wk.join('·')||'없음')+'</small>';
+      +'<br>이 캐릭터에게 굉장함인 적 속성: '+(wk.join('·')||'없음')+'</small>'+(u.aab?'<br><small style="color:#8a3a00"><b>고유 능력</b> '+allyAbText(u.aab)+'</small>':'');
     if(u0.f2){
       const stages=['1형 '+u0.name,'2형 '+u0.f2.name];
       if(u0.f3)stages.push('3형 '+u0.f3.name);
-      info.innerHTML+='<br><small>진화: 총합 Lv10에 2형'+(u0.f3?(u0.t==='EX'?' · 미래편 해당 장 + XP Lv20에 3형':' · 총합 Lv30에 3형'):'')+' (XP 레벨 + 뽑기 +레벨 = '+total+')<br>'+stages.join(' / ')+' · 현재 '+evolutionStage(u0)+'형</small>';
+      info.innerHTML+='<br><small>진화: 총합 Lv10에 2형'+(u0.f3?(u0.f3.tf?' · 총합 Lv'+TF_LV+' + '+GW_FRUIT+' '+TF_COST[u0.t]+'개로 3진'+(tf[id]?' (해금됨)':''):u0.t==='EX'?' · 미래편 해당 장 + XP Lv20에 3형':' · 총합 Lv30에 3형'):'')+' (XP 레벨 + 뽑기 +레벨 = '+total+')<br>'+stages.join(' / ')+' · 현재 '+evolutionStage(u0)+'형</small>';
     }
     if(!avail(u0))info.innerHTML+='<br>🔒 '+lockTxt(u0);
     else{const cap=u0.t==='N'?Math.min(20,lvCap()):lvCap(),row=document.createElement('div');row.style.cssText='margin-top:6px;display:flex;gap:6px;flex-wrap:wrap';
       const b=document.createElement('button');b.textContent=L>=cap?'Lv'+cap+' MAX':'강화 ('+cost.toLocaleString()+' XP)';b.disabled=L>=cap||xp<cost;
       b.onclick=()=>{xp-=cost;lv[id]=L+1;save();rb();};row.appendChild(b);
       if(u0.f2&&total>=10){
-        const stage=evolutionStage(u0),choices=[{num:1,name:u0.name,value:1},{num:2,name:u0.f2.name,value:u0.f3&&total>=30?22:2}];
-        if(u0.f3&&(u0.t==='N'?total>=30:(u0.t==='EX'&&(lv[u0.id]||1)>=20&&cleared[({'fist':347,'cornbar':447,'healthytooth':547}[u0.id]||9999)])))choices.push({num:3,name:u0.f3.name,value:3});
+        const can3=!!u0.f3&&(u0.f3.tf?!!tf[id]:u0.t==='N'?total>=30:(u0.t==='EX'&&(lv[u0.id]||1)>=20&&!!cleared[({'fist':347,'cornbar':447,'healthytooth':547}[u0.id]||9999)]));
+        const stage=evolutionStage(u0),choices=[{num:1,name:u0.name,value:1},{num:2,name:u0.f2.name,value:can3?22:2}];
+        if(can3)choices.push({num:3,name:u0.f3.name,value:3});
+        if(u0.f3&&u0.f3.tf&&!tf[id]){const need=TF_COST[u0.t],tb=document.createElement('button');tb.className='tf-btn';tb.textContent='✨ 3진 해금 ('+GW_FRUIT+' '+need+'개'+(total<TF_LV?' · 총합 Lv'+TF_LV+' 필요':'')+')';tb.disabled=total<TF_LV||gf<need;
+          tb.onclick=()=>{if(gf<need||total<TF_LV)return;gf-=need;tf[id]=1;fsel[id]=3;save();toast('✨ '+u0.f3.name+'(으)로 3진했어요!');rb();};row.appendChild(tb);}
         for(const choice of choices){const fb=document.createElement('button');fb.textContent=choice.num+'형 '+choice.name+(stage===choice.num?' ✓':'');fb.disabled=stage===choice.num;
           fb.onclick=()=>{fsel[id]=choice.value;save();rb();};row.appendChild(fb);}
       }

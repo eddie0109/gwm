@@ -36,6 +36,7 @@ const evolutionStage=u=>{
   const choice=fsel[u.id];
   if(choice===1)return 1;
   if(u.t==='EX'&&u.f3&&(lv[u.id]||1)>=20&&cleared[({'fist':347,'cornbar':447,'healthytooth':547}[u.id]||9999)]){return choice===22?2:3;}
+  if(u.f3&&u.f3.tf&&tf[u.id])return choice===22?2:3; // 레어·슈퍼레어·울슈레 3진 (건우건우열매로 해금)
   if(u.t==='N'&&u.f3&&totalLevel(u.id)>=30){
     // 기존 2형 저장값은 3형 자동 진화를 막지 않습니다. 2형 고정은 별도 값 22.
     return choice===22?2:3;
@@ -47,7 +48,7 @@ const lm=id=>{const u=MY.find(x=>x.id===id),stage=u?evolutionStage(u):1;
   return (1+0.1*(totalLevel(id)-1))*(stage===3?1.5:stage===2?1.25:1);
 };
 const fm=u=>{const stage=evolutionStage(u);
-  return stage===3?Object.assign({},u,u.f2,u.f3,{f:3,s:u.s}):
+  return stage===3?Object.assign({},u,u.f2,u.f3,{f:3,s:u.f3.s||u.s}):
     stage===2?Object.assign({},u,u.f2,{f:2,s:u.s}):u;
 }; // 기본: 10레벨 2형, 30레벨 3형. 비기본: 10레벨 2형.
 const tnm=(id,k)=>1+0.05*((tn[id]||{})[k]||0);
@@ -66,20 +67,36 @@ $('goForm').onclick=()=>{buildForm();show('form');};
 $('goGa').onclick=()=>{gres=null;gst={mode:'idle',t0:0,kind:'n'};show('gacha');buildGa();gStart();};
 $('goQ').onclick=()=>{buildQ();show('quest');};
 document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>{buildGrid();show('select');});
-let formCategory='N';
+let formCategory='N',formSel=null;
 function buildForm(){
  const current=fl(),bar=$('formationBar'),tabs=$('formTabs'),box=$('forml');
- $('fc').textContent=current.length+'/10 · 꾹 눌러 이동';bar.innerHTML='';tabs.innerHTML='';box.innerHTML='';
+ $('fc').textContent=current.length+'/10';bar.innerHTML='';document.querySelectorAll('#form .form-tools').forEach(x=>x.remove());tabs.innerHTML='';box.innerHTML='';
  [['N','기본'],['EX','EX'],['R','레어'],['SR','슈퍼레어'],['UR','울슈레']].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.className=k===formCategory?'on':'';b.onclick=()=>{formCategory=k;buildForm();};tabs.appendChild(b);});
- const assign=(id,idx)=>{let a=fl().slice().filter(x=>x!==id);if(idx!=null&&idx>=0){if(a[idx])a.splice(idx,1,id);else a.splice(idx,0,id);}else if(a.length<10)a.push(id);form=a.slice(0,10);save();buildForm();};
- const drag=(el,id)=>{el.draggable=true;el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',id);});let timer=null,active=false;
-   el.addEventListener('pointerdown',e=>{active=false;timer=setTimeout(()=>{active=true;el.style.opacity='.55';toast('편성칸으로 끌어 놓거나 원하는 칸을 눌러 배치하세요.');},420);});
-   el.addEventListener('pointerup',e=>{clearTimeout(timer);el.style.opacity='';if(active){const xy=document.elementFromPoint(e.clientX,e.clientY),slot=xy&&xy.closest('[data-slot]');if(slot)assign(id,+slot.dataset.slot);}});
-   el.addEventListener('pointercancel',()=>clearTimeout(timer));el.addEventListener('pointermove',e=>{if(e.buttons===0)clearTimeout(timer);});};
- for(let i=0;i<10;i++){const btn=document.createElement('button');btn.dataset.slot=i;const id=current[i],u=MY.find(x=>x.id===id);if(u){btn.appendChild(ico(u));btn.append(document.createTextNode(fm(u).name));}else btn.textContent=(i+1)+'번 빈칸';
- btn.onclick=()=>{if(id){form=current.filter(x=>x!==id);save();buildForm();}};
- btn.addEventListener('dragover',e=>e.preventDefault());btn.addEventListener('drop',e=>{e.preventDefault();const dragged=e.dataTransfer.getData('text/plain');if(dragged)assign(dragged,i);});bar.appendChild(btn);}
+ // 편성: 칸을 눌러 고른 뒤 캐릭터를 누르면 그 칸에 들어가요 (이미 편성된 캐릭터면 자리 바꾸기).
+ //       칸 → 다른 칸을 누르면 두 칸 교환 · 칸의 ✕로 빼기 · 꽉 찼을 때 캐릭터를 누르면 고른 칸과 교체
+ const setForm=a=>{form=a.filter(Boolean).slice(0,10);if(!form.length)form=[''];save();buildForm();}; // ['']: 빈 편성 유지 (기본 편성으로 돌아가지 않게)
+ const assign=(id,idx)=>{const a=fl().slice(),from=a.indexOf(id);
+   if(idx!=null&&idx>=0){if(from>=0){if(idx<a.length){[a[from],a[idx]]=[a[idx],a[from]];}else{a.splice(from,1);a.push(id);}}else if(idx<a.length)a[idx]=id;else a.push(id);}
+   else if(from<0){if(a.length>=10){toast('편성이 가득 찼어요. 바꿀 칸을 먼저 누른 뒤 캐릭터를 누르세요.');return;}a.push(id);}
+   formSel=null;setForm(a);};
+ const drag=(el,id)=>{el.draggable=true;el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',id);});};
+ for(let i=0;i<10;i++){const btn=document.createElement('button');btn.dataset.slot=i;const id=current[i],u=MY.find(x=>x.id===id);
+   if(u){btn.appendChild(ico(u));btn.append(document.createTextNode(fm(u).name));const x=document.createElement('span');x.className='slot-x';x.textContent='✕';x.title='빼기';
+     x.onclick=e=>{e.stopPropagation();formSel=null;setForm(current.filter(v=>v!==id));};btn.appendChild(x);drag(btn,id);}
+   else btn.textContent=(i+1)+'번 빈칸';
+   if(formSel===i)btn.classList.add('slot-sel');
+   btn.onclick=()=>{
+     if(formSel==null){formSel=i;buildForm();toast((i+1)+'번 칸 선택 · 넣을 캐릭터나 바꿀 칸을 누르세요');return;}
+     if(formSel===i){formSel=null;buildForm();return;}
+     const a=current.slice(),p=formSel;formSel=null;
+     if(a[p]&&a[i]){[a[p],a[i]]=[a[i],a[p]];setForm(a);}else if(a[p]&&!a[i]){const v=a.splice(p,1)[0];a.push(v);setForm(a);}else if(!a[p]&&a[i]){buildForm();}else buildForm();};
+   btn.addEventListener('dragover',e=>e.preventDefault());btn.addEventListener('drop',e=>{e.preventDefault();const dragged=e.dataTransfer.getData('text/plain');if(dragged)assign(dragged,i);});bar.appendChild(btn);}
+ {const tools=document.createElement('div');tools.className='form-tools';
+   const clr=document.createElement('button');clr.textContent='🗑 전체 비우기';clr.onclick=()=>{formSel=null;setForm([]);};
+   const hint=document.createElement('small');hint.textContent=formSel!=null?'✔ '+(formSel+1)+'번 칸 선택 중 — 캐릭터를 누르면 이 칸에 넣어요 (다시 누르면 취소)':'칸을 누르고 캐릭터를 누르면 그 칸에 들어가요 · 칸끼리 누르면 자리 교환 · ✕로 빼기';
+   tools.append(clr,hint);bar.after(tools);}
  MY.filter(u=>u.t===formCategory).forEach(u=>{const d=document.createElement('div');d.className='tr';d.appendChild(ico(u));const info=document.createElement('div'),idx=current.indexOf(u.id);info.innerHTML='<b>'+fm(u).name+'</b><small>Lv'+(lv[u.id]||1)+(plusLv[u.id]?' +'+plusLv[u.id]:'')+'</small>';
- if(avail(u)){const b=document.createElement('button');b.textContent=idx>=0?'편성 '+(idx+1):'편성하기';b.onclick=()=>assign(u.id,null);info.appendChild(b);drag(d,u.id);}else info.innerHTML+='<small>🔒 미획득</small>';d.appendChild(info);box.appendChild(d);});
+ if(avail(u)){const b=document.createElement('button');b.textContent=formSel!=null?(formSel+1)+'번 칸에 넣기':idx>=0?(idx+1)+'번 · 빼기':'편성하기';
+   b.onclick=()=>{if(formSel!=null)assign(u.id,formSel);else if(idx>=0)setForm(current.filter(v=>v!==u.id));else assign(u.id,null);};info.appendChild(b);if(idx>=0)d.classList.add('in-form');drag(d,u.id);}else info.innerHTML+='<small>🔒 미획득</small>';d.appendChild(info);box.appendChild(d);});
 }
 

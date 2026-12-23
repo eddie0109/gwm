@@ -184,3 +184,13 @@
 /* 좀비 스테이지 */
 #grid button.zb{background:linear-gradient(#c3cfb4,#6f8a5a);border-color:#2f3a24;color:#1d2614}
 #grid button .zb-badge{position:absolute;left:2px;bottom:1px;font-size:.8rem}
+
+/* 편성: 칸 선택 · 빼기 버튼 */
+#formationBar button{position:relative}
+#formationBar button.slot-sel{outline:3px solid #ffd84a;outline-offset:-1px;background:linear-gradient(#fff6c0,#ffd84a)}
+#formationBar .slot-x{position:absolute;top:1px;right:2px;font-size:11px;line-height:14px;width:15px;height:15px;border-radius:50%;background:#c0392b;color:#fff;cursor:pointer}
+.form-tools{flex:none;display:flex;gap:8px;align-items:center;padding:3px 5px}
+.form-tools button{padding:3px 8px;font-size:.75rem}
+.form-tools small{font-size:.72rem}
+#forml .tr.in-form{outline:2px solid #47752e}
+.tf-btn{background:linear-gradient(#e9d0ff,#b77aff)!important}

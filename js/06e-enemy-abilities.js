@@ -139,3 +139,10 @@ function drawDowned(u){
   g.fillStyle='#4a5444';g.fillRect(x-1.5,GY-30,3,14);g.fillRect(x-6,GY-25,12,3);g.restore();
   txt('🧟 부활 '+Math.max(0,u.down).toFixed(1)+'초',x,GY-46,10);
 }
+
+// ── 건우건우열매: 모든 스테이지에서 승리하면 5% 확률로 1개 (3진 재료)
+function rollGwFruit(){
+  if(Math.random()>=0.05)return;
+  gf++;S.drop3=GW_FRUIT+' 획득! (보유 '+gf+'개 · 3진 재료)';save();
+  if(S.ring)S.ring.push({x:W/2,t:0,ally:true});
+}

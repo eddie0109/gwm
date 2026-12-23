@@ -4,6 +4,9 @@ function txt(t,x,y,size){g.font='bold '+size+'px sans-serif';g.textAlign='center
 function castleHpText(en,my){g.font='bold 14px sans-serif';
   txt(en,Math.max(35,g.measureText(en).width/2+6),128,14);txt(my,Math.min(W-38,W-g.measureText(my).width/2-6),128,14);}
 function dsp(u,ft){
+  if(u.T.tfFilter&&!dsp.inTf){ // 스프라이트 캐릭터 3진: 오라 + 색조 필터
+    if(ft===0){g.save();g.globalAlpha=0.25+0.1*Math.sin(S.t*6);g.fillStyle=u.T.aura||'#ffd84a';g.beginPath();g.ellipse(u.x,GY-40,60,48,0,0,7);g.fill();g.restore();}
+    g.save();g.filter=u.T.tfFilter;dsp.inTf=1;try{dsp(u,ft);}finally{dsp.inTf=0;g.restore();}return;}
   if(ft===0&&u.dig>0){drawBurrow(u);return;}
   if(ft===0&&u.down>0){drawDowned(u);return;}
   if(u.T.train&&window.drawSteamTrainUnit){window.drawSteamTrainUnit(g,u,ft);return;}
@@ -243,6 +246,7 @@ function draw(){
     if(S.over==='win')g.fillText('XP +'+S.xpg.toLocaleString()+'  (보유 '+xp.toLocaleString()+')',W/2,134);
     if(S.drop)g.fillText(S.drop,W/2,162);
     if(S.drop2){g.fillStyle='#ffe27a';g.fillText(S.drop2,W/2,188);g.fillStyle='#fff';}
+    if(S.drop3){g.fillStyle='#d6a6ff';g.fillText(S.drop3,W/2,208);g.fillStyle='#fff';}
     g.fillText('화면을 누르면 '+(S.over==='win'?'스테이지 선택으로':'다시 도전'),W/2,226);}
   // DOM 재배치는 모바일 렌더링 비용이 커서 0.12초에 한 번만 갱신합니다.
   const uiNow=performance.now();if(draw.uiLast && uiNow-draw.uiLast<120)return;draw.uiLast=uiNow;

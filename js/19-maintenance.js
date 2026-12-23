@@ -34,6 +34,7 @@ function creatorUnlock(){
     if(u.t==='N'){lv[u.id]=20;plusLv[u.id]=Math.max(plusLv[u.id]||0,10);}else lv[u.id]=30;
     const c=u.trn;if(c){const t={hp:0,atk:0,spd:0};let left=c.pool;for(const k of ['atk','hp','spd']){const n=Math.min(c.max[k],left);t[k]=n;left-=n;}tn[u.id]=t;}}
   for(const k in basicLv)basicLv[k]=30;
+  for(const u of MY)if(u.f3&&u.f3.tf)tf[u.id]=1; // 레어·슈퍼레어·울슈레 3진
   save();toast('🛠 제작자 계정: 모든 스테이지·보물·캐릭터·최대 레벨을 적용했어요.');
   if(!$('world').classList.contains('hide'))buildWorld();
 }
