@@ -43,14 +43,14 @@ const TRUE_FORMS={
 };
 
 // ── 아군 고유 능력 (레어 · 슈퍼레어). vs에 적힌 속성의 적에게만 발동해요.
-//  massive 초데미지 ×3 · tough 맷집(받는 피해 ¼) · immune 공격 무효 · survive 1회 살아남기
+//  massive 초데미지 ×3 · tough 맷집(받는 피해 ¼) · immune 공격 무효(확률 5%, 3진 6.5%) · survive 1회 살아남기
 //  slow/freeze/weaken/kb 확률 · 지속시간 · money 처치 시 돈 배율
 const ALLY_AB={
  mack:{vs:['블랙'],massive:3},
  clam:{vs:['무속성','건우'],tough:0.25},
  puffer:{vs:['레드'],weaken:0.5,weakT:3},
  octo:{vs:['천사','에일리언'],slow:0.4,slowT:2},
- crab:{vs:['메탈'],immune:1},
+ crab:{vs:['메탈'],immune:0.05},
  ray:{vs:['무속성'],money:2},
  starfish:{vs:['블랙'],freeze:0.3,freezeT:1.5},
  jelly:{vs:['메탈','부유'],slow:0.5,slowT:2},
@@ -64,7 +64,7 @@ const ALLY_AB={
  shrimp:{vs:['좀비'],massive:3},
  swordfish:{vs:['메탈'],massive:3},
  whale:{vs:['건우'],slow:0.4,slowT:3},
- lobster:{vs:['에일리언'],immune:1},
+ lobster:{vs:['에일리언'],immune:0.05},
  kimgun:{vs:['건우'],massive:3},
  xm_snow:{vs:['레드'],survive:1},
  xm_gift:{vs:['블랙'],money:3}
@@ -72,14 +72,14 @@ const ALLY_AB={
 // 3진이 되면 능력도 강해져요: 초데미지 ×4 · 맷집 ⅕ · 확률 ×1.3 · 지속 +1초 · 돈 +1배
 function boostAab(a){const b=Object.assign({},a);
   if(b.massive)b.massive+=1;if(b.tough)b.tough=0.2;if(b.money)b.money+=1;
-  for(const k of ['slow','freeze','weaken','kb'])if(b[k])b[k]=Math.min(1,b[k]*1.3);
+  for(const k of ['slow','freeze','weaken','kb','immune'])if(b[k])b[k]=Math.min(1,b[k]*1.3);
   for(const k of ['slowT','freezeT','weakT'])if(b[k])b[k]+=1;
   return b;}
 function allyAbText(a){
   if(!a)return '';const vs=a.vs.join('·')+' 속성의 적',pc=x=>Math.round(x*100)+'%',r=[];
   if(a.massive)r.push('초데미지: '+vs+'에게 ×'+a.massive+' 피해');
   if(a.tough)r.push('맷집: '+vs+'에게 받는 피해 ×'+a.tough);
-  if(a.immune)r.push('공격 무효: '+vs+'의 공격을 받지 않음');
+  if(a.immune)r.push('공격 무효: '+vs+'의 공격을 '+pc(a.immune)+' 확률로 무효');
   if(a.survive)r.push('1회 살아남기: '+vs+'의 공격으로 쓰러질 때 한 번 버팀');
   if(a.slow)r.push('느리게: '+vs+'을 '+pc(a.slow)+' 확률로 '+a.slowT+'초');
   if(a.freeze)r.push('멈추게: '+vs+'을 '+pc(a.freeze)+' 확률로 '+a.freezeT+'초');
