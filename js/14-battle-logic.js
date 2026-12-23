@@ -24,6 +24,7 @@ function update(dt){
     for(const o of S.units)if(o.team===1&&o.hp>0&&Math.abs(o.x-p.tx)<=70){hit(o,dm*treasureOutgoingMult(o.T.ty,S.tsd));if(o.hp>0&&o.kt<=0){o.kt=0.35;o.t=Math.max(o.t,0.6);}}
     S.bm.push({x:p.tx,t:0});}
   S.pj=S.pj.filter(p=>!p.done);S.bm.forEach(b=>b.t+=dt);S.bm=S.bm.filter(b=>b.t<0.5);
+  const enHp0=S.en.hp; // 보스가 살아 있으면 적 성은 피해를 받지 않아요
   for(const u of S.units){
     const dir=u.team===0?-1:1,sf=u.sl>0?0.22:1;if(u.sl>0)u.sl=Math.max(0,u.sl-dt);if(u.fr>0){u.fr=Math.max(0,u.fr-dt);u.at=0;u.mv=0;continue;}u.t-=dt*sf;u.at=Math.max(0,u.at-dt);if(u.hf>0)u.hf-=dt;if(u.wk>0)u.wk-=dt;u.mv=0;if(u.hp<=0)continue;
     if(enemyAbilityPre(u,dt,dir))continue; // 부활 대기 · 땅굴 이동 · 회복
@@ -49,6 +50,7 @@ function update(dt){
       u.mv=1;u.x+=dir*u.T.speed*sf*dt;
     }
   }
+  if(S.en.hp<enHp0&&S.units.some(o=>o.team===1&&o.boss&&o.hp>0)){S.en.hp=enHp0;if(!S.pop.some(p=>p.s==='🛡 보스를 먼저 쓰러뜨리세요!'&&p.t<0.6))S.pop.push({x:130,t:0,s:'🛡 보스를 먼저 쓰러뜨리세요!',c:'#ffd84a'});}
   updateZones(dt);
   enemyReviveCheck(); // 좀비 부활
   for(const u of S.units)if(u.hp<=0){if(!u.vanish)S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*killMoneyMult()*(S.killMoney||1)*(u.mb||1));S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}

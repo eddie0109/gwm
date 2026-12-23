@@ -228,7 +228,7 @@ function draw(){
   g.clearRect(0,0,W,300);
   g.save();if(S.shake>0)g.translate((Math.random()-.5)*S.shake*14,(Math.random()-.5)*S.shake*10);
   bg();drawEnemyBase(10,150);drawCan(W-60,150);
-  castleHpText(Math.ceil(S.en.hp)+' / '+Math.round(S.en.max),Math.ceil(S.my.hp)+' / '+Math.round(S.my.max));
+  castleHpText((S.units.some(o=>o.team===1&&o.boss&&o.hp>0)?'🛡 ':'')+Math.ceil(S.en.hp)+' / '+Math.round(S.en.max),Math.ceil(S.my.hp)+' / '+Math.round(S.my.max));
   if(S.zones)for(const z of S.zones)drawAcidPuddle(g,z);
   for(const d of S.dust){const q=d.t/0.4;g.globalAlpha=0.5*(1-q);g.fillStyle='#efe3c4';g.fillRect(d.x-2-q*6,GY-3-q*9,4+q*6,3+q*2);}g.globalAlpha=1;
   for(const u of S.units)dsp(u,0);
