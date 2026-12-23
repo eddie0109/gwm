@@ -125,7 +125,7 @@ U({id:'hamchan',name:'햄찬',grid:ORB,hamchan:true,s:1,spriteW:48,spriteH:40,hp
   desc:'볼주머니 가득 분노를 채운 골든 햄스터. 거대한 에너지 턱으로 적을 깨물어 부숴요. 체력이 30% 이하가 되면 공격력이 200% 올라가요(×3). 30레벨 기준 체력 9000 · DPS 7000의 근접 돌격대장.',
   f2:{name:'분노의 햄찬'}}),
 // 이유준: 체력 1 · 공격력 1 고정(레벨·강화와 상관없음) · 2장 기준 111원. 대신 편성에 넣으면 건우콤보 「일꾼 건우」(중, 3진 시 대).
-U({id:'yujun',name:'이유준',grid:FIGHT,yujun:true,fixed1:true,s:3,spriteW:11,spriteH:12,hp:1,atk:1/3,range:20,speed:45,cd:1.0,cost:74,cool:10,kb:1,an:'slash',
+U({id:'yujun',name:'이유준',grid:FIGHT,yujun:true,fixed1:true,s:2,spriteW:13,spriteH:19,hp:1,atk:1/3,range:20,speed:45,cd:1.0,cost:74,cool:10,kb:1,an:'slash',
   hitDelay:7/12,adFix:1.0,col:'#6a8ac8',acc:'#ffe08a',aura:'#ffe08a',t:'UR',ty:['무속성'],trn:trnOf(0,0,10,10),
   desc:'체력 1 · 공격력 1 고정의 울트라 슈퍼 레어. 싸움은 못하지만 편성에 넣기만 해도 건우콤보 「유준이의 응원」으로 일꾼 건우 효과(돈 생산 속도)가 올라가요. 3진하면 효과가 대로 커져요.',
   f2:{name:'각성 이유준'}}),

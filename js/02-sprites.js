@@ -74,7 +74,7 @@ function drawUnitSprite(c,u,x,y,s,flip){
   if(u&&u.tfFilter&&!drawUnitSprite.inTf){c.save();c.filter=u.tfFilter;drawUnitSprite.inTf=1;try{drawUnitSprite(c,u,x,y,s,flip);}finally{drawUnitSprite.inTf=0;c.restore();}return;} // 3진 색조
   if(u&&u.gun&&window.drawGunIcon){window.drawGunIcon(c,x,y,(u.spriteW||36)*s,(u.spriteH||21)*s,flip);return;}
   if(u&&u.acid&&window.drawAcidIcon){window.drawAcidIcon(c,x,y,(u.spriteW||64)*s,(u.spriteH||64)*s);return;}
-  if(u&&u.yujun&&window.drawYujunIcon&&window.drawYujunIcon(c,x,y,(u.spriteW||11)*s,(u.spriteH||12)*s,flip))return;
+  if(u&&u.yujun&&window.drawYujunIcon&&window.drawYujunIcon(c,x,y,(u.spriteW||13)*s,(u.spriteH||19)*s,flip))return;
   if(u&&u.hamchan&&window.drawHamchanIcon){window.drawHamchanIcon(c,x,y,(u.spriteW||48)*s,(u.spriteH||40)*s,flip);return;}
   if(u&&u.eunha&&window.drawEunhaIcon){window.drawEunhaIcon(c,x,y,(u.spriteW||86)*s,(u.spriteH||74)*s,flip);return;}
   if(u&&u.train&&window.drawSteamTrainIcon){window.drawSteamTrainIcon(c,x,y,(u.spriteW||88)*s,(u.spriteH||42)*s,flip,u.trainSkin);return;}

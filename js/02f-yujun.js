@@ -18,7 +18,7 @@ function frame(c,a,f,x,y,s,faceRight){
 window.drawYujunIcon=function(c,x,y,w,h,flip){
  if(!ready())return false;
  c.save();c.imageSmoothingEnabled=false;
- if(flip){c.translate(x+w,y);c.scale(-1,1);c.drawImage(img,4,2,32,36,0,0,w,h);}else c.drawImage(img,4,2,32,36,x,y,w,h);
+ if(flip){c.translate(x+w,y);c.scale(-1,1);c.drawImage(img,8,2,26,38,0,0,w,h);}else c.drawImage(img,8,2,26,38,x,y,w,h);
  c.restore();return true;
 };
 window.drawYujunUnit=function(c,u,ft){
