@@ -11,8 +11,8 @@ function buildGrid(){
   chs.forEach(c=>{const b=document.createElement('button'),lk=c>chs[0]&&!cleared[(c-1)*100+STS[c-1].length-1];
     b.textContent=(lk?'🔒 ':'')+(c%3+1)+'장 (적 ×'+CHM[c]+')';b.disabled=lk;if(c===CH)b.className='on';b.onclick=()=>{CH=c;buildGrid();};tb.appendChild(b);});
   const gr=$('grid');gr.innerHTML='';
-  STS[CH].forEach((s,i)=>{const b=document.createElement('button'),lock=i>0&&!cleared[ck(i-1)];if(cleared[ck(i)])b.className='cl';
-    b.title=s[0];b.innerHTML='<b>'+(i+1)+'</b><span class="stage-flag">'+(isGwCH(CH)?GW_ICONS[i]:isMathCH(CH)?(i===23?'👓':MATH_ICONS[i%12]):stageFlag(i))+'</span><span class="stage-name">'+s[0]+'</span>'+(lock?'<span class="stage-ok">🔒</span>':(cleared[ck(i)]?'<span class="stage-ok">✓</span>':''))+(stageTreasure(CH,i).some(t=>hasTreasure(CH,t))?'<span class="tre-badge" title="보물 획득">★</span>':'')+(s[5]?'<span class="rule-badge" title="출격 조건: '+MATH_RULES[s[5]].name+'">📋</span>':'');b.disabled=lock;b.onclick=()=>startStage(i);gr.appendChild(b);});
+  STS[CH].forEach((s,i)=>{const b=document.createElement('button'),lock=i>0&&!cleared[ck(i-1)],zb=isZombieStage(CH,i);if(cleared[ck(i)])b.className=zb?'cl zb':'cl';
+    b.title=s[0];b.innerHTML='<b>'+(i+1)+'</b><span class="stage-flag">'+(isGwCH(CH)?GW_ICONS[i]:isMathCH(CH)?(i===23?'👓':MATH_ICONS[i%12]):stageFlag(i))+'</span><span class="stage-name">'+s[0]+'</span>'+(lock?'<span class="stage-ok">🔒</span>':(cleared[ck(i)]?'<span class="stage-ok">✓</span>':''))+(stageTreasure(CH,i).some(t=>hasTreasure(CH,t))?'<span class="tre-badge" title="보물 획득">★</span>':'')+(zb?'<span class="zb-badge" title="좀비 스테이지 · 이기면 원래대로 돌아와요">🧟</span>':'')+(s[5]?'<span class="rule-badge" title="출격 조건: '+MATH_RULES[s[5]].name+'">📋</span>':'');b.disabled=lock;b.onclick=()=>startStage(i);gr.appendChild(b);});
 }
 const tdone=s=>setDone(CH,s);
 function buildTr(){
