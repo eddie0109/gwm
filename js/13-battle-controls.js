@@ -100,13 +100,14 @@ function startStage(i){
   if(i>0&&!cleared[ck(i-1)]){toast('아직 열리지 않은 스테이지예요.');return;}
   if(CH>=3&&CH<6){if(currentEnergy()<1){toast('기력이 부족해요. 타임머신 보물을 모으면 회복이 빨라져요.');return;}energy.value--;save();}
   stageIdx=i;$('unitInfoLayer').classList.add('hide');speedUp=false;renderSpeedToggle();const d=STS[CH][i];curRule=isMathCH(CH)?d[5]||'':'';buildSlots();
-  const eh=Math.round((300+d[1]*0.1)*CHM[CH]);
+  const zombie=isZombieStage(CH,i),eh=Math.round((300+d[1]*0.1)*CHM[CH]*(zombie?1.2:1));
   const tsd={};TSETS.forEach(set=>{if(set.trait)tsd[set.trait]=traitTreasureProgress(set.trait);});tsd['건우']=gwTreasureProgress('g_fruit');
   S={t:0,money:Math.min(100,walletCapacity()),units:[],cool:MY.map(()=>0),over:null,boss:false,drop:'',drop2:'',fx:[],pop:[],cn:0,cnr:60,lid:0,pj:[],bm:[],dust:[],spk:[],ring:[],shake:0,bw:0,
      walM:1,rateM:incomeMultiplier(),tsd,cm:CHC[CH],future:CH>=3&&CH<6,rule:curRule,maxM:1000,rate:14,
-     my:{hp:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base')),max:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base'))},en:{hp:eh,max:eh},eSpawn:2,spawnN:0,mult:CHM[CH],wl:1,rng:stageRng(CH*100+i)};applyWk();
+     my:{hp:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base')),max:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base'))},en:{hp:eh,max:eh},eSpawn:2,spawnN:0,mult:CHM[CH],wl:1,rng:stageRng(CH*100+i),zombie};applyWk();
+  if(zombie)toast('🧟 좀비 스테이지! 좀비는 부활하고 땅굴을 파요. 레드·천사 캐릭터로 쓰러뜨리면 부활하지 못해요.');
   if(curRule)toast('📋 출격 조건: '+MATH_RULES[curRule].name);
-  $('stageTitle').textContent=(isGwCH(CH)?'건우편 ':isMathCH(CH)?'수학편 ':CH>=3?'미래편 ':'세계편 ')+(CH%3+1)+'장 STAGE '+(i+1)+'  '+d[0]+(curRule?'  📋'+MATH_RULES[curRule].name:'')+(CH>=3&&d[4]?'  ['+FUTURE_PATTERN_NAMES[d[4]]+']':'');
+  $('stageTitle').textContent=(zombie?'🧟 좀비 ':'')+(isGwCH(CH)?'건우편 ':isMathCH(CH)?'수학편 ':CH>=3?'미래편 ':'세계편 ')+(CH%3+1)+'장 STAGE '+(i+1)+'  '+d[0]+(curRule?'  📋'+MATH_RULES[curRule].name:'')+(CH>=3&&d[4]?'  ['+FUTURE_PATTERN_NAMES[d[4]]+']':'');
   show('battle');$('pmenu').classList.add('hide');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function setPause(p){if(!S||S.over)return;S.paused=p;$('pmenu').classList.toggle('hide',!p);if(!p)last=performance.now();}
@@ -124,6 +125,7 @@ function stageRng(key){return seededRand(1000003+key*7919);}
 const SANTA_GRID={};const santaGrid=code=>SANTA_GRID[code]||(SANTA_GRID[code]=deco(enemyGrid(code),['santa']));
 function spawnEn(code,boss){if(STAR_ALIENS[code]&&!S.space)return;if(MATH_BOSSES[code]){spawnPilssam(code);return;}if(code==='O'&&!(CH===1&&stageIdx===47&&boss))return;if(!seenEnemies[code]){seenEnemies[code]=1;save();}const e=EN[code],area=ENAR.includes(code),scale=CH>=3&&!isGwCH(CH)?(ENTY[code].includes('에일리언')?futureAlienMult()*(CH===3?1:CH===4?1.25:1.55):1.15):WORLD_ENEMY_SCALE,late=CH>=3&&CH<6&&stageIdx>=41&&!S.vtsMode?FUTURE_LATE_NERF:1,h=e[1]*S.mult*ENM*scale*ENEMY_HP_NERF*(boss?2*BOSS_HP_FACTOR:1)*(isMathCH(CH)?MATH_SCALE:1)*late,kb=boss?2:3;
   S.units.push({team:1,boss,code,T:{name:e[0],grid:S.xmasStage?santaGrid(code):enemyGrid(code),float:!!ENEMY_FLOAT[code],hp:h,atk:e[2]*(0.8+S.mult*0.2)*ENM*scale*ENEMY_ATK_NERF*(boss?1.5*BOSS_ATK_FACTOR:1)*(isMathCH(CH)?MATH_SCALE:1)*late,speed:e[3],range:Math.round(e[4]*(area?1.3:1)),cd:code==='C'&&boss?0.7:code==='O'&&boss?4:boss?1.3:1,s:enemyScale(code,e[6]),col:e[5],tpl:e[7],acc:e[8],ty:ENTY[code],rw:ENR[code],an:ENAN[code],slowOnHit:code==='O'?2:0,area},x:80,hp:h,max:h,kbn:kb,nk:h-h/kb,t:0,kt:0,at:0,ph:Math.random()*3});
+  applyEnemyAbilities(S.units[S.units.length-1]); // 적 특수 능력 · 좀비화
   if(boss){sfx('boss');S.shake=0.7;S.bw=1.4;S.ring.push({x:80,t:0});for(const o of S.units)if(o.team===0){o.kt=0.5;o.kv=420;o.t=Math.max(o.t,1);}} // 보스 등장: 아군 전체가 와르르 밀려나요
 }
 // 수학편 최종 보스 필쌤: 시안 수치를 그대로 쓰기 위해 장 배율을 곱하지 않습니다.

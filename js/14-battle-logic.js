@@ -26,12 +26,14 @@ function update(dt){
   S.pj=S.pj.filter(p=>!p.done);S.bm.forEach(b=>b.t+=dt);S.bm=S.bm.filter(b=>b.t<0.5);
   for(const u of S.units){
     const dir=u.team===0?-1:1,sf=u.sl>0?0.22:1;if(u.sl>0)u.sl=Math.max(0,u.sl-dt);if(u.fr>0){u.fr=Math.max(0,u.fr-dt);u.at=0;u.mv=0;continue;}u.t-=dt*sf;u.at=Math.max(0,u.at-dt);if(u.hf>0)u.hf-=dt;if(u.wk>0)u.wk-=dt;u.mv=0;if(u.hp<=0)continue;
+    if(enemyAbilityPre(u,dt,dir))continue; // 부활 대기 · 땅굴 이동 · 회복
     if(u.pend!=null){u.pend-=dt;if(u.pend<=0){u.pend=null;for(const o of S.units)if(o.team!==u.team&&o.hp>0&&Math.abs(o.x-u.tx)<=55){hitT(u,o,u.T.atk);}if(u.bt){(u.team===0?S.en:S.my).hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);u.bt=0;}}}
     if(u.untarget&&u.kt>0)u.kt=0; // 날아가는 시험관은 밀려나지 않음
     if(u.kt>0){u.dh=0;u.hq=null;u.kt-=dt;u.x=Math.max(60,Math.min(W-60,u.x-dir*(u.kv||160)*dt));if(u.kt<=0){u.kv=0;if(u.T.kbRecover)u.t=0;}continue;} // kbRecover: 히트백 직후 바로 공격
     let target=null,best=1e9;
     for(const o of S.units){if(o.team===u.team||o.hp<=0||o.untarget)continue;const dd=(o.x-u.x)*dir;if(dd>-10&&dd<best){best=dd;target=o;}}
     const baseX=u.team===0?75:W-75,bd=(baseX-u.x)*dir,bs=u.team===0?S.en:S.my,R=u.T.range;
+    if(!u.dh&&!(u.hq&&u.hq.length)&&enemyTryBurrow(u,target,best,R))continue; // 좀비 땅굴
     if(u.dh>0){u.dh-=dt;if(u.dh<=0){u.dh=0;strike(u,dir,target,best,bd,bs,R);}continue;}
     if(u.hq&&u.hq.length){u.ht+=dt;while(u.hq.length&&u.ht>=u.hq[0]){u.hq.shift();strike(u,dir,target,best,bd,bs,R);}continue;} // 필쌤 다단 히트
     let vt=null,b2=1e9;if(u.T.leap){for(const o of S.units){if(o.team===u.team||o.hp<=0)continue;const dd=(o.x-u.x)*dir;if(dd>=u.T.minR&&dd<=R&&dd<b2){b2=dd;vt=o;}}}
@@ -48,6 +50,7 @@ function update(dt){
     }
   }
   updateZones(dt);
+  enemyReviveCheck(); // 좀비 부활
   for(const u of S.units)if(u.hp<=0){if(!u.vanish)S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*killMoneyMult()*(S.killMoney||1));S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}
   S.units=S.units.filter(u=>u.hp>0);
   S.fx.forEach(f=>f.t+=dt);S.fx=S.fx.filter(f=>f.t<0.6);S.pop.forEach(p=>p.t+=dt);S.pop=S.pop.filter(p=>p.t<0.7);
@@ -69,6 +72,7 @@ function update(dt){
       const st=(CH>=9?G_TSETS:CH>=3?F_TSETS:TSETS).find(s=>s.items.includes(t));
       S.drop=gwGem+'보물 획득: '+t+(setDone(CH,st)?' — '+st.name+' 완성!':'');
     }else S.drop=gwGem+'이번엔 보물이 나오지 않았어요 (획득 확률 50%)';
+    if(S.zombie){zbc[zbKey(CH,stageIdx)]=1;em+=5;S.drop2='🧟 좀비 퇴치! 이 스테이지가 원래대로 돌아왔어요 · 💎5';}
     if(first){cleared[ck(stageIdx)]=1;
       if(CH===0){if(stageIdx===2)S.drop2='새 캐릭터: 건우통!';if(stageIdx===7)S.drop2='새 캐릭터: 한치!';if(stageIdx===13)S.drop2='새 캐릭터: 도라지과자맨!';if(stageIdx===17)S.drop2='새 캐릭터: 에너지원!';
         if(stageIdx===6){rt++;S.drop2='🌟 레어 티켓 +1!';}
@@ -99,7 +103,10 @@ function strike0(u,dir,target,best,bd,bs,R){
   if(u.T.area){for(const o of S.units){if(o.team!==u.team&&o.hp>0){const dd=(o.x-u.x)*dir;if(dd>-10&&dd<=R)hitT(u,o,u.T.atk);}}if(bd<=R)bs.hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);}
   else if(target&&best<=R&&target.hp>0)hitT(u,target,u.T.atk);else if(bd<=R)bs.hp-=u.T.atk*(u.team===1?treasureIncomingMult(u.T.ty,S.tsd):1);
 }
-function hit(o,d){if(o.untarget)return;sfxHit();o.hp-=d;o.hf=0.09;if(S.spk.length<70)for(let j=0;j<4;j++)S.spk.push({x:o.x+(Math.random()-.5)*18,y:GY-8-Math.random()*46,t:0,seed:Math.random(),col:j%2?'#81e6ff':'#ffe376'});
+function hit(o,d){if(o.untarget)return;
+  if(o.bar>0){o.bar=0;abPop(o.x,'베리어 파괴!','#ffd84a');return;} // 베리어는 쓰레기포 등 직접 피해로 깨져요
+  if(o.sh>0){const ab=Math.min(o.sh,d);o.sh-=ab;d-=ab;if(o.sh<=0){o.sh=0;abPop(o.x,'쉴드 파괴!','#69b7ff');}if(d<=0){o.hf=0.05;return;}}
+  sfxHit();o.hp-=d;if(o.hp<=0&&o.svl>0){o.svl--;o.hp=1;abPop(o.x,'생존!','#ffb84a');}o.hf=0.09;if(S.spk.length<70)for(let j=0;j<4;j++)S.spk.push({x:o.x+(Math.random()-.5)*18,y:GY-8-Math.random()*46,t:0,seed:Math.random(),col:j%2?'#81e6ff':'#ffe376'});
   if(o.hp>0&&o.hp<=o.nk){while(o.hp<=o.nk)o.nk-=o.max/o.kbn;o.kt=0.35;o.t=Math.max(o.t,0.6);}} // 히트백
 function hitT(a,o,d){if(o.untarget)return;
   // 공격 무효(VTS 준치): 일정 확률로 피해와 상태이상을 모두 막음
@@ -115,7 +122,11 @@ function hitT(a,o,d){if(o.untarget)return;
   // 미래편의 속성 열매는 해당 속성에 강한 능력이 실제로 발동했을 때만 보강합니다.
   const fruit= a.team===0?futureFruitProgress(o.T.ty):0;
   const fruitEffect=affinity>1?1+0.2*fruit:affinity<1?1-0.2*fruit:1;
-  hit(o,d*affinity*treasureMult*fruitEffect);
+  let dmg=d*affinity*treasureMult*fruitEffect;
+  if(a.ab&&a.ab.crit&&Math.random()<a.ab.crit){dmg*=2;abPop(o.x,'크리티컬!','#ff4a3a');}
+  if(enemyBarrierBlocks(o,dmg))return; // 베리어
+  if(affinity>1&&o.T.ty.includes('좀비'))o.zk=1; // 좀비 킬: 강한 속성으로 맞으면 부활 불가
+  hit(o,dmg);enemyOnHit(a,o);
   if(affinity!==1&&!S.pop.some(p=>p.t<0.3&&Math.abs(p.x-o.x)<30))
     S.pop.push({x:o.x,t:0,s:alienHit?'에일리언 특효 ×'+a.T.alienMult+'!':affinity>1?'효과 굉장!':'효과 별로…',c:affinity>1?'#ffe27a':'#9fb3c8'});
   if(a.T.redPen&&a.team===1){o.wk=a.T.redPen;if(!S.pop.some(p=>p.s==='채점 ✗'&&p.t<0.3))S.pop.push({x:o.x,t:0,s:'채점 ✗',c:'#ff5a4a'});} // 빨간펜: 공격력 50% 감소

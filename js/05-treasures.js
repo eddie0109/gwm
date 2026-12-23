@@ -33,6 +33,8 @@ const walletCapacity=()=>Math.round((600+(6000-600)*(economicProgress(0)+basicPr
 const incomeMultiplier=()=>(1+1.75*(economicProgress(1)+basicProgress('worker'))/2)*(1+0.3*gwTreasureProgress('g_rate'));
 const researchMultiplier=()=>1-0.75*basicProgress('research');
 const futureCooldownBonus=()=>1-0.15*gwTreasureProgress('g_cool'); // 미래편에는 쿨타임 보물이 없고, 건우편 「건우 행정 간소화」가 최대 15% 줄여요.
+// 울트라 슈퍼 레어(햄찬 제외) 생산 쿨타임 +20초
+MY.filter(u=>u.t==='UR'&&u.id!=='hamchan').forEach(u=>{u.cool+=20;});
 const unitCooldown=u=>{
  const base=u.cool*researchMultiplier()*futureCooldownBonus();
  // 고비용 유닛은 연구력 올보물 상태에서도 배치 사이 간격을 유지합니다.

@@ -4,6 +4,8 @@ function txt(t,x,y,size){g.font='bold '+size+'px sans-serif';g.textAlign='center
 function castleHpText(en,my){g.font='bold 14px sans-serif';
   txt(en,Math.max(35,g.measureText(en).width/2+6),128,14);txt(my,Math.min(W-38,W-g.measureText(my).width/2-6),128,14);}
 function dsp(u,ft){
+  if(ft===0&&u.dig>0){drawBurrow(u);return;}
+  if(ft===0&&u.down>0){drawDowned(u);return;}
   if(u.T.train&&window.drawSteamTrainUnit){window.drawSteamTrainUnit(g,u,ft);return;}
   if(u.T.gun&&window.drawGunUnit){window.drawGunUnit(g,u,ft);return;}
   if(u.T.acid&&window.drawAcidUnit){window.drawAcidUnit(g,u,ft);return;}
@@ -128,7 +130,8 @@ function dsp(u,ft){
   else spr(grid,-w/2,-h,s,u.team===0,u.hf>0&&ft===0?Object.assign({},pal,FLASH_PAL):pal);
   g.restore();
   if(ft===0&&u.sl>0){g.save();g.globalAlpha=0.28;g.fillStyle='#4aa3ff';g.beginPath();g.ellipse(u.x,GY-h/2+oy,w*0.7,h*0.65,0,0,7);g.fill();g.restore();txt('느림',u.x,GY-h-18,10);}
-  if(ft===0&&u.team===1&&!u.pvp)txt(T.name+' '+T.ty.join('/')+(u.boss?' (BOSS)':''),u.x,GY-h-6,u.boss?13:10);
+  if(ft===0)drawAbilityFx(u,w,h);
+  if(ft===0&&u.team===1&&!u.pvp)txt(T.name+' '+T.ty.join('/')+(u.boss?' (BOSS)':'')+(u.abIcon?' '+u.abIcon:''),u.x,GY-h-6,u.boss?13:10);
 }
 function drawCan(x,y){
   const ly=S&&S.lid>0?-Math.sin(S.lid/0.3*Math.PI)*14:0;

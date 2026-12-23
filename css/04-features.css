@@ -180,3 +180,7 @@
 .pl-form input{width:84px;padding:4px;font-size:.9rem}
 .rk-edit{position:absolute;right:8px;bottom:5px;padding:2px 6px;font-size:.85rem;background:#fff8;border:1px solid #0003;border-radius:6px;cursor:pointer}
 .pl-hint{color:#a4521a;font-weight:800;min-height:1em}
+
+/* 좀비 스테이지 */
+#grid button.zb{background:linear-gradient(#c3cfb4,#6f8a5a);border-color:#2f3a24;color:#1d2614}
+#grid button .zb-badge{position:absolute;left:2px;bottom:1px;font-size:.8rem}
