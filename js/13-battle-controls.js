@@ -39,7 +39,7 @@ function showUnitInfo(k){
   if(u.alienMult)special.push('에일리언 특효: 에일리언 적에게 '+u.alienMult+'배 데미지');
   if(u.kb>=5)special.push('히트백 '+u.kb+'회: 체력이 '+u.kb+'번 깎일 때마다 한 번씩만 밀려남');
   if(u.dodge)special.push('공격 무효: 모든 적의 공격을 '+Math.round(Math.min(0.1,u.dodge+0.05*Math.min(1,(totalLevel(base.id)-1)/29))*100)+'% 확률로 무효화 (레벨에 따라 최대 10%)');
-  if(insText(base.id))special.push('🧬 본능: '+insText(base.id));
+  if(evolutionStage(base)>=3&&insText(base.id))special.push('🧬 본능: '+insText(base.id));
   if(u.rage)special.push('공격력 업: 체력이 '+Math.round((u.rageAt||0.3)*100)+'% 이하가 되면 공격력 +'+Math.round(u.rage*100)+'% (×'+(1+u.rage)+') · 붉은 불꽃 오라가 켜져요');
   if(u.aab)special.push('고유 능력'+(u.f===3?' (3진 강화)':'')+': '+allyAbText(u.aab));
   if(u.hamchan)special.push('깨물어부수기: 에너지 턱이 콱! 다무는 순간 피해 (도중에 밀려나면 공격 취소)');
@@ -121,7 +121,7 @@ $('resume').onclick=()=>setPause(false);
 $('exit').onclick=()=>{const wasVTS=!!(S&&S.vtsMode);closeUnitInfo();cancelAnimationFrame(raf);S=null;$('pmenu').classList.add('hide');if(wasVTS){buildVTSStages();show('vtsSelect');}else{buildGrid();show('select');}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
 function spawnMy(k){const T=fm(MY[k]),m=lm(T.id)*(1+0.15*gwTreasureProgress('g_seed')),h=T.fixed1?1:T.hp*m*tnm(T.id,'hp');
-  const it=insTrait(T.id),aab=T.aab&&it&&!T.aab.vs.includes(it)?Object.assign({},T.aab,{vs:[...T.aab.vs,it]}):T.aab;
+  const ins3=evolutionStage(MY[k])>=3,it=ins3?insTrait(T.id):'',aab=T.aab&&it&&!T.aab.vs.includes(it)?Object.assign({},T.aab,{vs:[...T.aab.vs,it]}):T.aab;
   const dodge=T.dodge?Math.min(0.1,T.dodge+0.05*Math.min(1,(totalLevel(T.id)-1)/29)):0; // 모든 공격 무효: 레벨에 따라 최대 10%
   S.units.push({team:0,svl:aab&&aab.survive?1:0,T:Object.assign({},T,{aab,insT:it,dodge,atk:T.fixed1?1:T.atk*m*tnm(T.id,'atk'),speed:T.speed*tnm(T.id,'spd'),pudDps:(T.pudDps||0)*m*tnm(T.id,'atk')}),x:W-80,hp:h,max:h,kbn:T.kb,nk:h-h/T.kb,t:0,kt:0,at:0,ph:Math.random()*3});}
 // 스타에일리언(STAR_ALIENS에 등록한 적)은 우주편(S.space)에서만 출현합니다. 현재 미래편 적은 모두 일반 에일리언이에요.
