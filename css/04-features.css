@@ -194,3 +194,10 @@
 .form-tools small{font-size:.72rem}
 #forml .tr.in-form{outline:2px solid #47752e}
 .tf-btn{background:linear-gradient(#e9d0ff,#b77aff)!important}
+
+/* 중복 보관함 · 건우콤보 */
+.dupbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:330px;overflow-y:auto;text-align:left}
+.dupbox .tr{display:flex;gap:6px;align-items:center;margin:0;padding:5px}
+.dupbox .ic{max-height:44px;max-width:60px}
+.dupbox button{padding:3px 6px;font-size:11px}
+.combo-line small{color:#7a3a00;font-weight:bold}

@@ -13,10 +13,10 @@ const FB={
 // 비워 두면 기존 팝업/페이지 이동 방식을 씁니다.
 const GOOGLE_CLIENT_ID="761839681560-irahcrvv5mb82ng1lgr9mhspg7f0pdgf.apps.googleusercontent.com";
 let basicLv={wallet:1,worker:1,research:1,accounting:1,baseHp:1,cannon:1},upCategory='N',treasureChapter=0;
-let UID='guest',user=null,cleared={},trc={},lv={},plusLv={},xp=0,tk=2,em=0,rt=1,own={},fsel={},tn={},form=[],qc={},qs={wins:0,kills:0,cn:0,wk:1,ga:0},seenEnemies={},vtsCleared={},zbc={},gf=0,tf={},daily={last:'',streak:0,total:0,history:[]},energy={value:100,updated:Date.now()},CH=0;
+let UID='guest',user=null,cleared={},trc={},lv={},plusLv={},xp=0,tk=2,em=0,rt=1,own={},fsel={},tn={},form=[],qc={},qs={wins:0,kills:0,cn:0,wk:1,ga:0},seenEnemies={},vtsCleared={},zbc={},gf=0,tf={},dupBox={},np=0,daily={last:'',streak:0,total:0,history:[]},energy={value:100,updated:Date.now()},CH=0;
 const K=k=>k+(UID==='guest'?'':'@'+UID); // 게스트는 예전 저장 키를 그대로 사용
 const ck=i=>CH*100+i; // 클리어 기록 키: 1장 0~47, 2장 100~147, 3장 200~247
-const snap=()=>({clear:cleared,trc,lv,xp,meta:{tk,em,rt,own,fsel,plusLv,tn,form,qc,qs,basicLv,seenEnemies,vtsCleared,zbc,gf,tf,daily,energy,mig,pq,xev,tks}});
+const snap=()=>({clear:cleared,trc,lv,xp,meta:{tk,em,rt,own,fsel,plusLv,tn,form,qc,qs,basicLv,seenEnemies,vtsCleared,zbc,gf,tf,dupBox,np,daily,energy,mig,pq,xev,tks}});
 function grantClearedRewards(){if(cleared[47])own.fist=1;if(cleared[147])own.cornbar=1;if(cleared[247])own.healthytooth=1;}
 function applyData(d){const m=d.meta||{};cleared=d.clear||{};trc=d.trc||{};
   // 기존 단일 보물 저장을 1장 보물로 이관 (로그인 계정별 저장 호환)
@@ -24,7 +24,7 @@ function applyData(d){const m=d.meta||{};cleared=d.clear||{};trc=d.trc||{};
   for(const item of ALLT)delete trc[item];lv=d.lv||{};plusLv=m.plusLv||{};xp=+d.xp||0;
   basicLv=Object.assign({wallet:1,worker:1,research:1,accounting:1,baseHp:1,cannon:1},m.basicLv||{});
   tk=m.tk===undefined?2:+m.tk||0;em=+m.em||0;rt=m.rt===undefined?1:+m.rt||0;own=m.own||{};fsel=m.fsel||{};tn=m.tn||{};form=Array.isArray(m.form)?m.form:[];qc=m.qc||{};
-  qs=Object.assign({wins:0,kills:0,cn:0,wk:1,ga:0},m.qs||{});seenEnemies=m.seenEnemies||{};vtsCleared=m.vtsCleared||{};zbc=m.zbc||{};gf=+m.gf||0;tf=m.tf||{};daily=Object.assign({last:'',streak:0,total:0,history:[]},m.daily||{});energy=Object.assign({value:100,updated:Date.now()},m.energy||{});mig=m.mig||{};pq=m.pq||{};xev=m.xev||{};tks=m.tks||{};migrateFutureTreasures();grantClearedRewards();resetVTSOnce();xmasGift();}
+  qs=Object.assign({wins:0,kills:0,cn:0,wk:1,ga:0},m.qs||{});seenEnemies=m.seenEnemies||{};vtsCleared=m.vtsCleared||{};zbc=m.zbc||{};gf=+m.gf||0;tf=m.tf||{};dupBox=m.dupBox||{};np=+m.np||0;daily=Object.assign({last:'',streak:0,total:0,history:[]},m.daily||{});energy=Object.assign({value:100,updated:Date.now()},m.energy||{});mig=m.mig||{};pq=m.pq||{};xev=m.xev||{};tks=m.tks||{};migrateFutureTreasures();grantClearedRewards();resetVTSOnce();xmasGift();}
 // 🎄 크리스마스 선물: 이벤트 기간에 접속한 모든 계정에 보석 3000개 (계정당 한 번)
 let xmasGiftToast=false;
 function xmasGift(){if(typeof xmasOn!=='function'||!xmasOn()||mig.xmasGift2026)return;em+=3000;mig.xmasGift2026=1;

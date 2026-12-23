@@ -13,6 +13,7 @@ function dsp(u,ft){
   if(u.T.gun&&window.drawGunUnit){window.drawGunUnit(g,u,ft);return;}
   if(u.T.acid&&window.drawAcidUnit){window.drawAcidUnit(g,u,ft);return;}
   if(u.T.eunha&&window.drawEunhaUnit){window.drawEunhaUnit(g,u,ft);return;}
+  if(u.T.yujun&&window.drawYujunUnit&&window.drawYujunUnit(g,u,ft))return;
   if(u.T.hamchan&&window.drawHamchanUnit){window.drawHamchanUnit(g,u,ft);return;}
   if(u.T.pilssam&&window.PILSSAM){PILSSAM.draw(g,u,ft);return;}
   const T=u.T,grid=u.team===0?T.grid:u.code==='O'?CORN_EX:u.code==='C'||u.code==='0'?TOOTH_EX:u.code==='Ω'?CORN_EX:u.code==='A'?deco(FIGHT,['armor','wings']):(T.grid||TPL[T.tpl]),s=T.s,h=(T.spriteH||grid.length)*s,w=(T.spriteW||Math.max(...grid.map(r=>r.length)))*s,dir=u.team===0?-1:1,an=T.an;

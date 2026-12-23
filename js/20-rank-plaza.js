@@ -141,8 +141,8 @@ function itemTake(k,n){if(!isU(k)){curAdd(k,-n);return {l:0,p:0};}
 // 받기: 없으면 본체 1개 + 나머지는 강화, 이미 있으면 전부 강화로
 function itemGive(k,n,l,p){if(!isU(k)){curAdd(k,n);return;}
  const id=k.slice(2),c=(+n||1)+(+p||0);
- if(own[id]){plusLv[id]=(+plusLv[id]||0)+c;return;}
- own[id]=1;lv[id]=Math.max(1,+l||1);if(c>1)plusLv[id]=c-1;}
+ if(own[id]){dupBox[id]=(+dupBox[id]||0)+c;return;} // 받은 중복은 📦 보관함으로
+ own[id]=1;lv[id]=Math.max(1,+l||1);if(c>1)dupBox[id]=(+dupBox[id]||0)+c-1;}
 const PLAZA_MAX=5;let plazaBusy=false;
 function plazaWallet(){$('plWallet').innerHTML='내 지갑: '+Object.keys(CUR).map(k=>CUR[k].i+' '+curGet(k).toLocaleString()).join(' · ');}
 function plazaFill(){
