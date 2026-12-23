@@ -48,7 +48,7 @@ function buildUp(){
         for(const choice of choices){const fb=document.createElement('button');fb.textContent=choice.num+'형 '+choice.name+(stage===choice.num?' ✓':'');fb.disabled=stage===choice.num;
           fb.onclick=()=>{fsel[id]=choice.value;save();rb();};row.appendChild(fb);}
       }
-      info.appendChild(row);info.appendChild(trainUI(u0));info.appendChild(insUI(u0,rb));}
+      info.appendChild(row);info.appendChild(trainUI(u0));if(evolutionStage(u0)>=3)info.appendChild(insUI(u0,rb));else if(u0.f3){const n=document.createElement('div');n.className='ins-box';n.innerHTML='<small>🧬 본능은 3형을 선택하면 열려요.</small>';info.appendChild(n);}}
     d.appendChild(cv);d.appendChild(info);box.appendChild(d);});
   const cap=lvCap();
   box.insertAdjacentHTML('beforeend','<p><small>기본 캐릭터 XP 레벨 상한: 세계편 2장 클리어 전 Lv10, 이후 Lv20 (최대). 그 외 캐릭터 XP 레벨 상한: '+cap+'. 중복 뽑기 +레벨은 별도로 무제한 누적됩니다. 기본 캐릭터는 XP Lv + 중복 +레벨 합계가 10이면 2형, 30이면 3형으로 진화합니다.</small></p>');

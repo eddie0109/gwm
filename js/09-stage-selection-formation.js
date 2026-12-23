@@ -51,7 +51,7 @@ const fm=u=>{const stage=evolutionStage(u);
   return stage===3?Object.assign({},u,u.f2,u.f3,{f:3,s:u.f3.s||u.s}):
     stage===2?Object.assign({},u,u.f2,{f:2,s:u.s}):u;
 }; // 기본: 10레벨 2형, 30레벨 3형. 비기본: 10레벨 2형.
-const tnm=(id,k)=>(1+0.05*((tn[id]||{})[k]||0))*insMult(id,k); // 트레이닝 × 본능
+const tnm=(id,k)=>{const u=MY.find(x=>x.id===id);return (1+0.05*((tn[id]||{})[k]||0))*(u&&evolutionStage(u)>=3?insMult(id,k):1);}; // 트레이닝 × 본능
 const fl=()=>(form.length?form:MY.map(u=>u.id)).filter(id=>{const u=MY.find(x=>x.id===id);return u&&avail(u);}).slice(0,10);
 function ico(u){
  const v=fm(u),cv=document.createElement('canvas');cv.className='ic';

@@ -89,7 +89,7 @@ function pull(kind,n,pay){
 
 // ── 📦 중복 보관함: 뽑기에서 나온 중복 캐릭터를 모아 두고 +1 · XP · NP로 바꿔요.
 const PLUS_MAX=30;
-const DUP_XP={N:300,R:2000,SR:6000,UR:30000,EX:2000},DUP_NP={N:1,R:2,SR:5,UR:15,EX:2};
+const DUP_XP={N:300,R:2000,SR:6000,UR:30000,EX:2000},DUP_NP={N:2,R:15,SR:30,UR:100,EX:15};
 let boxOpen=false;
 const boxCount=()=>Object.values(dupBox).reduce((a,b)=>a+(+b||0),0);
 function buildDupBox(p){
@@ -97,7 +97,8 @@ function buildDupBox(p){
   head.innerHTML='<b>📦 중복 보관함</b> <small>보유 XP '+xp.toLocaleString()+' · NP '+np+' (NP는 다음 업데이트 본능에 써요) · +레벨은 최대 +'+PLUS_MAX+'</small>';
   const back=document.createElement('button');back.textContent='← 뽑기로';back.onclick=()=>{boxOpen=false;buildGa();};head.appendChild(back);
   const ids=Object.keys(dupBox).filter(id=>dupBox[id]>0&&MY.find(u=>u.id===id));
-  if(ids.length){const all=document.createElement('button');all.textContent='전부 XP로';all.onclick=()=>{for(const id of ids){const u=MY.find(x=>x.id===id);xp+=DUP_XP[u.t]*dupBox[id];dupBox[id]=0;}save();buildGa();};head.appendChild(all);}
+  if(ids.length){const all=document.createElement('button');all.textContent='전부 XP로';all.onclick=()=>{for(const id of ids){const u=MY.find(x=>x.id===id);xp+=DUP_XP[u.t]*dupBox[id];dupBox[id]=0;}save();buildGa();};head.appendChild(all);
+    const alln=document.createElement('button');alln.textContent='전부 NP로';alln.onclick=()=>{for(const id of ids){const u=MY.find(x=>x.id===id);np+=DUP_NP[u.t]*dupBox[id];dupBox[id]=0;}save();buildGa();};head.appendChild(alln);}
   p.appendChild(head);
   if(!ids.length){const e=document.createElement('p');e.innerHTML='<small>보관함이 비어 있어요. 뽑기에서 이미 가진 캐릭터가 나오면 여기에 모여요.</small>';p.appendChild(e);return;}
   const list=document.createElement('div');list.className='dupbox';
