@@ -40,6 +40,7 @@ function showUnitInfo(k){
   if(u.kb>=5)special.push('히트백 '+u.kb+'회: 체력이 '+u.kb+'번 깎일 때마다 한 번씩만 밀려남');
   if(u.dodge)special.push('공격 무효: 모든 적의 공격을 '+Math.round(u.dodge*100)+'% 확률로 무효화');
   if(u.rage)special.push('공격력 업: 체력이 '+Math.round((u.rageAt||0.3)*100)+'% 이하가 되면 공격력 +'+Math.round(u.rage*100)+'% (×'+(1+u.rage)+') · 붉은 불꽃 오라가 켜져요');
+  if(u.aab)special.push('고유 능력'+(u.f===3?' (3진 강화)':'')+': '+allyAbText(u.aab));
   if(u.hamchan)special.push('깨물어부수기: 에너지 턱이 콱! 다무는 순간 피해 (도중에 밀려나면 공격 취소)');
   if(u.hitDelay&&!u.hamchan)special.push('돌진 공격: 증기를 모은 뒤 들이받는 순간 피해 (도중에 밀려나면 공격 취소)');
   if(u.float)special.push('부유하는 외형 (추가 전투 보너스 없음)');
@@ -116,7 +117,7 @@ $('resume').onclick=()=>setPause(false);
 $('exit').onclick=()=>{const wasVTS=!!(S&&S.vtsMode);closeUnitInfo();cancelAnimationFrame(raf);S=null;$('pmenu').classList.add('hide');if(wasVTS){buildVTSStages();show('vtsSelect');}else{buildGrid();show('select');}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
 function spawnMy(k){const T=fm(MY[k]),m=lm(T.id)*(1+0.15*gwTreasureProgress('g_seed')),h=T.hp*m*tnm(T.id,'hp');
-  S.units.push({team:0,T:Object.assign({},T,{atk:T.atk*m*tnm(T.id,'atk'),speed:T.speed*tnm(T.id,'spd'),pudDps:(T.pudDps||0)*m*tnm(T.id,'atk')}),x:W-80,hp:h,max:h,kbn:T.kb,nk:h-h/T.kb,t:0,kt:0,at:0,ph:Math.random()*3});}
+  S.units.push({team:0,svl:T.aab&&T.aab.survive?1:0,T:Object.assign({},T,{atk:T.atk*m*tnm(T.id,'atk'),speed:T.speed*tnm(T.id,'spd'),pudDps:(T.pudDps||0)*m*tnm(T.id,'atk')}),x:W-80,hp:h,max:h,kbn:T.kb,nk:h-h/T.kb,t:0,kt:0,at:0,ph:Math.random()*3});}
 // 스타에일리언(STAR_ALIENS에 등록한 적)은 우주편(S.space)에서만 출현합니다. 현재 미래편 적은 모두 일반 에일리언이에요.
 const STAR_ALIENS={};
 // 같은 스테이지는 항상 같은 순서·타이밍·종류로 적이 나오도록 스테이지 번호로 고정된 난수를 씁니다.

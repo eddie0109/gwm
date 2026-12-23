@@ -156,7 +156,7 @@ function viewT(unitId,form){
  const key=unitId+':'+(form||1);if(viewDefs.has(key))return viewDefs.get(key);
  const base=MY.find(x=>x.id===unitId);if(!base)return null;
  const f=Number(form||1);
- const v=f>=3&&base.f3?Object.assign({},base,base.f2||{},base.f3,{f:3,s:base.s}):f>=2&&base.f2?Object.assign({},base,base.f2,{f:2,s:base.s}):Object.assign({},base);
+ const v=f>=3&&base.f3?Object.assign({},base,base.f2||{},base.f3,{f:3,s:base.f3.s||base.s}):f>=2&&base.f2?Object.assign({},base,base.f2,{f:2,s:base.s}):Object.assign({},base);
  viewDefs.set(key,v);return v;
 }
 let deckView=[];

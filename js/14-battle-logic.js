@@ -51,12 +51,12 @@ function update(dt){
   }
   updateZones(dt);
   enemyReviveCheck(); // 좀비 부활
-  for(const u of S.units)if(u.hp<=0){if(!u.vanish)S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*killMoneyMult()*(S.killMoney||1));S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}
+  for(const u of S.units)if(u.hp<=0){if(!u.vanish)S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*killMoneyMult()*(S.killMoney||1)*(u.mb||1));S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}
   S.units=S.units.filter(u=>u.hp>0);
   S.fx.forEach(f=>f.t+=dt);S.fx=S.fx.filter(f=>f.t<0.6);S.pop.forEach(p=>p.t+=dt);S.pop=S.pop.filter(p=>p.t<0.7);
   S.dust.forEach(p=>p.t+=dt);S.dust=S.dust.filter(p=>p.t<0.4);S.spk.forEach(p=>p.t+=dt);S.spk=S.spk.filter(p=>p.t<0.25);S.ring.forEach(r=>r.t+=dt);S.ring=S.ring.filter(r=>r.t<0.8);
   S.my.hp=Math.max(0,S.my.hp);S.en.hp=Math.max(0,S.en.hp);
-  if(S.en.hp<=0){S.over='win';sfx('win');if(S.xpStage){legendXPWin();}else if(S.tkStage){legendTKWin();}else if(S.xmasStage){legendXmasWin();}else if(S.vtsMode){
+  if(S.en.hp<=0){S.over='win';sfx('win');rollGwFruit();if(S.xpStage){legendXPWin();}else if(S.tkStage){legendTKWin();}else if(S.xmasStage){legendXmasWin();}else if(S.vtsMode){
     const boss=VTS_BOSSES[S.vtsStage],first=!vtsCleared[boss.id],gx=first?9000:1800;
     xp+=gx;qs.wins++;S.xpg=gx;vtsCleared[boss.id]=1;
     if(!own[boss.reward]){own[boss.reward]=1;S.drop2='캐릭터 획득: '+boss.name+'!';}
@@ -106,7 +106,7 @@ function strike0(u,dir,target,best,bd,bs,R){
 function hit(o,d){if(o.untarget)return;
   if(o.bar>0){o.bar=0;abPop(o.x,'베리어 파괴!','#ffd84a');return;} // 베리어는 쓰레기포 등 직접 피해로 깨져요
   if(o.sh>0){const ab=Math.min(o.sh,d);o.sh-=ab;d-=ab;if(o.sh<=0){o.sh=0;abPop(o.x,'쉴드 파괴!','#69b7ff');}if(d<=0){o.hf=0.05;return;}}
-  sfxHit();o.hp-=d;if(o.hp<=0&&o.svl>0){o.svl--;o.hp=1;abPop(o.x,'생존!','#ffb84a');}o.hf=0.09;if(S.spk.length<70)for(let j=0;j<4;j++)S.spk.push({x:o.x+(Math.random()-.5)*18,y:GY-8-Math.random()*46,t:0,seed:Math.random(),col:j%2?'#81e6ff':'#ffe376'});
+  sfxHit();o.hp-=d;if(o.hp<=0&&o.svl>0&&(o.team===1||o.svOK)){o.svl--;o.hp=1;abPop(o.x,o.team===0?'살아남기!':'생존!','#ffb84a');}o.hf=0.09;if(S.spk.length<70)for(let j=0;j<4;j++)S.spk.push({x:o.x+(Math.random()-.5)*18,y:GY-8-Math.random()*46,t:0,seed:Math.random(),col:j%2?'#81e6ff':'#ffe376'});
   if(o.hp>0&&o.hp<=o.nk){while(o.hp<=o.nk)o.nk-=o.max/o.kbn;o.kt=0.35;o.t=Math.max(o.t,0.6);}} // 히트백
 function hitT(a,o,d){if(o.untarget)return;
   // 공격 무효(VTS 준치): 일정 확률로 피해와 상태이상을 모두 막음
@@ -124,9 +124,21 @@ function hitT(a,o,d){if(o.untarget)return;
   const fruitEffect=affinity>1?1+0.2*fruit:affinity<1?1-0.2*fruit:1;
   let dmg=d*affinity*treasureMult*fruitEffect;
   if(a.ab&&a.ab.crit&&Math.random()<a.ab.crit){dmg*=2;abPop(o.x,'크리티컬!','#ff4a3a');}
+  // 아군 고유 능력 (특정 속성 상대로만)
+  const myAb=a.team===0&&aabHits(a.T.aab,o.T.ty)?a.T.aab:null,defAb=o.team===0&&aabHits(o.T.aab,a.T.ty)?o.T.aab:null;
+  if(defAb&&defAb.immune){abPop(o.x,'공격 무효!','#d8b3ff');return;}
+  if(defAb&&defAb.tough)dmg*=defAb.tough;
+  o.svOK=!!(defAb&&defAb.survive);
+  if(myAb&&myAb.massive){dmg*=myAb.massive;abPop(o.x,'초데미지!','#ff5a2a');}
+  if(a.team===0)o.mb=myAb&&myAb.money?myAb.money:1;
   if(enemyBarrierBlocks(o,dmg))return; // 베리어
   if(affinity>1&&o.T.ty.includes('좀비'))o.zk=1; // 좀비 킬: 강한 속성으로 맞으면 부활 불가
   hit(o,dmg);enemyOnHit(a,o);
+  if(myAb&&o.hp>0){
+    if(myAb.slow&&Math.random()<myAb.slow){o.sl=Math.max(o.sl||0,myAb.slowT);abPop(o.x,'느리게!','#4aa3ff');}
+    if(myAb.freeze&&Math.random()<myAb.freeze){o.fr=Math.max(o.fr||0,myAb.freezeT);abPop(o.x,'멈추게!','#9bdfff');}
+    if(myAb.weaken&&Math.random()<myAb.weaken){o.wk=Math.max(o.wk||0,myAb.weakT);abPop(o.x,'공격력 다운!','#ff7a5a');}
+    if(myAb.kb&&Math.random()<myAb.kb){o.kt=0.35;o.t=Math.max(o.t,0.6);abPop(o.x,'날려버리기!','#ffffff');}}
   if(affinity!==1&&!S.pop.some(p=>p.t<0.3&&Math.abs(p.x-o.x)<30))
     S.pop.push({x:o.x,t:0,s:alienHit?'에일리언 특효 ×'+a.T.alienMult+'!':affinity>1?'효과 굉장!':'효과 별로…',c:affinity>1?'#ffe27a':'#9fb3c8'});
   if(a.T.redPen&&a.team===1){o.wk=a.T.redPen;if(!S.pop.some(p=>p.s==='채점 ✗'&&p.t<0.3))S.pop.push({x:o.x,t:0,s:'채점 ✗',c:'#ff5a4a'});} // 빨간펜: 공격력 50% 감소
