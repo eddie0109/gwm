@@ -16,7 +16,7 @@ function trainUI(u0){
   const rs=document.createElement('button');rs.textContent='초기화';rs.style.cssText='margin-top:6px;padding:4px 10px';rs.onclick=()=>{cur.hp=cur.atk=cur.spd=0;save();rb();};box.appendChild(rs);
   return box;}
 function buildUp(){
-  $('xpv').textContent='XP '+xp.toLocaleString()+' · '+GW_FRUIT+' '+gf+'개';const box=$('upl');box.innerHTML='';
+  $('xpv').textContent='XP '+xp.toLocaleString()+' · '+GW_FRUIT+' '+gf+'개 · NP '+np;const box=$('upl');box.innerHTML='';
   const tabs=document.createElement('div');tabs.className='chtab';[['N','기본'],['EX','EX'],['R','레어'],['SR','슈퍼 레어'],['UR','울트라 슈퍼 레어']].forEach(([key,name])=>{const b=document.createElement('button');b.textContent=name;b.className=upCategory===key?'on':'';b.onclick=()=>{upCategory=key;buildUp();};tabs.appendChild(b);});box.appendChild(tabs);
   if(upCategory==='N')buildBasicUp(box);
   MY.filter(u=>u.t===upCategory).forEach(u0=>{
@@ -48,7 +48,7 @@ function buildUp(){
         for(const choice of choices){const fb=document.createElement('button');fb.textContent=choice.num+'형 '+choice.name+(stage===choice.num?' ✓':'');fb.disabled=stage===choice.num;
           fb.onclick=()=>{fsel[id]=choice.value;save();rb();};row.appendChild(fb);}
       }
-      info.appendChild(row);info.appendChild(trainUI(u0));}
+      info.appendChild(row);info.appendChild(trainUI(u0));info.appendChild(insUI(u0,rb));}
     d.appendChild(cv);d.appendChild(info);box.appendChild(d);});
   const cap=lvCap();
   box.insertAdjacentHTML('beforeend','<p><small>기본 캐릭터 XP 레벨 상한: 세계편 2장 클리어 전 Lv10, 이후 Lv20 (최대). 그 외 캐릭터 XP 레벨 상한: '+cap+'. 중복 뽑기 +레벨은 별도로 무제한 누적됩니다. 기본 캐릭터는 XP Lv + 중복 +레벨 합계가 10이면 2형, 30이면 3형으로 진화합니다.</small></p>');

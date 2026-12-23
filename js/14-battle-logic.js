@@ -126,6 +126,8 @@ function hitT(a,o,d){if(o.untarget)return;
   if(a.ab&&a.ab.crit&&Math.random()<a.ab.crit){dmg*=2;abPop(o.x,'크리티컬!','#ff4a3a');}
   // 아군 고유 능력 (특정 속성 상대로만)
   const myAb=a.team===0&&aabHits(a.T.aab,o.T.ty)?a.T.aab:null,defAb=o.team===0&&aabHits(o.T.aab,a.T.ty)?o.T.aab:null;
+  if(a.team===0&&a.T.insT&&o.T.ty.includes(a.T.insT))dmg*=1.5; // 본능: 속성 대항
+  if(o.team===0&&o.T.insT&&a.T.ty&&a.T.ty.includes(o.T.insT))dmg*=0.5;
   if(defAb&&defAb.immune&&Math.random()<defAb.immune){abPop(o.x,'공격 무효!','#d8b3ff');return;}
   if(defAb&&defAb.tough)dmg*=defAb.tough;
   o.svOK=!!(defAb&&defAb.survive);

@@ -30,23 +30,24 @@ const ENAB={
  '차':{shield:0.25,weaken:0.3,weakT:4,freeze:0.1,freezeT:2,rage:0.5,rageAt:0.3,survive:1}
 };
 const ZOMBIE_AB={revive:1,burrow:1,burrowDist:160};
-function abilityText(a){
-  if(!a)return '';const r=[],pc=x=>Math.round(x*100)+'%';
-  if(a.rage)r.push('공격력 업 (체력 '+pc(a.rageAt||0.3)+' 이하 공격력 +'+pc(a.rage)+')');
-  if(a.barrier)r.push('베리어 (최대 체력 '+pc(a.barrier)+' 미만의 공격 무효 · 쓰레기포로 파괴)');
-  if(a.shield)r.push('쉴드 (최대 체력 '+pc(a.shield)+'만큼 피해 흡수)');
-  if(a.weaken)r.push('공격력 다운 ('+pc(a.weaken)+' 확률 · 맞은 아군 공격력 −50% '+(a.weakT||3)+'초)');
-  if(a.slow)r.push('느리게 ('+pc(a.slow)+' 확률 · '+(a.slowT||2)+'초)');
-  if(a.freeze)r.push('정지 ('+pc(a.freeze)+' 확률 · '+(a.freezeT||1.5)+'초)');
-  if(a.kb)r.push('날려버리기 ('+pc(a.kb)+' 확률)');
-  if(a.crit)r.push('크리티컬 ('+pc(a.crit)+' 확률 · 피해 ×2)');
-  if(a.poison)r.push('독 ('+pc(a.poison)+' 확률 · 아군 최대 체력 15% 추가 피해)');
-  if(a.survive)r.push('생존 (쓰러질 공격을 한 번 버팀)');
-  if(a.heal)r.push('회복 (5초마다 주변 적 체력 '+pc(a.heal)+' 회복)');
-  if(a.revive)r.push('부활 (쓰러진 뒤 체력 50%로 되살아남 · 좀비에게 강한 아군으로 처치하면 부활 불가)');
-  if(a.burrow)r.push('땅굴 (아군을 만나면 땅속으로 '+(a.burrowDist||160)+'만큼 전진)');
-  return r.join(' · ');
+function abilityList(a){
+  if(!a)return [];const r=[],pc=x=>Math.round(x*100)+'%';
+  if(a.rage)r.push(['🔥','공격력 업','체력 '+pc(a.rageAt||0.3)+' 이하가 되면 공격력 +'+pc(a.rage)]);
+  if(a.barrier)r.push(['🔰','베리어','최대 체력 '+pc(a.barrier)+' 미만의 한 방은 무효 · 그 이상의 한 방이나 쓰레기포로 깨짐']);
+  if(a.shield)r.push(['🛡','쉴드','최대 체력 '+pc(a.shield)+'만큼 피해를 먼저 흡수']);
+  if(a.weaken)r.push(['⬇','공격력 다운',pc(a.weaken)+' 확률로 맞은 아군 공격력 −50% ('+(a.weakT||3)+'초)']);
+  if(a.slow)r.push(['🐌','느리게',pc(a.slow)+' 확률로 맞은 아군 '+(a.slowT||2)+'초 느리게']);
+  if(a.freeze)r.push(['❄','정지',pc(a.freeze)+' 확률로 맞은 아군 '+(a.freezeT||1.5)+'초 정지']);
+  if(a.kb)r.push(['💨','날려버리기',pc(a.kb)+' 확률로 맞은 아군을 밀어냄']);
+  if(a.crit)r.push(['💥','크리티컬',pc(a.crit)+' 확률로 피해 ×2']);
+  if(a.poison)r.push(['☠','독',pc(a.poison)+' 확률로 아군 최대 체력 15% 추가 피해']);
+  if(a.survive)r.push(['💪','생존','쓰러질 공격을 한 번 버팀 (체력 1)']);
+  if(a.heal)r.push(['💚','회복','5초마다 주변 적 체력 '+pc(a.heal)+' 회복']);
+  if(a.revive)r.push(['🧟','부활','쓰러진 뒤 2.5초 후 체력 50%로 되살아남 · 레드·천사 등 좀비에게 강한 아군으로 처치하면 부활 불가']);
+  if(a.burrow)r.push(['⛏','땅굴','아군을 만나면 땅속으로 '+(a.burrowDist||160)+'만큼 전진 (그동안 공격받지 않음)']);
+  return r;
 }
+function abilityText(a){return abilityList(a).map(x=>x[1]+' ('+x[2]+')').join(' · ');}
 const AB_ICON=a=>(a.rage?'🔥':'')+(a.barrier?'🔰':'')+(a.shield?'🛡':'')+(a.weaken?'⬇':'')+(a.freeze?'❄':'')+(a.slow?'🐌':'')+(a.kb?'💨':'')+(a.crit?'💥':'')+(a.poison?'☠':'')+(a.survive?'💪':'')+(a.heal?'💚':'')+(a.revive?'🧟':'')+(a.burrow?'⛏':'');
 const abPop=(x,s,c)=>{if(!S.pop.some(p=>p.s===s&&p.t<0.3&&Math.abs(p.x-x)<40))S.pop.push({x,t:0,s,c});};
 
