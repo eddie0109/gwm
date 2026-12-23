@@ -2,16 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0e1a2b">
 <title>건우 대전쟁</title>
-<link rel="stylesheet" href="css/01-base.css">
-<link rel="stylesheet" href="css/02-ui.css">
-<link rel="stylesheet" href="css/03-battlecats-theme.css">
-<link rel="stylesheet" href="css/04-features.css?v=20261223-gw12">
-<link rel="stylesheet" href="css/05-private-battle.css?v=20261223-gw12">
+<link rel="stylesheet" href="css/01-base.css?v=20261223-gw13">
+<link rel="stylesheet" href="css/02-ui.css?v=20261223-gw13">
+<link rel="stylesheet" href="css/03-battlecats-theme.css?v=20261223-gw13">
+<link rel="stylesheet" href="css/04-features.css?v=20261223-gw13">
+<link rel="stylesheet" href="css/05-private-battle.css?v=20261223-gw13">
 </head>
 <body>
 <div id="game">
@@ -147,41 +150,41 @@
 </section>
 <button id="fsb" title="전체화면">⛶</button><button id="snd" title="소리">🔊</button>
 <div id="toast" class="hide"></div>
-<div id="maint" class="hide" role="dialog" aria-modal="true" aria-label="점검 안내"><div class="maint-box"><div class="maint-ic">🔧</div><h2>점검 중이에요</h2><p id="maintMsg">새 업데이트를 준비하고 있어요. 잠시 후 다시 접속해 주세요.</p><small id="maintVer"></small><button id="maintAdmin" type="button">관리자 로그인</button></div></div>
+<div id="maint" class="hide" role="dialog" aria-modal="true" aria-label="점검 안내"><div class="maint-box"><div class="maint-ic">🔧</div><h2>점검 중이에요</h2><p id="maintMsg">새 업데이트를 준비하고 있어요. 잠시 후 다시 접속해 주세요.</p><small id="maintVer"></small><button id="maintReload" type="button" class="hide">🔄 새 버전으로 새로고침</button><button id="maintAdmin" type="button">관리자 로그인</button></div></div>
 <button id="adminBtn" class="hide" type="button" title="점검 관리">🛠</button>
 <div id="adminPanel" class="hide" role="dialog" aria-label="점검 관리"><b>🛠 점검 관리 (관리자)</b><p id="adminState"></p><input id="adminMsg" maxlength="80" placeholder="점검 안내 문구 (선택)"><div class="nav"><button id="adminOpen" type="button">점검 끄고 이 버전 공개</button><button id="adminClose" type="button">점검 켜기</button></div><button id="adminX" type="button">닫기</button></div>
 </div>
 <div id="rot">📱 기기를 가로로 돌려주세요 (가로 화면 전용 게임이에요)</div>
-<script src="js/01-core.js?v=20261223-gw12"></script>
-<script src="js/02-sprites.js?v=20261223-gw12"></script>
-<script src="js/02b-steam-train.js?v=20261223-gw12"></script>
-<script src="js/02c-eunha.js?v=20261223-gw12"></script>
-<script src="js/02d-gun-acid.js?v=20261223-gw12"></script>
-<script src="js/02e-hamchan.js?v=20261223-gw12"></script>
-<script src="js/02f-yujun.js?v=20261223-gw12"></script>
-<script src="js/03-traits.js?v=20261223-gw12"></script>
-<script src="js/04-units.js?v=20261223-gw12"></script>
-<script src="js/04b-christmas.js?v=20261223-gw12"></script>
-<script src="js/04c-true-forms.js?v=20261223-gw12"></script>
-<script src="js/05-treasures.js?v=20261223-gw12"></script>
-<script src="js/06-enemies-stages.js?v=20261223-gw12"></script>
-<script src="js/06b-enemy-art.js?v=20261223-gw12"></script>
-<script src="js/06c-math-chapter.js?v=20261223-gw12"></script>
-<script src="js/06d-gunwoo-chapter.js?v=20261223-gw12"></script>
-<script src="js/06e-enemy-abilities.js?v=20261223-gw12"></script>
-<script src="js/07-save-login.js?v=20261223-gw12"></script>
-<script src="js/08-world-navigation.js?v=20261223-gw12"></script>
-<script src="js/09-stage-selection-formation.js?v=20261223-gw12"></script>
-<script src="js/10-gacha.js?v=20261223-gw12"></script>
-<script src="js/11-quests.js?v=20261223-gw12"></script>
-<script src="js/12-upgrades.js?v=20261223-gw12"></script>
-<script src="js/13-battle-controls.js?v=20261223-gw12"></script>
-<script src="js/14-battle-logic.js?v=20261223-gw12"></script>
-<script src="js/15-battle-graphics.js?v=20261223-gw12"></script>
-<script src="js/16-private-battle.js?v=20261223-gw12"></script>
-<script src="js/17-vts-series.js?v=20261223-gw12"></script>
-<script src="js/18-math-boss.js?v=20261223-gw12"></script>
-<script src="js/19-maintenance.js?v=20261223-gw12"></script>
-<script src="js/20-rank-plaza.js?v=20261223-gw12"></script>
+<script src="js/01-core.js?v=20261223-gw13"></script>
+<script src="js/02-sprites.js?v=20261223-gw13"></script>
+<script src="js/02b-steam-train.js?v=20261223-gw13"></script>
+<script src="js/02c-eunha.js?v=20261223-gw13"></script>
+<script src="js/02d-gun-acid.js?v=20261223-gw13"></script>
+<script src="js/02e-hamchan.js?v=20261223-gw13"></script>
+<script src="js/02f-yujun.js?v=20261223-gw13"></script>
+<script src="js/03-traits.js?v=20261223-gw13"></script>
+<script src="js/04-units.js?v=20261223-gw13"></script>
+<script src="js/04b-christmas.js?v=20261223-gw13"></script>
+<script src="js/04c-true-forms.js?v=20261223-gw13"></script>
+<script src="js/05-treasures.js?v=20261223-gw13"></script>
+<script src="js/06-enemies-stages.js?v=20261223-gw13"></script>
+<script src="js/06b-enemy-art.js?v=20261223-gw13"></script>
+<script src="js/06c-math-chapter.js?v=20261223-gw13"></script>
+<script src="js/06d-gunwoo-chapter.js?v=20261223-gw13"></script>
+<script src="js/06e-enemy-abilities.js?v=20261223-gw13"></script>
+<script src="js/07-save-login.js?v=20261223-gw13"></script>
+<script src="js/08-world-navigation.js?v=20261223-gw13"></script>
+<script src="js/09-stage-selection-formation.js?v=20261223-gw13"></script>
+<script src="js/10-gacha.js?v=20261223-gw13"></script>
+<script src="js/11-quests.js?v=20261223-gw13"></script>
+<script src="js/12-upgrades.js?v=20261223-gw13"></script>
+<script src="js/13-battle-controls.js?v=20261223-gw13"></script>
+<script src="js/14-battle-logic.js?v=20261223-gw13"></script>
+<script src="js/15-battle-graphics.js?v=20261223-gw13"></script>
+<script src="js/16-private-battle.js?v=20261223-gw13"></script>
+<script src="js/17-vts-series.js?v=20261223-gw13"></script>
+<script src="js/18-math-boss.js?v=20261223-gw13"></script>
+<script src="js/19-maintenance.js?v=20261223-gw13"></script>
+<script src="js/20-rank-plaza.js?v=20261223-gw13"></script>
 </body>
 </html>
