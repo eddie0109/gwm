@@ -16,7 +16,7 @@ function trainUI(u0){
   const rs=document.createElement('button');rs.textContent='초기화';rs.style.cssText='margin-top:6px;padding:4px 10px';rs.onclick=()=>{cur.hp=cur.atk=cur.spd=0;save();rb();};box.appendChild(rs);
   return box;}
 function buildUp(){
-  $('xpv').textContent='XP '+xp.toLocaleString()+' · '+GW_FRUIT+' '+gf+'개 · NP '+np;const box=$('upl');box.innerHTML='';
+  $('xpv').textContent='XP '+xp.toLocaleString()+' · '+GW_FRUIT+' '+gf+'개 · GP '+np;const box=$('upl');box.innerHTML='';
   const tabs=document.createElement('div');tabs.className='chtab';[['N','기본'],['EX','EX'],['R','레어'],['SR','슈퍼 레어'],['UR','울트라 슈퍼 레어']].forEach(([key,name])=>{const b=document.createElement('button');b.textContent=name;b.className=upCategory===key?'on':'';b.onclick=()=>{upCategory=key;buildUp();};tabs.appendChild(b);});box.appendChild(tabs);
   if(upCategory==='N')buildBasicUp(box);
   MY.filter(u=>u.t===upCategory).forEach(u0=>{

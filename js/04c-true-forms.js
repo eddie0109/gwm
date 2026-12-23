@@ -109,10 +109,10 @@ const activeCombos=()=>{const f=fl();return GW_COMBOS.filter(c=>c.members.every(
 const comboIncomeMult=()=>activeCombos().filter(c=>c.eff==='일꾼 건우').reduce((m,c)=>m*(1+c.v),1);
 const comboText=c=>'🤝 건우콤보 「'+c.name+'」 '+c.eff+' ('+c.lvName+') · 돈 생산 속도 +'+Math.round(c.v*100)+'%';
 
-// ── 본능 (NP 사용) ─────────────────────────────────────────────
-//  · 속성 대항: 캐릭터마다 속성 하나만, 75 NP. 그 속성의 적에게 주는 피해 ×1.5 · 받는 피해 ×0.5,
+// ── 본능 (GP 사용) ─────────────────────────────────────────────
+//  · 속성 대항: 캐릭터마다 속성 하나만, 75 GP. 그 속성의 적에게 주는 피해 ×1.5 · 받는 피해 ×0.5,
 //    고유 능력(aab)이 있으면 그 속성에도 능력이 발동해요.
-//  · 능력치 본능: 공격력 · 체력 · 이동속도 각각 Lv10까지 (Lv당 +5%, 풀강 +50%). 비용 Lv×5 NP (Lv10까지 총 275 NP).
+//  · 능력치 본능: 공격력 · 체력 · 이동속도 각각 Lv10까지 (Lv당 +5%, 풀강 +50%). 비용 Lv×5 GP (Lv10까지 총 275 GP).
 const INS_TRAIT_COST=75,INS_MAX=10,INS_STEP=0.05;
 const INS_STATS=[['atk','공격력'],['hp','체력'],['spd','이동속도']];
 const insCost=l=>5*(l+1);
@@ -125,14 +125,14 @@ function insText(id){const s=ins[id]||{},r=[];
   return r.join(' · ');}
 function insUI(u0,rb){
   const id=u0.id,s=insOf(id),box=document.createElement('div');box.className='ins-box';
-  box.innerHTML='<b>🧬 본능</b> <small>(보유 NP '+np+')</small>';
+  box.innerHTML='<b>🧬 본능</b> <small>(보유 GP '+np+')</small>';
   const row1=document.createElement('div');row1.className='ins-row';
   const sel=document.createElement('select');TRAITS.forEach(t=>sel.append(new Option(t,t)));sel.value=s.t||TRAITS[1];
-  const tb=document.createElement('button');tb.textContent=s.t?'속성 대항 바꾸기 ('+INS_TRAIT_COST+' NP)':'속성 대항 배우기 ('+INS_TRAIT_COST+' NP)';tb.disabled=np<INS_TRAIT_COST;
+  const tb=document.createElement('button');tb.textContent=s.t?'속성 대항 바꾸기 ('+INS_TRAIT_COST+' GP)':'속성 대항 배우기 ('+INS_TRAIT_COST+' GP)';tb.disabled=np<INS_TRAIT_COST;
   tb.onclick=()=>{if(np<INS_TRAIT_COST)return;if(s.t===sel.value){toast('이미 '+s.t+' 속성 대항이에요.');return;}np-=INS_TRAIT_COST;s.t=sel.value;save();toast('🧬 '+fm(u0).name+': '+s.t+' 속성 대항!');rb();};
   row1.append(document.createTextNode('속성 대항 '+(s.t?'['+s.t+'] ':'[없음] ')),sel,tb);box.appendChild(row1);
   for(const [k,n] of INS_STATS){const l=s[k]||0,row=document.createElement('div');row.className='ins-row';
     row.append(document.createTextNode(n+' 본능 Lv'+l+'/'+INS_MAX+' (+'+Math.round(l*INS_STEP*100)+'%)'));
-    const b=document.createElement('button');b.textContent=l>=INS_MAX?'MAX':'+1 ('+insCost(l)+' NP)';b.disabled=l>=INS_MAX||np<insCost(l);
+    const b=document.createElement('button');b.textContent=l>=INS_MAX?'MAX':'+1 ('+insCost(l)+' GP)';b.disabled=l>=INS_MAX||np<insCost(l);
     b.onclick=()=>{const c=insCost(s[k]||0);if((s[k]||0)>=INS_MAX||np<c)return;np-=c;s[k]=(s[k]||0)+1;save();rb();};row.appendChild(b);box.appendChild(row);}
   return box;}
