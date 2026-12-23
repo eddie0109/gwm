@@ -26,7 +26,7 @@ function buildUp(){
     const wk=TRAITS.filter(a=>tmul(a,u.ty)>1),rs=TRAITS.filter(a=>tmul(a,u.ty)<1);
     info.innerHTML='<b>'+u.name+(u.f?' ★':'')+' Lv'+L+(bonus?'<span class="unit-plus"> +'+bonus+'</span>':'')+'</b> '+tier(u0)+tbadge(u.ty)+' <small>['+(u.area?'범위':'단일')+' 공격]</small>'
       +'<br><small>'+u0.desc+'</small>'
-      +'<br><small>체력 '+Math.round(u.hp*m*tnm(id,'hp'))+' · 공격력 '+(u.atk*m*tnm(id,'atk')).toFixed(1)+' · DPS '+(u.atk*m*tnm(id,'atk')/u.cd).toFixed(1)+' · 사거리 '+u.range+(u.minR?'(최소 '+u.minR+')':'')+' · 이동속도 '+Math.round(u.speed*tnm(id,'spd'))
+      +'<br><small>체력 '+(u.fixed1?1:Math.round(u.hp*m*tnm(id,'hp')))+' · 공격력 '+(u.fixed1?'1 (고정)':(u.atk*m*tnm(id,'atk')).toFixed(1))+' · DPS '+(u.fixed1?(1/u.cd).toFixed(1):(u.atk*m*tnm(id,'atk')/u.cd).toFixed(1))+' · 사거리 '+u.range+(u.minR?'(최소 '+u.minR+')':'')+' · 이동속도 '+Math.round(u.speed*tnm(id,'spd'))
       +'<br>생산 비용 (세계편 2장 기준) '+Math.round(u.cost*CHC[1]).toLocaleString()+'원 · 쿨타임 '+unitCooldown(u).toFixed(1)+'초 · 히트백 '+u.kb+'회</small>'
       +'<br><small>굉장함(×2) → '+(STR[at].join('·')||'없음')+' 속성의 적 · 받는 피해 반감(×0.5) → '+RES[u.ty[0]].join('·')+' 속성의 공격'
       +'<br>이 캐릭터에게 굉장함인 적 속성: '+(wk.join('·')||'없음')+'</small>'+(u.aab?'<br><small style="color:#8a3a00"><b>고유 능력</b> '+allyAbText(u.aab)+'</small>':'');

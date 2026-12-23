@@ -37,6 +37,7 @@ const TRUE_FORMS={
  steamtrain:{name:'은하철도 건우통',filter:'hue-rotate(170deg) saturate(1.5) brightness(1.1)',aura:'#9fd8ff'},
  eunha:{name:'창조신 은하',filter:'hue-rotate(120deg) saturate(1.7)',aura:'#ffb0f0'},
  acidtube:{name:'왕수 시험관',filter:'hue-rotate(250deg) saturate(1.8)',aura:'#d07aff'},
+ yujun:{name:'전설의 이유준',filter:'hue-rotate(40deg) saturate(1.6) brightness(1.15)',aura:'#ffe45a'},
  hamchan:{name:'황금 대왕 햄찬',filter:'hue-rotate(-25deg) saturate(1.9) brightness(1.2)',aura:'#ffe45a'},
  xm_tree:{name:'성탄의 세계수 요정',dec:['crown','wings','ring','flame'],col:'#1a8a4a',acc:'#ffd84a',aura:'#bfffcf'}
 };
@@ -99,3 +100,11 @@ for(const u of MY){
   if(u.aab)f3.aab=boostAab(u.aab);
   u.f3=f3;
 }
+
+// ── 건우콤보 (냥콤보처럼 편성에 넣기만 하면 발동). 이번엔 「일꾼 건우」(돈 생산 속도) 콤보.
+const GW_COMBOS=[
+ {id:'yujun_cheer',name:'유준이의 응원',members:['yujun'],eff:'일꾼 건우',lv:u=>evolutionStage(u)>=3?'대':'중',val:{중:0.2,대:0.3}}
+];
+const activeCombos=()=>{const f=fl();return GW_COMBOS.filter(c=>c.members.every(id=>f.includes(id))).map(c=>{const lvName=c.lv(MY.find(u=>u.id===c.members[0]));return Object.assign({},c,{lvName,v:c.val[lvName]});});};
+const comboIncomeMult=()=>activeCombos().filter(c=>c.eff==='일꾼 건우').reduce((m,c)=>m*(1+c.v),1);
+const comboText=c=>'🤝 건우콤보 「'+c.name+'」 '+c.eff+' ('+c.lvName+') · 돈 생산 속도 +'+Math.round(c.v*100)+'%';

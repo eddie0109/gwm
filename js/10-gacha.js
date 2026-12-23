@@ -49,19 +49,18 @@ function buildGa(){
   const p=$('gp');p.innerHTML='';const busy=!!(gres&&gres.anim),pend=!!(gres&&gres.dup&&!gres.done);
   const msg=document.createElement('div');msg.style.cssText='min-height:22px;font-size:.9rem';
   if(busy)msg.textContent='뽑는 중…';
-  else if(gres&&gres.multi)msg.innerHTML='<b>10회 뽑기 결과</b><div class="g10">'+gres.multi.map(r=>'<span class="g10c" style="background:'+TIERC[r.u.t]+'">'+fm(r.u).name+(r.dup?' <i>+'+r.plus+'</i>':' <b>NEW</b>')+'</span>').join('')+'</div>';
-  else if(gres)msg.innerHTML='<b>'+fm(gres.u).name+'</b> 획득! <small>'+(gres.dup?('중복 획득 '+gres.done+' · XP 레벨과 별도'):'새 캐릭터를 얻었어요!')+'</small>';
+  else if(gres&&gres.multi)msg.innerHTML='<b>10회 뽑기 결과</b><div class="g10">'+gres.multi.map(r=>'<span class="g10c" style="background:'+TIERC[r.u.t]+'">'+fm(r.u).name+(r.dup?' <i>📦</i>':' <b>NEW</b>')+'</span>').join('')+'</div>';
+  else if(gres)msg.innerHTML='<b>'+fm(gres.u).name+'</b> 획득! <small>'+(gres.dup?'중복 획득 → 📦 보관함에 저장 (+1 · XP · NP로 바꿀 수 있어요)':'새 캐릭터를 얻었어요!')+'</small>';
   else msg.innerHTML=chosenBanner===1?'<small>🎄 크리스마스 한정: 이벤트 레어 70% · 이벤트 슈퍼레어 25% · 이벤트 울슈레 5% (12/1 ~ 1/7)</small>':'<small>일반 뽑기: 기본 / 레어 뽑기: 공통 레어 70% · 공통 슈퍼레어 25% · 울슈레 5%</small>'; 
   p.appendChild(msg);
   const row=document.createElement('div');row.className='nav';
   const mk=(t,fn,dis)=>{const b=document.createElement('button');b.textContent=t;b.disabled=!!dis;b.onclick=fn;row.appendChild(b);};
-  if(pend&&!busy){const next=(plusLv[gres.u.id]||0)+1;
-    mk('중복 강화 +'+next+' 받기',()=>{plusLv[gres.u.id]=next;gres.done='+'+next+' 적용! (XP Lv'+(lv[gres.u.id]||1)+'과 별도)';save();buildGa();},false);
-    p.appendChild(row);return;}
+  if(boxOpen&&!busy){buildDupBox(p);return;}
   const lock=busy||pend;
   if(chosenBanner===1){mk('🎄 뽑기 (🌟1)',()=>pull('x',1,'rt'),lock||rt<1);mk('🎄 10회 (🌟10)',()=>pull('x',10,'rt'),lock||rt<10);mk('🎄 10회 (💎750)',()=>pull('x',10,'em'),lock||em<750);}
   else{mk('일반 뽑기 (🎫1)',()=>pull('n',1,'tk'),lock||tk<1);mk('일반 10회 (🎫10)',()=>pull('n',10,'tk'),lock||tk<10);
   mk('🌟 레어 (🌟1)',()=>pull('r',1,'rt'),lock||rt<1);mk('🌟 레어 10회 (🌟10)',()=>pull('r',10,'rt'),lock||rt<10);mk('🌟 레어 10회 (💎750)',()=>pull('r',10,'em'),lock||em<750);}
+  mk('📦 보관함 ('+boxCount()+')',()=>{boxOpen=true;buildGa();},busy);
   mk('💎30 → 🎫1',()=>{em-=30;tk++;save();buildGa();},busy||em<30);
   mk('💎100 → 🌟1',()=>{em-=100;rt++;save();buildGa();},busy||em<100);
   p.appendChild(row);
@@ -72,8 +71,8 @@ function drawOne(kind){
   if(kind==='n')pool=MY.filter(u=>u.t==='N');
   else{const x=Math.random(),tier=x<0.05?'UR':x<0.30?'SR':'R';pool=MY.filter(u=>u.t===tier&&(kind==='x'?u.ev==='xmas':!u.ev));}
   const u=pool[Math.floor(Math.random()*pool.length)],dup=avail(u);
-  if(dup)plusLv[u.id]=(plusLv[u.id]||0)+1;else own[u.id]=1;
-  qs.ga++;return {u,dup,plus:plusLv[u.id]||0};
+  if(dup)dupBox[u.id]=(dupBox[u.id]||0)+1;else own[u.id]=1; // 중복은 바로 +1이 아니라 보관함으로
+  qs.ga++;return {u,dup,plus:dupBox[u.id]||0};
 }
 // n회 뽑기. pay: 'tk' 건우 티켓(1회당 1) / 'rt' 레어 티켓(1회당 1) / 'em' 보석(10회 750)
 const TIER_RANK={UR:4,SR:3,R:2,N:1,EX:0};
@@ -84,6 +83,32 @@ function pull(kind,n,pay){
   if(pay==='tk'){if(tk<cost)return;tk-=cost;}else if(pay==='rt'){if(rt<cost)return;rt-=cost;}else{if(em<cost)return;em-=cost;}
   const res=[];for(let i=0;i<n;i++)res.push(drawOne(kind));
   const best=res.reduce((a,b)=>TIER_RANK[b.u.t]>TIER_RANK[a.u.t]||(TIER_RANK[b.u.t]===TIER_RANK[a.u.t]&&!b.dup&&a.dup)?b:a,res[0]);
-  gres={u:best.u,dup:best.dup,done:best.dup?'+'+best.plus+' 강화 적용!':null,anim:1,kind,multi:n>1?res:null};
+  gres={u:best.u,dup:best.dup,done:best.dup?'📦':null,anim:1,kind,multi:n>1?res:null};
   gst={mode:'anim',t0:performance.now(),kind};save();sfx('gacha',kind!=='n'||best.u.t==='UR');buildGa();gStart();
+}
+
+// ── 📦 중복 보관함: 뽑기에서 나온 중복 캐릭터를 모아 두고 +1 · XP · NP로 바꿔요.
+const PLUS_MAX=30;
+const DUP_XP={N:300,R:2000,SR:6000,UR:30000,EX:2000},DUP_NP={N:1,R:2,SR:5,UR:15,EX:2};
+let boxOpen=false;
+const boxCount=()=>Object.values(dupBox).reduce((a,b)=>a+(+b||0),0);
+function buildDupBox(p){
+  const head=document.createElement('div');head.className='tr';
+  head.innerHTML='<b>📦 중복 보관함</b> <small>보유 XP '+xp.toLocaleString()+' · NP '+np+' (NP는 다음 업데이트 본능에 써요) · +레벨은 최대 +'+PLUS_MAX+'</small>';
+  const back=document.createElement('button');back.textContent='← 뽑기로';back.onclick=()=>{boxOpen=false;buildGa();};head.appendChild(back);
+  const ids=Object.keys(dupBox).filter(id=>dupBox[id]>0&&MY.find(u=>u.id===id));
+  if(ids.length){const all=document.createElement('button');all.textContent='전부 XP로';all.onclick=()=>{for(const id of ids){const u=MY.find(x=>x.id===id);xp+=DUP_XP[u.t]*dupBox[id];dupBox[id]=0;}save();buildGa();};head.appendChild(all);}
+  p.appendChild(head);
+  if(!ids.length){const e=document.createElement('p');e.innerHTML='<small>보관함이 비어 있어요. 뽑기에서 이미 가진 캐릭터가 나오면 여기에 모여요.</small>';p.appendChild(e);return;}
+  const list=document.createElement('div');list.className='dupbox';
+  for(const id of ids){const u=MY.find(x=>x.id===id),n=dupBox[id],pl=plusLv[id]||0,row=document.createElement('div');row.className='tr';
+    row.appendChild(ico(u));const info=document.createElement('div');info.innerHTML='<b>'+fm(u).name+'</b> '+tier(u)+' <small>×'+n+' · 현재 +'+pl+'</small>';
+    const btns=document.createElement('div');btns.style.cssText='display:flex;gap:4px;flex-wrap:wrap;margin-top:3px';
+    const b=(t,fn,dis)=>{const x=document.createElement('button');x.textContent=t;x.disabled=!!dis;x.onclick=fn;btns.appendChild(x);};
+    const take=()=>{dupBox[id]--;if(dupBox[id]<=0)delete dupBox[id];};
+    b(pl>=PLUS_MAX?'+'+PLUS_MAX+' MAX':'+1 사용 (→ +'+(pl+1)+')',()=>{if((plusLv[id]||0)>=PLUS_MAX)return;take();plusLv[id]=(plusLv[id]||0)+1;save();buildGa();},pl>=PLUS_MAX);
+    b('XP로 (+'+DUP_XP[u.t].toLocaleString()+')',()=>{take();xp+=DUP_XP[u.t];save();buildGa();});
+    b('NP로 (+'+DUP_NP[u.t]+')',()=>{take();np+=DUP_NP[u.t];save();buildGa();});
+    info.appendChild(btns);row.appendChild(info);list.appendChild(row);}
+  p.appendChild(list);
 }

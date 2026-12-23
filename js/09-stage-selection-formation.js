@@ -44,7 +44,7 @@ const evolutionStage=u=>{
   return 2;
 };
 const f2on=id=>{const u=MY.find(x=>x.id===id);return !!(u&&evolutionStage(u)>=2);};
-const lm=id=>{const u=MY.find(x=>x.id===id),stage=u?evolutionStage(u):1;
+const lm=id=>{const u=MY.find(x=>x.id===id),stage=u?evolutionStage(u):1;if(u&&u.fixed1)return 1;
   return (1+0.1*(totalLevel(id)-1))*(stage===3?1.5:stage===2?1.25:1);
 };
 const fm=u=>{const stage=evolutionStage(u);
@@ -94,7 +94,8 @@ function buildForm(){
  {const tools=document.createElement('div');tools.className='form-tools';
    const clr=document.createElement('button');clr.textContent='🗑 전체 비우기';clr.onclick=()=>{formSel=null;setForm([]);};
    const hint=document.createElement('small');hint.textContent=formSel!=null?'✔ '+(formSel+1)+'번 칸 선택 중 — 캐릭터를 누르면 이 칸에 넣어요 (다시 누르면 취소)':'칸을 누르고 캐릭터를 누르면 그 칸에 들어가요 · 칸끼리 누르면 자리 교환 · ✕로 빼기';
-   tools.append(clr,hint);bar.after(tools);}
+   tools.append(clr,hint);bar.after(tools);
+   const cb=activeCombos();if(cb.length){const cl=document.createElement('div');cl.className='form-tools combo-line';cl.innerHTML=cb.map(c=>'<small>'+comboText(c)+'</small>').join('');tools.after(cl);}}
  MY.filter(u=>u.t===formCategory).forEach(u=>{const d=document.createElement('div');d.className='tr';d.appendChild(ico(u));const info=document.createElement('div'),idx=current.indexOf(u.id);info.innerHTML='<b>'+fm(u).name+'</b><small>Lv'+(lv[u.id]||1)+(plusLv[u.id]?' +'+plusLv[u.id]:'')+'</small>';
  if(avail(u)){const b=document.createElement('button');b.textContent=formSel!=null?(formSel+1)+'번 칸에 넣기':idx>=0?(idx+1)+'번 · 빼기':'편성하기';
    b.onclick=()=>{if(formSel!=null)assign(u.id,formSel);else if(idx>=0)setForm(current.filter(v=>v!==u.id));else assign(u.id,null);};info.appendChild(b);if(idx>=0)d.classList.add('in-form');drag(d,u.id);}else info.innerHTML+='<small>🔒 미획득</small>';d.appendChild(info);box.appendChild(d);});

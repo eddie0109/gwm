@@ -24,8 +24,8 @@ function showUnitInfo(k){
   const strong=TRAITS.filter(t=>tmul(ty[0], [t])===2);
   const half=TRAITS.filter(t=>tmul(t,ty)===0.5);
   const weak=TRAITS.filter(t=>tmul(t,ty)===2);
-  const atk=u.atk*m*tnm(base.id,'atk');
-  const hp=u.hp*m*tnm(base.id,'hp');
+  const atk=u.fixed1?1:u.atk*m*tnm(base.id,'atk');
+  const hp=u.fixed1?1:u.hp*m*tnm(base.id,'hp');
   const portrait=$('unitInfoPortrait');portrait.replaceChildren(ico(base));
   $('unitInfoName').innerHTML='<b>'+u.name+'</b><div>Lv'+(lv[base.id]||1)+(plusLv[base.id]?' <span class="unit-plus">+'+plusLv[base.id]+'</span>':'')+' '+tier(base)+' '+traitTags(ty)+'</div>';
   const special=[];
@@ -42,7 +42,9 @@ function showUnitInfo(k){
   if(u.rage)special.push('공격력 업: 체력이 '+Math.round((u.rageAt||0.3)*100)+'% 이하가 되면 공격력 +'+Math.round(u.rage*100)+'% (×'+(1+u.rage)+') · 붉은 불꽃 오라가 켜져요');
   if(u.aab)special.push('고유 능력'+(u.f===3?' (3진 강화)':'')+': '+allyAbText(u.aab));
   if(u.hamchan)special.push('깨물어부수기: 에너지 턱이 콱! 다무는 순간 피해 (도중에 밀려나면 공격 취소)');
-  if(u.hitDelay&&!u.hamchan)special.push('돌진 공격: 증기를 모은 뒤 들이받는 순간 피해 (도중에 밀려나면 공격 취소)');
+  if(u.yujun)special.push('체력 1 · 공격력 1 고정 (레벨·강화와 상관없음)');
+  if(u.yujun)special.push('건우콤보 「유준이의 응원」: 편성에 있으면 일꾼 건우 효과 '+(u.f===3?'(대) 돈 생산 속도 +30%':'(중) 돈 생산 속도 +20% · 3진하면 (대) +30%'));
+  if(u.hitDelay&&!u.hamchan&&!u.yujun)special.push('돌진 공격: 증기를 모은 뒤 들이받는 순간 피해 (도중에 밀려나면 공격 취소)');
   if(u.float)special.push('부유하는 외형 (추가 전투 보너스 없음)');
   const desc=(base.desc||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const body=$('unitInfoBody');
@@ -104,10 +106,11 @@ function startStage(i){
   const zombie=isZombieStage(CH,i),eh=Math.round((300+d[1]*0.1)*CHM[CH]*(zombie?1.2:1));
   const tsd={};TSETS.forEach(set=>{if(set.trait)tsd[set.trait]=traitTreasureProgress(set.trait);});tsd['건우']=gwTreasureProgress('g_fruit');
   S={t:0,money:Math.min(100,walletCapacity()),units:[],cool:MY.map(()=>0),over:null,boss:false,drop:'',drop2:'',fx:[],pop:[],cn:0,cnr:60,lid:0,pj:[],bm:[],dust:[],spk:[],ring:[],shake:0,bw:0,
-     walM:1,rateM:incomeMultiplier(),tsd,cm:CHC[CH],future:CH>=3&&CH<6,rule:curRule,maxM:1000,rate:14,
+     walM:1,rateM:incomeMultiplier()*comboIncomeMult(),tsd,cm:CHC[CH],future:CH>=3&&CH<6,rule:curRule,maxM:1000,rate:14,
      my:{hp:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base')),max:1500*(1+basicProgress('baseHp'))*(1+0.3*futureTreasureProgress('f_base'))*(1+0.3*gwTreasureProgress('g_base'))},en:{hp:eh,max:eh},eSpawn:2,spawnN:0,mult:CHM[CH],wl:1,rng:stageRng(CH*100+i),zombie};applyWk();
   if(zombie)toast('🧟 좀비 스테이지! 좀비는 부활하고 땅굴을 파요. 레드·천사 캐릭터로 쓰러뜨리면 부활하지 못해요.');
   if(curRule)toast('📋 출격 조건: '+MATH_RULES[curRule].name);
+  {const cb=activeCombos();if(cb.length)setTimeout(()=>toast(cb.map(comboText).join(' / ')),zombie?1800:0);}
   $('stageTitle').textContent=(zombie?'🧟 좀비 ':'')+(isGwCH(CH)?'건우편 ':isMathCH(CH)?'수학편 ':CH>=3?'미래편 ':'세계편 ')+(CH%3+1)+'장 STAGE '+(i+1)+'  '+d[0]+(curRule?'  📋'+MATH_RULES[curRule].name:'')+(CH>=3&&d[4]?'  ['+FUTURE_PATTERN_NAMES[d[4]]+']':'');
   show('battle');$('pmenu').classList.add('hide');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
@@ -116,8 +119,8 @@ $('pause').onclick=()=>setPause(true);
 $('resume').onclick=()=>setPause(false);
 $('exit').onclick=()=>{const wasVTS=!!(S&&S.vtsMode);closeUnitInfo();cancelAnimationFrame(raf);S=null;$('pmenu').classList.add('hide');if(wasVTS){buildVTSStages();show('vtsSelect');}else{buildGrid();show('select');}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true);});
-function spawnMy(k){const T=fm(MY[k]),m=lm(T.id)*(1+0.15*gwTreasureProgress('g_seed')),h=T.hp*m*tnm(T.id,'hp');
-  S.units.push({team:0,svl:T.aab&&T.aab.survive?1:0,T:Object.assign({},T,{atk:T.atk*m*tnm(T.id,'atk'),speed:T.speed*tnm(T.id,'spd'),pudDps:(T.pudDps||0)*m*tnm(T.id,'atk')}),x:W-80,hp:h,max:h,kbn:T.kb,nk:h-h/T.kb,t:0,kt:0,at:0,ph:Math.random()*3});}
+function spawnMy(k){const T=fm(MY[k]),m=lm(T.id)*(1+0.15*gwTreasureProgress('g_seed')),h=T.fixed1?1:T.hp*m*tnm(T.id,'hp');
+  S.units.push({team:0,svl:T.aab&&T.aab.survive?1:0,T:Object.assign({},T,{atk:T.fixed1?1:T.atk*m*tnm(T.id,'atk'),speed:T.speed*tnm(T.id,'spd'),pudDps:(T.pudDps||0)*m*tnm(T.id,'atk')}),x:W-80,hp:h,max:h,kbn:T.kb,nk:h-h/T.kb,t:0,kt:0,at:0,ph:Math.random()*3});}
 // 스타에일리언(STAR_ALIENS에 등록한 적)은 우주편(S.space)에서만 출현합니다. 현재 미래편 적은 모두 일반 에일리언이에요.
 const STAR_ALIENS={};
 // 같은 스테이지는 항상 같은 순서·타이밍·종류로 적이 나오도록 스테이지 번호로 고정된 난수를 씁니다.

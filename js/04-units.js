@@ -124,6 +124,11 @@ U({id:'hamchan',name:'햄찬',grid:ORB,hamchan:true,s:1,spriteW:48,spriteH:40,hp
   hitDelay:0.35,adFix:0.81,rage:2,rageAt:0.3,col:'#e9a03a',acc:'#ffe08a',aura:'#ff8a3a',t:'UR',ty:['블랙'],trn:trnOf(10,10,6,12),
   desc:'볼주머니 가득 분노를 채운 골든 햄스터. 거대한 에너지 턱으로 적을 깨물어 부숴요. 체력이 30% 이하가 되면 공격력이 200% 올라가요(×3). 30레벨 기준 체력 9000 · DPS 7000의 근접 돌격대장.',
   f2:{name:'분노의 햄찬'}}),
+// 이유준: 체력 1 · 공격력 1 고정(레벨·강화와 상관없음) · 2장 기준 111원. 대신 편성에 넣으면 건우콤보 「일꾼 건우」(중, 3진 시 대).
+U({id:'yujun',name:'이유준',grid:FIGHT,yujun:true,fixed1:true,s:3,spriteW:11,spriteH:12,hp:1,atk:1/3,range:20,speed:45,cd:1.0,cost:74,cool:10,kb:1,an:'slash',
+  hitDelay:7/12,adFix:1.0,col:'#6a8ac8',acc:'#ffe08a',aura:'#ffe08a',t:'UR',ty:['무속성'],trn:trnOf(0,0,10,10),
+  desc:'체력 1 · 공격력 1 고정의 울트라 슈퍼 레어. 싸움은 못하지만 편성에 넣기만 해도 건우콤보 「유준이의 응원」으로 일꾼 건우 효과(돈 생산 속도)가 올라가요. 3진하면 효과가 대로 커져요.',
+  f2:{name:'각성 이유준'}}),
 // ── EX (각 장의 마지막 보스를 쓰러뜨리면 획득)
 U({id:'fist',name:'격투가 강철',grid:FIGHT,s:4,hp:700,atk:30,range:44,speed:40,cd:.7,cost:3000,cool:14,kb:3,area:true,an:'burst',col:'#d89a68',acc:'#e0402a',t:'EX',ty:['무속성'],trn:trnOf(8,10,6),desc:'1장 보스 격투왕 강철을 쓰러뜨리고 얻은 EX 캐릭터. 빠른 주먹으로 주변을 한꺼번에 때려요. (보스보다는 약해요)',
   f2:{name:'격투왕 강철',grid:deco(FIGHT,['armor','flame']),col:'#c07a4a',acc:'#ff4a2a',aura:'#ff9a5a'}}),
