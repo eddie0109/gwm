@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14213d">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>건우스타즈</title>
+<link rel="stylesheet" href="stars.css?v=1">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<!-- 캐릭터 고르기 -->
+<section id="menu" class="scr">
+  <h1>⭐ 건우스타즈 ⭐</h1>
+  <p class="sub">3 대 3 <b>에너지 쟁탈전</b> · 가운데 광산에서 나오는 에너지원 10개를 먼저 모아 15초 버티면 승리!</p>
+  <div id="cards"></div>
+  <button id="play" class="big">▶ 시작</button>
+  <p class="help">PC: WASD 이동 · 마우스 조준 · 왼쪽 클릭 공격 · 오른쪽 클릭(또는 E) 필살기<br>폰: 왼쪽 엄지 이동 · 오른쪽 엄지 끌어서 조준하고 떼면 발사 (톡 치면 자동 조준) · ⭐ 버튼 필살기</p>
+  <a class="back" href="../">← 건우 대전쟁으로</a>
+</section>
+
+<!-- 결과 -->
+<section id="result" class="scr hide">
+  <h1 id="resTitle">승리!</h1>
+  <p id="resSub"></p>
+  <button id="again" class="big">다시 하기</button>
+  <button id="toMenu">캐릭터 바꾸기</button>
+</section>
+
+<button id="superBtn" class="hide" aria-label="필살기">⭐</button>
+<script src="stars.js?v=1"></script>
+</body>
+</html>

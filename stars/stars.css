@@ -1,0 +1,24 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#14213d;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:radial-gradient(circle at 50% 30%,#2b4c8c,#14213d 70%);overflow-y:auto;z-index:5}
+.hide{display:none!important}
+h1{margin:0;font-size:clamp(28px,6vw,52px);text-shadow:0 4px 0 #0a1124,0 0 18px #ffd84a88;color:#ffd84a;letter-spacing:2px}
+.sub{margin:0;max-width:720px;text-align:center;opacity:.9}
+.help{margin:4px 0 0;font-size:12px;opacity:.7;text-align:center;line-height:1.6}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:min(980px,100%)}
+.card{background:linear-gradient(160deg,#3a5fae,#22386e);border:3px solid #0a1124;border-radius:14px;padding:8px;text-align:center;cursor:pointer;box-shadow:0 4px 0 #0a1124;transition:transform .1s}
+.card:hover{transform:translateY(-2px)}
+.card.on{border-color:#ffd84a;box-shadow:0 0 0 3px #ffd84a,0 4px 0 #0a1124;background:linear-gradient(160deg,#5a7fd0,#2c4a8e)}
+.card canvas{width:84px;height:84px;image-rendering:pixelated}
+.card b{display:block;font-size:15px;margin-top:2px}
+.card small{display:block;font-size:11px;opacity:.85;line-height:1.35;margin-top:3px}
+.card .role{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#0a112488;margin-top:3px}
+button{font:inherit;font-weight:bold;color:#24170c;background:linear-gradient(#ffe27a,#f0a830);border:3px solid #24170c;border-radius:12px;padding:8px 18px;box-shadow:0 4px 0 #24170c;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #24170c}
+.big{font-size:22px;padding:10px 40px}
+.back{color:#cfe0ff;font-size:13px;margin-top:6px}
+#superBtn{position:fixed;right:22px;bottom:150px;width:74px;height:74px;border-radius:50%;font-size:34px;padding:0;z-index:3;background:radial-gradient(#fff6c0,#ffb02a);opacity:.45}
+#superBtn.ready{opacity:1;animation:glow 0.8s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 22px 6px #ffd84a,0 4px 0 #24170c}}
+@media (pointer:fine){#superBtn{display:none}}
