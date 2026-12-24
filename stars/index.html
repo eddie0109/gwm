@@ -6,32 +6,115 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14213d">
-<meta http-equiv="Cache-Control" content="no-cache">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>건우스타즈</title>
-<link rel="stylesheet" href="stars.css?v=1">
+<link rel="stylesheet" href="stars.css?v=2">
 </head>
 <body>
 <canvas id="cv"></canvas>
+<!-- 건우 대전쟁의 기본 픽셀 그림(02-sprites.js)을 그대로 빌려 써요 -->
+<canvas id="c" width="1" height="1" hidden></canvas>
+<script>window.$=window.$||(id=>document.getElementById(id));</script>
+<script src="../js/02-sprites.js?v=s2"></script>
 
-<!-- 캐릭터 고르기 -->
-<section id="menu" class="scr">
-  <h1>⭐ 건우스타즈 ⭐</h1>
-  <p class="sub">3 대 3 <b>에너지 쟁탈전</b> · 가운데 광산에서 나오는 에너지원 10개를 먼저 모아 15초 버티면 승리!</p>
-  <div id="cards"></div>
-  <button id="play" class="big">▶ 시작</button>
-  <p class="help">PC: WASD 이동 · 마우스 조준 · 왼쪽 클릭 공격 · 오른쪽 클릭(또는 E) 필살기<br>폰: 왼쪽 엄지 이동 · 오른쪽 엄지 끌어서 조준하고 떼면 발사 (톡 치면 자동 조준) · ⭐ 버튼 필살기</p>
-  <a class="back" href="../">← 건우 대전쟁으로</a>
+<!-- 로비 -->
+<section id="lobby" class="scr">
+  <header class="topbar">
+    <a class="pill back" href="../">← 건우 대전쟁</a>
+    <span class="pill" id="tTro">🏆 0</span>
+    <span class="pill" id="tCoin">🪙 0</span>
+    <span class="pill" id="tPP">🔷 0</span>
+    <button class="pill icon" id="btnSound" title="소리 (M)">🔊</button>
+    <button class="pill icon" id="btnHelp" title="단축키 (H)">⌨</button>
+  </header>
+  <div class="lobby-main">
+    <div class="lside">
+      <button class="side" id="btnBrawlers">🧑‍🤝‍🧑 캐릭터<kbd>B</kbd></button>
+      <button class="side" id="btnRoad">🏆 트로피 로드<kbd>T</kbd></button>
+      <button class="side" id="btnBox">🎁 건우 박스<kbd>X</kbd><small id="boxCost"></small></button>
+    </div>
+    <div class="hero">
+      <div class="hero-stage"><canvas id="heroCv" width="300" height="260"></canvas></div>
+      <div class="hero-name"><button class="arrow" id="heroPrev">◀</button><b id="heroName"></b><button class="arrow" id="heroNext">▶</button></div>
+      <div id="heroInfo"></div>
+    </div>
+    <div class="rside">
+      <button class="mode-btn" id="btnMode"><span id="modeIcon"></span><b id="modeName"></b><small>모드 바꾸기 <kbd>G</kbd></small></button>
+      <button class="big play" id="btnPlay">플레이<kbd>Enter</kbd></button>
+    </div>
+  </div>
+</section>
+
+<!-- 캐릭터 목록 -->
+<section id="brawlers" class="scr hide">
+  <div class="bar"><button class="backbtn">← 뒤로 <kbd>Esc</kbd></button><b>캐릭터</b><span id="brCount"></span></div>
+  <div class="br-wrap">
+    <div id="brGrid"></div>
+    <div id="brDetail"></div>
+  </div>
+</section>
+
+<!-- 모드 선택 -->
+<section id="modes" class="scr hide">
+  <div class="bar"><button class="backbtn">← 뒤로 <kbd>Esc</kbd></button><b>모드 선택</b><span>숫자키 1~4</span></div>
+  <div id="modeGrid"></div>
+</section>
+
+<!-- 트로피 로드 -->
+<section id="road" class="scr hide">
+  <div class="bar"><button class="backbtn">← 뒤로 <kbd>Esc</kbd></button><b>트로피 로드</b><span id="roadTro"></span></div>
+  <div id="roadList"></div>
+</section>
+
+<!-- 박스 열기 -->
+<section id="boxOpen" class="scr hide">
+  <div class="box-anim" id="boxAnim">🎁</div>
+  <div id="boxRewards"></div>
+  <button class="big" id="boxOk">확인 <kbd>Enter</kbd></button>
+</section>
+
+<!-- 단축키 -->
+<section id="help" class="scr hide">
+  <div class="bar"><button class="backbtn">← 뒤로 <kbd>Esc</kbd></button><b>조작 · 단축키</b><span></span></div>
+  <div class="help-grid">
+    <div><h3>⚔ 전투 (PC)</h3>
+      <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키 이동</p>
+      <p>마우스로 조준 · <kbd>왼쪽 클릭</kbd> 공격 (누르고 있으면 계속 공격)</p>
+      <p><kbd>Space</kbd> 자동 조준 공격</p>
+      <p><kbd>E</kbd> 또는 <kbd>오른쪽 클릭</kbd> 누르고 조준 → 떼면 필살기</p>
+      <p><kbd>R</kbd> 자동 조준 필살기</p>
+      <p><kbd>Q</kbd> 가젯 · <kbd>F</kbd> 하이퍼차지</p>
+      <p><kbd>Tab</kbd> 누르고 있으면 점수판 · <kbd>Esc</kbd> 일시정지 · <kbd>M</kbd> 소리</p></div>
+    <div><h3>📱 전투 (폰·태블릿)</h3>
+      <p>왼쪽 아무 곳이나 눌러 끌기 → 이동 조이스틱</p>
+      <p>오른쪽 아무 곳이나 끌어서 조준 → 떼면 공격 · 톡 치면 자동 조준</p>
+      <p>⭐ 필살기 버튼 끌어서 조준 → 떼면 발사 · 톡 치면 자동 조준</p>
+      <p>🔧 가젯 버튼 · 💜 하이퍼차지 버튼 · ⏸ 일시정지</p></div>
+    <div><h3>🏠 로비</h3>
+      <p><kbd>Enter</kbd> 플레이 · <kbd>←</kbd><kbd>→</kbd> 캐릭터 바꾸기</p>
+      <p><kbd>B</kbd> 캐릭터 · <kbd>G</kbd> 모드 · <kbd>T</kbd> 트로피 로드 · <kbd>X</kbd> 건우 박스</p>
+      <p><kbd>U</kbd> 지금 캐릭터 업그레이드 · <kbd>H</kbd> 이 화면 · <kbd>Esc</kbd> 뒤로</p></div>
+  </div>
+</section>
+
+<!-- 일시정지 -->
+<section id="pause" class="scr dim hide">
+  <h1>일시정지</h1>
+  <button class="big" id="resume">계속하기 <kbd>Esc</kbd></button>
+  <button id="quit">나가기 (패배 처리)</button>
 </section>
 
 <!-- 결과 -->
 <section id="result" class="scr hide">
-  <h1 id="resTitle">승리!</h1>
+  <h1 id="resTitle"></h1>
   <p id="resSub"></p>
-  <button id="again" class="big">다시 하기</button>
-  <button id="toMenu">캐릭터 바꾸기</button>
+  <div id="resTeams"></div>
+  <div id="resRewards"></div>
+  <div class="row"><button class="big" id="again">다시 하기 <kbd>Enter</kbd></button><button id="toLobby">로비로 <kbd>Esc</kbd></button></div>
 </section>
 
-<button id="superBtn" class="hide" aria-label="필살기">⭐</button>
-<script src="stars.js?v=1"></script>
+<div id="toast"></div>
+<script src="stars.js?v=2"></script>
 </body>
 </html>

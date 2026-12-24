@@ -218,3 +218,10 @@
 .dex-detail,.dex-detail p,.dex-detail>b,.dex-detail>small{color:#eaf2ff}
 .dex-detail .dex-abl,.dex-detail .dex-abl *{color:#3a2410}
 .dex-detail .dex-abl>div b{color:#8a3a00}
+
+/* 처음 화면: 건우스타즈 바로가기 */
+.stars-link{display:inline-flex;flex-direction:column;align-items:center;margin-top:12px;padding:10px 28px;border-radius:16px;border:3px solid #1a0f00;
+  background:linear-gradient(#b86af0,#7a2ad0);color:#fff;font-weight:900;font-size:1.25rem;text-decoration:none;text-shadow:0 2px 0 #0a1124;box-shadow:0 5px 0 #1a0f00,inset 0 2px 0 #fff5}
+.stars-link small{font-size:.75rem;font-weight:700;opacity:.9}
+.stars-link:active{transform:translateY(3px);box-shadow:0 2px 0 #1a0f00}
+#start .stars-link{opacity:0;animation:fade .6s 2.6s forwards}
