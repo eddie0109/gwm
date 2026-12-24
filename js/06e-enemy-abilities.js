@@ -150,3 +150,32 @@ function rollGwFruit(){
   gf++;S.drop3=GW_FRUIT+' 획득! (보유 '+gf+'개 · 3진 재료)';save();
   if(S.ring)S.ring.push({x:W/2,t:0,ally:true});
 }
+
+// ── 건우건우 대통령의 파동: 공격할 때 30% 확률로 앞쪽(아군 진영 깊숙이) 250까지 퍼지는 충격파.
+//    한 번 공격 전체 피해의 3배를 닿은 아군 모두에게 (한 유닛당 한 번). 아군 성도 닿으면 피해.
+const WAVE_RANGE=250,WAVE_SPEED=650,WAVE_MULT=3;
+function presidentWave(u){
+  if(!S.waves)S.waves=[];const dir=u.team===0?-1:1,hits=(u.T.hitTimes||[0]).length;
+  S.waves.push({u,x0:u.x,dir,front:0,dmg:u.T.atk*hits*WAVE_MULT*rageMult(u),hit:new Set(),base:false,t:0,delay:(u.T.hitTimes||[0])[0]||0});
+  abPop(u.x,'파동!','#ffb02a');S.shake=Math.max(S.shake,0.35);
+}
+function updateWaves(dt){
+  if(!S.waves||!S.waves.length)return;
+  for(const w of S.waves){w.t+=dt;if(w.t<w.delay)continue;w.front=Math.min(WAVE_RANGE,w.front+WAVE_SPEED*dt);
+    const lo=Math.min(w.x0,w.x0+w.dir*w.front),hi=Math.max(w.x0,w.x0+w.dir*w.front);
+    for(const o of S.units){if(o.team===w.u.team||o.hp<=0||w.hit.has(o)||o.x<lo-10||o.x>hi+10)continue;w.hit.add(o);hitT(w.u,o,w.dmg);
+      if(o.hp>0&&o.kt<=0){o.kt=0.35;o.t=Math.max(o.t,0.6);}}
+    const baseX=w.u.team===1?W-75:75;if(!w.base&&baseX>=lo-20&&baseX<=hi+20){w.base=true;(w.u.team===1?S.my:S.en).hp-=w.dmg;}
+    if(S.spk.length<90&&Math.random()<0.8)S.spk.push({x:w.x0+w.dir*w.front,y:GY-6-Math.random()*30,t:0,col:'#ffb02a'});}
+  S.waves=S.waves.filter(w=>w.t<w.delay+WAVE_RANGE/WAVE_SPEED+0.35);
+}
+function drawWaves(){
+  if(!S.waves)return;
+  for(const w of S.waves){if(w.t<w.delay)continue;const q=Math.min(1,(w.t-w.delay)/(WAVE_RANGE/WAVE_SPEED+0.35)),x=w.x0+w.dir*w.front;
+    g.save();g.globalAlpha=Math.max(0,0.9-q*0.8);
+    const gr=g.createLinearGradient(w.x0,0,x,0);gr.addColorStop(0,'rgba(255,120,30,0)');gr.addColorStop(1,'rgba(255,200,60,0.75)');
+    g.fillStyle=gr;g.fillRect(Math.min(w.x0,x),GY-34,Math.abs(x-w.x0),34);
+    g.strokeStyle='#fff3a0';g.lineWidth=4;g.beginPath();g.ellipse(x,GY-14,10+8*Math.sin(w.t*30),26,0,0,7);g.stroke();
+    g.strokeStyle='#ff7a1a';g.lineWidth=3;for(let k=1;k<=3;k++){const xx=x-w.dir*k*22;g.globalAlpha=Math.max(0,0.7-q*0.6-k*0.15);g.beginPath();g.ellipse(xx,GY-12,6,20-k*3,0,0,7);g.stroke();}
+    g.restore();}
+}

@@ -106,11 +106,11 @@ U({id:'kimgun',name:'김 gun',grid:FIGHT,gun:true,s:1,spriteW:36,spriteH:21,hp:4
   desc:'총을 든 막대 인간 김 gun. 멀리서 3연사로 한 적을 집중 사격해요. 한 발마다 피해가 들어가고, 탄피가 튀고 총구에서 연기가 나요.',
   f2:{name:'명사수 김 gun',aura:'#ffd23f'}}),
 // ── 울트라 슈퍼 레어 (레어 뽑기 5%)
-U({id:'frog',name:'황소개구리',grid:FROG,s:5,hp:180,atk:120,range:280,minR:100,speed:22,cd:3.2,cost:2500,cool:25,kb:5,area:true,leap:true,an:'leap',slowS:true,col:'#4caf3a',acc:'#d6f0a0',aura:'#9be07a',t:'UR',ty:['고대종'],trn:trnOf(8,12,3,14),desc:'크게 점프해서 멀리 있는 적을 내리찍는 범위 공격. 추가 데미지를 줄 수 있는 속성의 적을 맞히면 3초 동안 느리게 만들어요.',
+U({id:'frog',name:'황소개구리',grid:FROG,s:5,hp:180,atk:120,range:220,minR:100,speed:22,cd:3.2,cost:2500,cool:25,kb:5,area:true,leap:true,an:'leap',slowS:true,col:'#4caf3a',acc:'#d6f0a0',aura:'#9be07a',t:'UR',ty:['고대종'],trn:trnOf(8,12,3,14),desc:'크게 점프해서 멀리 있는 적을 내리찍는 범위 공격. 추가 데미지를 줄 수 있는 속성의 적을 맞히면 3초 동안 느리게 만들어요.',
   f2:{name:'황소두꺼비',cost:2500,grid:deco(FROG,['crown','wings','spikes']),col:'#2e8b2e',acc:'#ffe27a',aura:'#ffe27a'}}),
 U({id:'steamtrain',name:'증기기관차 건우통',grid:CAN,train:true,s:1,spriteW:88,spriteH:42,hp:2600,atk:130,range:140,speed:90,cd:3.2,cost:3000,cool:95,kb:10,kbRecover:true,area:true,an:'train',hitDelay:0.14,alienMult:3,col:'#2e323c',acc:'#ffd23a',aura:'#ffd23a',t:'UR',ty:['메탈'],trn:trnOf(10,10,4,14),desc:'건우통이 지붕에 올라탄 증기기관차. 에너지원보다 빠르게 달려가 멈추지 않고 그대로 범위 안의 적을 한꺼번에 들이받아요. 히트백 10회로 쉽게 밀리지 않고, 밀려나도 곧바로 다시 돌진하며, 에일리언에게는 3배 데미지를 줘요.',
   f2:{name:'초특급 증기기관차 건우통',trainSkin:'red',aura:'#ff6a3a'}}),
-U({id:'eunha',name:'은하',grid:ORB,eunha:true,s:1,spriteW:86,spriteH:74,hp:2200,atk:260,range:300,zone:75,speed:24,cd:4.2,cost:3500,cool:95,kb:3,area:true,an:'eunha',
+U({id:'eunha',name:'은하',grid:ORB,eunha:true,s:1,spriteW:86,spriteH:74,hp:2200,atk:260,range:230,zone:75,speed:24,cd:4.2,cost:3500,cool:95,kb:3,area:true,an:'eunha',
   hitDelay:11/12,adFix:16/12,slowOnHit:2,float:true,col:'#6a5cff',acc:'#ffe27a',aura:'#b9a8ff',t:'UR',ty:['천사'],trn:trnOf(8,12,4,14),
   desc:'스스로 도는 나선은하. 팔에서 별을 쏘아 올려 하늘에 별자리 마법진을 그리고, 운석우와 빛기둥을 멀리 있는 적 위에 내리꽂는 원거리 범위 공격(사거리 300, 착탄 지점 좌우 75 범위). 맞은 적은 2초 동안 느려져요.',
   f2:{name:'대은하 안드로메다',aura:'#ffd6ff'}}),

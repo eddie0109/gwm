@@ -43,6 +43,7 @@ function update(dt){
       else if(u.t<=0){u.t=u.T.cd;u.ad=u.T.adFix||Math.min(AD[u.T.an]||0.35,u.T.cd*0.8);u.at=u.ad;
         if(u.T.zone||u.T.aim)u.ztx=target&&best<=R?target.x:baseX; // 원거리 범위·조준: 공격 시작 때 가장 가까운 적(없으면 성)
         if(u.T.acid)u.untarget=true; // 날아가는 동안은 공격받지 않음
+        if(u.T.prAnim&&Math.random()<0.3)presidentWave(u); // 건우건우 대통령: 30% 확률로 파동
         if(u.T.hitTimes){u.hq=u.T.hitTimes.slice();u.ht=0;} // 다단 히트 (필쌤 등)
         else if(u.T.hitDelay)u.dh=u.T.hitDelay; // 모션 중간 판정 (기관차·은하)
         else strike(u,dir,target,best,bd,bs,R);}
@@ -51,7 +52,7 @@ function update(dt){
     }
   }
   if(S.en.hp<enHp0&&S.units.some(o=>o.team===1&&o.boss&&o.hp>0)){S.en.hp=enHp0;if(!S.pop.some(p=>p.s==='🛡 보스를 먼저 쓰러뜨리세요!'&&p.t<0.6))S.pop.push({x:130,t:0,s:'🛡 보스를 먼저 쓰러뜨리세요!',c:'#ffd84a'});}
-  updateZones(dt);
+  updateZones(dt);updateWaves(dt);
   enemyReviveCheck(); // 좀비 부활
   for(const u of S.units)if(u.hp<=0){if(!u.vanish)S.fx.push({u,t:0});if(u.team===1){qs.kills++;if(u.boss)qs.boss=(qs.boss||0)+1;const rw=Math.round(u.T.rw*killMoneyMult()*(S.killMoney||1)*(u.mb||1));S.money=Math.min(S.maxM,S.money+rw);S.pop.push({x:u.x,t:0,s:'+'+rw+'원',c:'#7be07b'});}}
   S.units=S.units.filter(u=>u.hp>0);
