@@ -9,6 +9,7 @@ function dsp(u,ft){
     g.save();g.filter=u.T.tfFilter;dsp.inTf=1;try{dsp(u,ft);}finally{dsp.inTf=0;g.restore();}return;}
   if(ft===0&&u.dig>0){drawBurrow(u);return;}
   if(ft===0&&u.down>0){drawDowned(u);return;}
+  if(u.code==='차'&&u.team===1&&window.drawPresidentUnit&&window.drawPresidentUnit(g,u,ft))return;
   if(u.T.train&&window.drawSteamTrainUnit){window.drawSteamTrainUnit(g,u,ft);return;}
   if(u.T.gun&&window.drawGunUnit){window.drawGunUnit(g,u,ft);return;}
   if(u.T.acid&&window.drawAcidUnit){window.drawAcidUnit(g,u,ft);return;}
