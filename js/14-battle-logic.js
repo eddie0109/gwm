@@ -112,7 +112,7 @@ function hit(o,d){if(o.untarget)return;
   if(o.hp>0&&o.hp<=o.nk){while(o.hp<=o.nk)o.nk-=o.max/o.kbn;o.kt=0.35;o.t=Math.max(o.t,0.6);}} // 히트백
 function hitT(a,o,d){if(o.untarget)return;
   // 공격 무효(VTS 준치): 일정 확률로 피해와 상태이상을 모두 막음
-  if(o.T.dodge&&Math.random()<o.T.dodge){if(!S.pop.some(p=>p.t<0.25&&Math.abs(p.x-o.x)<30))S.pop.push({x:o.x,t:0,s:'무효!',c:'#d8b3ff'});return;}
+  if(o.T.dodge&&!a.T.noStatus&&Math.random()<o.T.dodge){if(!S.pop.some(p=>p.t<0.25&&Math.abs(p.x-o.x)<30))S.pop.push({x:o.x,t:0,s:'무효!',c:'#d8b3ff'});return;}
   // 에일리언 특효(증기기관차 건우통): 속성 상성 대신 정확히 alienMult배
   if(a.wk>0)d*=0.5; // 빨간펜 채점 상태
   const alienHit=!!(a.T.alienMult&&o.T.ty.includes('에일리언'));
@@ -127,9 +127,10 @@ function hitT(a,o,d){if(o.untarget)return;
   let dmg=d*affinity*treasureMult*fruitEffect;
   if(a.ab&&a.ab.crit&&Math.random()<a.ab.crit){dmg*=2;abPop(o.x,'크리티컬!','#ff4a3a');}
   // 아군 고유 능력 (특정 속성 상대로만)
-  const myAb=a.team===0&&aabHits(a.T.aab,o.T.ty)?a.T.aab:null,defAb=o.team===0&&aabHits(o.T.aab,a.T.ty)?o.T.aab:null;
-  if(a.team===0&&a.T.insT&&o.T.ty.includes(a.T.insT))dmg*=1.5; // 본능: 속성 대항
-  if(o.team===0&&o.T.insT&&a.T.ty&&a.T.ty.includes(o.T.insT))dmg*=0.5;
+  const noAb=!!(o.T.noStatus||a.T.noStatus); // 건우건우 대통령: 아군 능력이 통하지 않음
+  const myAb=!noAb&&a.team===0&&aabHits(a.T.aab,o.T.ty)?a.T.aab:null,defAb=!noAb&&o.team===0&&aabHits(o.T.aab,a.T.ty)?o.T.aab:null;
+  if(!noAb&&a.team===0&&a.T.insT&&o.T.ty.includes(a.T.insT))dmg*=1.5; // 본능: 속성 대항
+  if(!noAb&&o.team===0&&o.T.insT&&a.T.ty&&a.T.ty.includes(o.T.insT))dmg*=0.5;
   if(defAb&&defAb.immune&&Math.random()<defAb.immune){abPop(o.x,'공격 무효!','#d8b3ff');return;}
   if(defAb&&defAb.tough)dmg*=defAb.tough;
   o.svOK=!!(defAb&&defAb.survive);
@@ -138,6 +139,7 @@ function hitT(a,o,d){if(o.untarget)return;
   if(enemyBarrierBlocks(o,dmg))return; // 베리어
   if(affinity>1&&o.T.ty.includes('좀비'))o.zk=1; // 좀비 킬: 강한 속성으로 맞으면 부활 불가
   hit(o,dmg);enemyOnHit(a,o);
+  if(o.T.noStatus)return; // 피해만 받고 상태이상은 무시
   if(myAb&&o.hp>0){
     if(myAb.slow&&Math.random()<myAb.slow){o.sl=Math.max(o.sl||0,myAb.slowT);abPop(o.x,'느리게!','#4aa3ff');}
     if(myAb.freeze&&Math.random()<myAb.freeze){o.fr=Math.max(o.fr||0,myAb.freezeT);abPop(o.x,'멈추게!','#9bdfff');}
@@ -172,7 +174,7 @@ function updateZones(dt){
   for(const z of S.zones){z.age+=dt;z.t-=dt;z.acc+=dt;
     const tickNow=z.acc>=0.25;if(tickNow)z.acc-=0.25;
     for(const o of S.units){if(o.team===z.team||o.hp<=0||o.untarget||Math.abs(o.x-z.x)>z.w)continue;
-      o.sl=Math.max(o.sl||0,0.3);
+      if(!o.T.noStatus)o.sl=Math.max(o.sl||0,0.3);
       if(tickNow){const d=z.dps*0.25;o.hp-=d;if(o.hp>0&&o.hp<=o.nk){while(o.hp<=o.nk)o.nk-=o.max/o.kbn;o.kt=0.35;o.t=Math.max(o.t,0.6);}
         if(S.spk.length<70)S.spk.push({x:o.x+(Math.random()-.5)*16,y:GY-10-Math.random()*30,t:0,col:'#8ee6b4'});}}}
   S.zones=S.zones.filter(z=>z.t>0);

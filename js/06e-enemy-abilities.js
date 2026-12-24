@@ -59,6 +59,9 @@ const ZOMBIE_HP=1.3,ZOMBIE_ATK=1.2;
 
 // spawnEn이 적을 만든 직후 호출: 능력 부여 (+ 좀비 스테이지면 좀비화)
 function applyEnemyAbilities(u){
+  if(u.code==='차'&&window.PRESIDENT_ATTACK){ // 건우건우 대통령: 장마다 다른 공격 모션 · 엄청 빠른 공격 · 아군 능력 무효
+    const pa=PRESIDENT_ATTACK(CH),cd=0.45;
+    u.T.atk=u.T.atk*(cd/u.T.cd)*1.2/pa.hits.length;u.T.cd=cd;u.T.hitTimes=pa.hits;u.T.adFix=pa.dur;u.T.prAnim=pa.anim;u.T.noStatus=true;}
   let a=ENAB[u.code]?Object.assign({},ENAB[u.code]):null;
   if(S.zombie){
     a=Object.assign(a||{},ZOMBIE_AB);
