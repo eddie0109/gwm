@@ -28,9 +28,11 @@ async function token(fresh){
   const j=await rest('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refresh),true);
   return keep(j,auth.uid).idToken;
 }
+function keepEmail(id){if(auth){auth.email=id+'@'+ID_DOMAIN;try{localStorage.setItem(REST_KEY,JSON.stringify(auth));}catch(e){}}}
 function logout(){auth=null;try{localStorage.removeItem(REST_KEY);}catch(e){}me=null;friends={friends:[],reqIn:[],reqOut:[]};reconnect();}
 
 // ═════════ 서버 연결 ═════════
+let party=null,lastBr='';
 let ws=null,state='off',me=null,friends={friends:[],reqIn:[],reqOut:[]},room=null,queueInfo=null,retry=0,retryT=0,lastSave=null;
 const ready=()=>state==='ready';
 function setState(s,msg){state=s;const el=$('netState');if(el){el.textContent={off:'⚪ 오프라인',conn:'🟡 서버 연결 중…',ready:'🟢 온라인',none:'⚪ 서버 없음'}[s]+(msg?' '+msg:'');el.title=SERVER||'서버 주소가 설정되지 않았어요';}
@@ -65,7 +67,7 @@ function onMsg(o){
     case 'left':GM.hostPlayerLeft(o.uid);return;
     case 'hostLeft':GM.hostGone();return;
     case 'welcome':return;
-    case 'hello':me=o.me;setState('ready');syncSave(o.save);refreshAccount();return;
+    case 'hello':me=o.me;lastBr='';setState('ready');syncSave(o.save);creator();refreshAccount();renderMates();return;
     case 'me':me=o.me;refreshAccount();GM.toast('닉네임: '+me.nick);return;
     case 'authFail':GM.toast('⚠ '+o.msg);auth=null;try{localStorage.removeItem(REST_KEY);}catch(e){}send({t:'guest',nick:GM.P.nick||''});return;
     case 'kicked':GM.toast(o.msg);retry=99;return;
@@ -77,10 +79,15 @@ function onMsg(o){
     case 'invite':showInvite(o);return;
     case 'queue':queueInfo=o;renderQueue();return;
     case 'queueOff':queueInfo=null;if(GM.cur==='queue')GM.show('lobby');return;
+    case 'party':party=o.party;renderMates();return;
+    case 'partyGone':party=null;renderMates();return;
+    case 'partyInvite':showInvite(Object.assign({party:1},o));return;
     case 'match':queueInfo=null;GM.sfx('super');GM.netMatch(o,o.you);return;
   }
 }
 
+// 제작자(천재건우 · gwcreater) 계정: 모든 캐릭터 + 최대 파워
+function creator(){if(me&&me.login==='gwcreater'&&GM.creatorUnlock())GM.toast('👑 제작자 계정: 모든 캐릭터 최대 파워!');}
 // ═════════ 클라우드 저장 ═════════
 function syncSave(sv){
   if(!me||me.guest)return;
@@ -105,7 +112,7 @@ $('acGo').onclick=async()=>{
   const nick=$('acNickUp').value.trim().slice(0,12);
   try{const j=await rest(IT+(upMode?'accounts:signUp':'accounts:signInWithPassword')+'?key='+FB_KEY,{email:id+'@'+ID_DOMAIN,password:pw,returnSecureToken:true});keep(j);
     if(upMode){const u=await rest(IT+'accounts:update?key='+FB_KEY,{idToken:auth.idToken,displayName:nick||id,returnSecureToken:true}).catch(()=>null);if(u&&u.idToken)keep(u,auth.uid);}
-    m.textContent='✅ 로그인했어요!';$('acPw').value=$('acPw2').value='';reconnect();}
+    keepEmail(id);m.textContent='✅ 로그인했어요!';$('acPw').value=$('acPw2').value='';reconnect();}
   catch(e){m.textContent='⚠ '+e.message;}
 };
 $('acPw').addEventListener('keydown',e=>{if(e.code==='Enter')$('acGo').click();});
@@ -120,7 +127,7 @@ function refreshAccount(){
   const inn=!!(me&&!me.guest);
   $('acOut').classList.toggle('hide',inn);$('acIn').classList.toggle('hide',!inn);
   $('acServer').textContent=ready()?'🟢 서버 연결됨':SERVER?'🟡 서버 연결 중':'서버 주소 없음';
-  if(inn){$('acWho').textContent=(auth&&auth.email||'').replace('@'+ID_DOMAIN,'')||me.uid.slice(0,8);$('acCode').textContent=me.code;$('acNick').value=me.nick||'';}
+  if(inn){$('acWho').textContent=me.login||(auth&&auth.email||'').replace('@'+ID_DOMAIN,'')||me.uid.slice(0,8);$('acCode').textContent=me.code;$('acNick').value=me.nick||'';}
   $('btnAccount').textContent=inn?'👤 '+(me.nick||'닉네임 정하기'):me?'👤 게스트 · 로그인':'👤 로그인';
   $('frMyCode').textContent=inn?me.code:'로그인 필요';
 }
@@ -212,13 +219,14 @@ function refreshRoomFriends(){
 }
 // 초대 받기
 let inv=null,invT=0;
-function showInvite(o){inv=o;$('invText').innerHTML='🎮 <b>'+esc(o.nick)+'</b> 님이 친선전('+esc(MODE_NAMES()[o.mode]||o.mode)+')에 초대했어요!';$('invite').classList.remove('hide');GM.sfx('gem');clearTimeout(invT);invT=setTimeout(()=>$('invite').classList.add('hide'),20000);}
-$('invYes').onclick=()=>{$('invite').classList.add('hide');if(!inv)return;if(GM.G&&!GM.G.over){GM.toast('게임이 끝나고 다시 눌러 주세요');return;}send({t:'roomJoin',code:inv.code,...myBr()});inv=null;};
+function showInvite(o){inv=o;$('invText').innerHTML=o.party?'🤝 <b>'+esc(o.nick)+'</b> 님이 같은 팀으로 플레이하자고 초대했어요!':'🎮 <b>'+esc(o.nick)+'</b> 님이 친선전('+esc(MODE_NAMES()[o.mode]||o.mode)+')에 초대했어요!';$('invite').classList.remove('hide');GM.sfx('gem');clearTimeout(invT);invT=setTimeout(()=>$('invite').classList.add('hide'),20000);}
+$('invYes').onclick=()=>{$('invite').classList.add('hide');if(!inv)return;if(GM.G&&!GM.G.over){GM.toast('게임이 끝나고 다시 눌러 주세요');return;}if(inv.party)send({t:'partyAccept',from:inv.from,...myBr()});else send({t:'roomJoin',code:inv.code,...myBr()});inv=null;};
 $('invNo').onclick=()=>{$('invite').classList.add('hide');inv=null;};
 
 // ═════════ 매칭 ═════════
 function queue(mode){
   if(!ready())return GM.startSolo();
+  if(party&&me&&party.leader!==me.uid){GM.toast('팀장이 플레이를 누르면 같이 시작해요 👑');return;}
   send({t:'queue',mode:mode||GM.P.mode,...myBr()});
   queueInfo={mode:mode||GM.P.mode,n:1,cap:GM.MODES[mode||GM.P.mode].team?6:8,left:20};renderQueue();
 }
@@ -230,13 +238,41 @@ function renderQueue(){
 function unqueue(){send({t:'unqueue'});queueInfo=null;GM.show('lobby');}
 $('qCancel').onclick=unqueue;
 
+// ═════════ 로비 팀 (+ 버튼) ═════════
+function renderMates(){
+  const mates=party&&me?party.members.filter(m=>m.uid!==me.uid):[],lead=party&&me&&party.leader===me.uid;
+  for(let i=0;i<2;i++){const el=$('mate'+i);if(!el)continue;const m=mates[i];
+    if(!m){el.className='mate';el.innerHTML='<span class="plus">+</span><small>친구 초대</small>';el.onclick=openMatePick;continue;}
+    el.className='mate full';el.onclick=null;
+    el.innerHTML='<canvas width="90" height="80"></canvas><b>'+(m.uid===party.leader?'👑 ':'')+esc(m.nick)+'</b><small>'+esc((GM.BRM[m.br]||{}).name||'')+' · 파워 '+m.pow+'</small>'+(lead?'<button class="x" title="팀에서 내보내기">×</button>':'');
+    const c=el.querySelector('canvas'),b=GM.BRM[m.br];if(b){GM.paintIcon(c,b,0.7);GM.onImages(()=>GM.paintIcon(c,b,0.7));}
+    const x=el.querySelector('.x');if(x)x.onclick=e=>{e.stopPropagation();if(confirm(m.nick+' 님을 팀에서 내보낼까요?'))send({t:'partyKick',uid:m.uid});};}
+  const pl=$('partyLeave');if(pl)pl.classList.toggle('hide',!party);
+  lobbyRefresh();
+}
+function openMatePick(){
+  if(!ready())return GM.toast('서버에 연결되면 친구를 초대할 수 있어요');
+  if(!me||me.guest){GM.toast('팀 초대는 로그인해야 쓸 수 있어요');return GM.show('account');}
+  const on=friends.friends.filter(f=>f.st!=='off'&&!(party&&party.members.some(m=>m.uid===f.uid)));
+  $('mpList').innerHTML=on.length?on.map(f=>frRow(f,'<button class="mini" data-pinv="'+f.uid+'">초대</button>')).join(''):'<p class="note">접속한 친구가 없어요. 🤝 친구에서 친구를 먼저 추가해 보세요!</p>';
+  $('matePick').classList.remove('hide');
+}
+$('mpClose').onclick=()=>$('matePick').classList.add('hide');
+$('matePick').onclick=e=>{if(e.target.id==='matePick')$('matePick').classList.add('hide');};
+$('mpList').onclick=e=>{const b=e.target.closest('[data-pinv]');if(!b)return;send({t:'partyInvite',uid:b.dataset.pinv});b.disabled=true;b.textContent='보냄';};
+$('partyLeave').onclick=()=>{send({t:'partyLeave'});party=null;renderMates();};
+
 // ═════════ 로비 표시 ═════════
 function lobbyRefresh(){
-  const sub=$('playSub');if(sub)sub.textContent=ready()?'온라인 매칭 (최대 20초)':'봇과 대전 (오프라인)';
+  // 내 캐릭터가 바뀌면 팀원에게 알려요
+  if(ready()){const b=myBr(),k=b.br+b.pow;if(k!==lastBr){lastBr=k;send({t:'lobbyBr',...b});}}
+  const lead=!party||!me||party.leader===me.uid,pb=$('btnPlay');if(pb)pb.classList.toggle('wait',!lead);
+  const sub=$('playSub');if(sub)sub.textContent=!lead?'팀장이 시작해요 👑':ready()?(party?'팀 '+party.members.length+'명 · 같은 팀으로 매칭':'온라인 매칭 (최대 20초)'):'봇과 대전 (오프라인)';
   const n=friends.reqIn.length,bd=$('frBadge');if(bd){bd.textContent=n;bd.classList.toggle('hide',!n);}
 }
 
 window.GWNET={send,ready,queue,unqueue,openFriendly,openFriends,leaveRoom,roomStart,inRoom:()=>!!room,saveSoon,lobbyRefresh,reconnect};
-refreshAccount();connect();
+refreshAccount();renderMates();connect();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ws)reconnect();});
 })();
+document.getElementById('btnFull').onclick=()=>window.GWGAME.toggleFull();

@@ -60,7 +60,7 @@ async function getCerts(){
 }
 const b64u=s=>Buffer.from(s.replace(/-/g,'+').replace(/_/g,'/'),'base64');
 async function verifyToken(tok){
-  if(DEV_FAKE_AUTH&&typeof tok==='string'&&tok.startsWith('dev:')){const [uid,name]=tok.slice(4).split('|');return {uid,email:uid+'@dev',name:name||''};}
+  if(DEV_FAKE_AUTH&&typeof tok==='string'&&tok.startsWith('dev:')){const [uid,name]=tok.slice(4).split('|');return {uid,email:uid+'@users.gunwoo-war.game',name:name||''};}
   const parts=String(tok||'').split('.');if(parts.length!==3)throw new Error('토큰 형식 오류');
   const head=JSON.parse(b64u(parts[0]).toString()),body=JSON.parse(b64u(parts[1]).toString());
   if(head.alg!=='RS256')throw new Error('알고리즘 오류');
@@ -86,7 +86,7 @@ async function friendView(p){
 }
 async function pushFriends(uid){const ws=online.get(uid);if(!ws||!ws.p||ws.p.guest)return;send(ws,Object.assign({t:'friends'},await friendView(ws.p)));}
 const notifyFriends=p=>{if(p&&!p.guest)for(const f of p.friends)if(online.has(f))pushFriends(f).catch(()=>{});};
-const me=ws=>({uid:ws.p.uid,nick:ws.p.nick,code:ws.p.code,guest:!!ws.p.guest,tro:ws.p.tro||0});
+const me=ws=>({login:ws.login||'',uid:ws.p.uid,nick:ws.p.nick,code:ws.p.code,guest:!!ws.p.guest,tro:ws.p.tro||0});
 
 // ═════════ 친선전 방 ═════════
 const rooms=new Map(); // code -> room
@@ -116,26 +116,51 @@ function joinRoom(ws,r,info){
   r.slots[i]={uid:ws.p.uid,nick:ws.p.nick||'게스트',br:info.br||'junchi',pow:clampInt(info.pow,1,9),tro:clampInt(info.tro,0,1e6)};
   ws.room=r;r.chat.push({sys:1,text:(ws.p.nick||'게스트')+' 님이 들어왔어요'});roomPush(r);notifyFriends(ws.p);
 }
+function setLobby(ws,o){if(o&&o.br)ws.lobby={br:String(o.br).slice(0,20),pow:clampInt(o.pow,1,9),tro:clampInt(o.tro,0,1e6)};}
 const clampInt=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
 
 // ═════════ 매칭 ═════════
 const queues={gem:[],bounty:[],ko:[],sd:[]};
-function unqueue(ws){const q=ws.queue&&queues[ws.queue.mode];if(q){const i=q.indexOf(ws);if(i>=0)q.splice(i,1);}ws.queue=null;send(ws,{t:'queueOff'});notifyFriends(ws.p);}
+// 매칭 표 1장 = 혼자 또는 팀(파티) 전체. 팀은 같은 편으로 들어가요.
+function unqueue(ws){
+  const tk=ws.queue;if(!tk)return send(ws,{t:'queueOff'});
+  const q=queues[tk.mode],i=q.indexOf(tk);if(i>=0)q.splice(i,1);
+  for(const w of tk.ws){w.queue=null;send(w,{t:'queueOff'});notifyFriends(w.p);}
+}
+const tkInfo=w=>({uid:w.p.uid,nick:w.p.nick||'게스트',br:(w.lobby||{}).br||'junchi',pow:(w.lobby||{}).pow||1,tro:(w.lobby||{}).tro||0});
 setInterval(()=>{
   const now=Date.now();
   for(const [mode,q] of Object.entries(queues)){
-    for(let i=q.length-1;i>=0;i--)if(q[i].readyState!==1||!q[i].queue)q.splice(i,1);
+    for(let i=q.length-1;i>=0;i--)if(q[i].ws.some(w=>w.readyState!==1||w.queue!==q[i]))q.splice(i,1);
     if(!q.length)continue;
-    const cap=MODES[mode],first=Math.min(...q.map(w=>w.queue.t0));
-    if(q.length>=cap||now-first>=QUEUE_WAIT){
-      const group=q.splice(0,cap);
-      // 팀 모드: 사람을 두 팀에 번갈아 나눠요. 서바이벌: 앞자리부터.
+    const cap=MODES[mode],team=cap===6,first=Math.min(...q.map(t=>t.t0)),timeUp=now-first>=QUEUE_WAIT;
+    // 먼저 온 표부터 담아요. 팀 모드는 한 팀에 3명까지.
+    const sides=[[],[]],pick=[];let n=0;
+    for(const tk of q){const k=tk.ws.length;if(n+k>cap)continue;
+      if(team){const sd=sides[0].length+k<=3&&(sides[0].length<=sides[1].length||sides[1].length+k>3)?0:sides[1].length+k<=3?1:-1;if(sd<0)continue;sides[sd].push(...tk.ws);}
+      pick.push(tk);n+=k;if(n>=cap)break;}
+    const people=q.reduce((a,t)=>a+t.ws.length,0);
+    if(n>=cap||timeUp){
+      for(const tk of pick)q.splice(q.indexOf(tk),1);
       const slots=Array(cap).fill(null);
-      if(cap===6){const order=[0,3,1,4,2,5];group.forEach((w,k)=>slots[order[k]]=w);}else group.forEach((w,k)=>slots[k]=w);
-      startMatch(mode,slots.map(w=>w?{uid:w.p.uid,nick:w.p.nick||'게스트',br:w.queue.br,pow:w.queue.pow,tro:w.queue.tro}:{bot:true}),false);
-    }else for(const w of q)send(w,{t:'queue',mode,n:q.length,cap,left:Math.max(0,Math.ceil((QUEUE_WAIT-(now-first))/1000))});
+      if(team){sides[0].forEach((w,k)=>slots[k]=w);sides[1].forEach((w,k)=>slots[3+k]=w);}
+      else pick.flatMap(t=>t.ws).forEach((w,k)=>slots[k]=w);
+      startMatch(mode,slots.map(w=>w?tkInfo(w):{bot:true}),false);
+    }else for(const tk of q)for(const w of tk.ws)send(w,{t:'queue',mode,n:Math.min(people,cap),cap,left:Math.max(0,Math.ceil((QUEUE_WAIT-(now-first))/1000))});
   }
 },500);
+
+// ═════════ 팀 (로비 파티 · 최대 3명) ═════════
+const parties=new Map();let partySeq=1;
+function partyView(pt){return {id:pt.id,leader:pt.leader,members:pt.members.map(u=>{const w=online.get(u);return w?{uid:u,...tkInfo(w)}:null;}).filter(Boolean)};}
+function partyPush(pt){const v=partyView(pt);for(const u of pt.members)sendTo(u,{t:'party',party:v});}
+function partyLeave(ws){
+  const pt=ws.party;if(!pt)return;ws.party=null;
+  if(ws.queue)unqueue(ws);
+  pt.members=pt.members.filter(u=>u!==ws.p.uid);send(ws,{t:'partyGone'});
+  if(pt.members.length<2){for(const u of pt.members){const w=online.get(u);if(w){w.party=null;send(w,{t:'partyGone'});}}parties.delete(pt.id);}
+  else{if(pt.leader===ws.p.uid)pt.leader=pt.members[0];for(const u of pt.members)sendTo(u,{t:'toast',msg:(ws.p.nick||'친구')+' 님이 팀에서 나갔어요'});partyPush(pt);}
+}
 
 // ═════════ 대전 (중계) ═════════
 const matches=new Map();let matchSeq=1;
@@ -173,6 +198,7 @@ async function onMsg(ws,raw){
   if(t==='auth'||t==='guest'){
     let p;
     if(t==='auth'){let who;try{who=await verifyToken(o.token);}catch(e){return send(ws,{t:'authFail',msg:'로그인 확인 실패: '+e.message});}p=await loadProfile(who.uid);
+      ws.login=String(who.email||'').endsWith('@users.gunwoo-war.game')?who.email.split('@')[0]:'';
       const nm=cleanNick(who.name);if(nm&&p.nick!==nm){p.nick=nm;await storeProfile(p);}}
     else{const uid='g_'+rndCode(10);p={uid,guest:true,nick:cleanNick(o.nick)||('게스트'+Math.floor(1000+Math.random()*9000)),code:'',friends:[],reqIn:[],reqOut:[]};cache.set(uid,p);}
     const old=online.get(p.uid);if(old&&old!==ws){send(old,{t:'kicked',msg:'다른 곳에서 접속해서 연결이 끊겼어요'});cleanup(old);try{old.close();}catch(e){}}
@@ -225,16 +251,35 @@ async function onMsg(ws,raw){
       const slots=r.slots.map(s=>s?(s.bot?{bot:true}:{uid:s.uid,nick:s.nick,br:s.br,pow:s.pow,tro:s.tro}):null);
       if(slots.filter(Boolean).length<2)return send(ws,{t:'err',msg:'2명 이상(봇 포함) 있어야 시작할 수 있어요'});
       startMatch(r.mode,slots.map(s=>s||{none:true}),true);break;}
-    case 'queue':{if(ws.room)leaveRoom(ws);if(ws.match)return;const mode=MODES[o.mode]?o.mode:'gem';if(ws.queue)unqueue(ws);
-      ws.queue={mode,br:String(o.br||'junchi').slice(0,20),pow:clampInt(o.pow,1,9),tro:clampInt(o.tro,0,1e6),t0:Date.now()};queues[mode].push(ws);
-      send(ws,{t:'queue',mode,n:queues[mode].length,cap:MODES[mode],left:Math.ceil(QUEUE_WAIT/1000)});notifyFriends(p);break;}
+    case 'queue':{if(ws.match)return;const mode=MODES[o.mode]?o.mode:'gem';setLobby(ws,o);
+      const pt=ws.party;if(pt&&pt.leader!==p.uid)return send(ws,{t:'err',msg:'팀장이 플레이를 눌러야 시작해요'});
+      const group=pt?pt.members.map(u=>online.get(u)).filter(w=>w&&!w.match):[ws];
+      for(const w of group){if(w.room)leaveRoom(w);if(w.queue)unqueue(w);}
+      const tk={mode,ws:group,t0:Date.now()};for(const w of group){w.queue=tk;notifyFriends(w.p);}queues[mode].push(tk);
+      const n=queues[mode].reduce((a,t)=>a+t.ws.length,0);
+      for(const w of group)send(w,{t:'queue',mode,n:Math.min(n,MODES[mode]),cap:MODES[mode],left:Math.ceil(QUEUE_WAIT/1000)});break;}
+    case 'lobbyBr':{setLobby(ws,o);if(ws.party)partyPush(ws.party);break;}
+    case 'partyInvite':{const f=String(o.uid||'');if(p.guest||!p.friends.includes(f))return;
+      const fw=online.get(f);if(!fw)return send(ws,{t:'err',msg:'친구가 접속해 있지 않아요'});
+      if(ws.party&&ws.party.members.length>=3)return send(ws,{t:'err',msg:'팀은 3명까지예요'});
+      if(ws.party&&ws.party.members.includes(f))return;
+      sendTo(f,{t:'partyInvite',from:p.uid,nick:p.nick||'친구'});ws.partyInv=ws.partyInv||new Set();ws.partyInv.add(f);send(ws,{t:'toast',msg:'팀 초대를 보냈어요'});break;}
+    case 'partyAccept':{const lw=online.get(String(o.from||''));if(!lw||!lw.partyInv||!lw.partyInv.has(p.uid))return send(ws,{t:'err',msg:'초대가 끝났어요'});
+      lw.partyInv.delete(p.uid);if(ws.match||lw.match)return send(ws,{t:'err',msg:'지금은 들어갈 수 없어요 (게임 중)'});
+      let pt=lw.party;if(pt&&pt.members.length>=3)return send(ws,{t:'err',msg:'팀이 꽉 찼어요'});
+      if(ws.party===pt&&pt)return;if(ws.party)partyLeave(ws);
+      if(!pt){pt={id:'p'+(partySeq++),leader:lw.p.uid,members:[lw.p.uid]};parties.set(pt.id,pt);lw.party=pt;}
+      if(lw.queue)unqueue(lw);if(ws.queue)unqueue(ws);
+      pt.members.push(p.uid);ws.party=pt;setLobby(ws,o);partyPush(pt);sendTo(pt.leader,{t:'toast',msg:'🤝 '+(p.nick||'친구')+' 님이 팀에 들어왔어요'});break;}
+    case 'partyLeave':partyLeave(ws);break;
+    case 'partyKick':{const pt=ws.party;if(!pt||pt.leader!==p.uid)return;const w=online.get(String(o.uid||''));if(w&&w.party===pt&&w!==ws){partyLeave(w);sendTo(w.p.uid,{t:'toast',msg:'팀에서 나왔어요'});}break;}
     case 'unqueue':unqueue(ws);break;
     case 'leaveMatch':leaveMatch(ws,'나감');break;
   }
 }
 function cleanup(ws){
   if(ws._clean)return;ws._clean=true;
-  if(ws.queue)unqueue(ws);if(ws.room)leaveRoom(ws);if(ws.match)leaveMatch(ws,'연결 끊김');
+  if(ws.queue)unqueue(ws);if(ws.party)partyLeave(ws);if(ws.room)leaveRoom(ws);if(ws.match)leaveMatch(ws,'연결 끊김');
   if(ws.p&&online.get(ws.p.uid)===ws){online.delete(ws.p.uid);notifyFriends(ws.p);if(ws.p.guest)cache.delete(ws.p.uid);}
 }
 

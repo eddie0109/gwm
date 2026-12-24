@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>건우스타즈</title>
-<link rel="stylesheet" href="stars.css?v=3">
+<link rel="stylesheet" href="stars.css?v=5">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -20,6 +20,8 @@
 <script src="config.js?v=3"></script>
 
 <!-- 로비 -->
+<!-- 팀 초대할 친구 고르기 -->
+<div id="matePick" class="hide"><div class="mp-box"><b>🤝 팀에 초대할 친구</b><small>같이 플레이를 누르면 같은 팀으로 매칭돼요 (최대 3명)</small><div id="mpList"></div><button class="mini gray" id="mpClose">닫기</button></div></div>
 <section id="lobby" class="scr">
   <header class="topbar">
     <a class="pill back" href="../">← 건우 대전쟁</a>
@@ -31,6 +33,7 @@
     <span class="pill" id="tPP">🔷 0</span>
     <button class="pill icon" id="btnSound" title="소리 (M)">🔊</button>
     <button class="pill icon" id="btnHelp" title="단축키 (H)">⌨</button>
+    <button class="pill icon" id="btnFull" title="전체화면">⛶</button>
   </header>
   <div class="lobby-main">
     <div class="lside">
@@ -40,7 +43,12 @@
       <button class="side" id="btnBox">🎁 건우 박스<kbd>X</kbd><small id="boxCost"></small></button>
     </div>
     <div class="hero">
-      <div class="hero-stage"><canvas id="heroCv" width="300" height="260"></canvas></div>
+      <div class="hero-team">
+        <div class="mate" id="mate0"></div>
+        <div class="hero-stage"><canvas id="heroCv" width="300" height="260"></canvas></div>
+        <div class="mate" id="mate1"></div>
+      </div>
+      <button class="mini gray hide" id="partyLeave">팀 나가기</button>
       <div class="hero-name"><button class="arrow" id="heroPrev">◀</button><b id="heroName"></b><button class="arrow" id="heroNext">▶</button></div>
       <div id="heroInfo"></div>
     </div>
@@ -199,7 +207,7 @@
 
 <div id="toast"></div>
 <div id="invite" class="hide"><p id="invText"></p><div class="row"><button id="invYes">수락</button><button id="invNo" class="gray">거절</button></div></div>
-<script src="stars.js?v=3"></script>
-<script src="net.js?v=4"></script>
+<script src="stars.js?v=5"></script>
+<script src="net.js?v=5"></script>
 </body>
 </html>

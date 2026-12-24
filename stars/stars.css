@@ -162,3 +162,33 @@ button:disabled{filter:grayscale(1) brightness(.75);cursor:not-allowed}
 #invite{position:fixed;right:16px;top:70px;z-index:30;background:#0a1124f2;border:3px solid #ffd84a;border-radius:14px;padding:12px 16px;max-width:300px;animation:rin .3s}
 #invite p{margin:0 0 8px}
 @media (max-width:760px){.room-wrap{grid-template-columns:1fr 200px}.slot{width:96px;min-height:120px;font-size:11px}.slot canvas{width:64px;height:56px}}
+
+/* 로비 팀 자리 */
+.hero-team{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.mate{width:96px;height:130px;flex:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:#ffffff14;border:3px dashed #ffffff44;color:#fff;font-weight:800;transition:.15s;position:relative}
+.mate:hover{background:#ffffff26;transform:translateY(-2px)}
+.mate .plus{font-size:44px;line-height:1;color:#ffd84a;text-shadow:0 3px 0 #0a1124}
+.mate small{font-size:11px;opacity:.8;margin-top:4px}
+.mate.full{border:3px solid #3d8bff;background:linear-gradient(#3d8bff55,#22386e);cursor:default}
+.mate.full b{font-size:12px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mate .x{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#ff4a4a;color:#fff;font-weight:900;cursor:pointer}
+#partyLeave{margin-top:6px}
+#matePick{position:fixed;inset:0;background:#0008;z-index:60;display:flex;align-items:center;justify-content:center}
+#matePick.hide{display:none}
+.mp-box{background:#16234a;border:3px solid #3d8bff;border-radius:18px;padding:16px;width:min(380px,92vw);max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:8px;color:#fff}
+.mp-box>small{opacity:.75}
+@media (max-width:760px),(max-height:520px){.mate{width:64px;height:92px}.mate .plus{font-size:30px}.mate small{display:none}}
+/* 전체화면 버튼 */
+#btnFull{font-size:15px}
+/* 터치 기기: 단축키 표시 숨기기, 낮은 화면(가로 폰)에 맞추기 */
+body.touch kbd{display:none}
+@media (max-height:460px){
+  .topbar{padding:4px 8px;gap:4px}.topbar .pill{padding:4px 9px;font-size:12px}
+  .lobby-main{gap:6px}
+  .side{padding:5px 10px;font-size:13px;margin:0}.side small{font-size:10px}
+  .lside{gap:6px}.rside{gap:6px}
+  .mode-btn{padding:6px}.mode-btn span{font-size:22px}
+  .big.play{padding:8px;font-size:24px}
+  .hero-stage{width:min(170px,100%)}.hero-name{font-size:17px}#heroInfo{font-size:11px}
+}
+body.touch #btnHelp{display:none}
