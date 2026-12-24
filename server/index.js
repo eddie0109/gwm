@@ -1,0 +1,253 @@
+// 건우스타즈 서버
+// 하는 일: ① 건우 대전쟁과 같은 Firebase 로그인 확인 ② 닉네임 · 친구 코드 · 친구 추가 · 접속 상태 · 클라우드 저장
+//          ③ 친선전 방(초대 · 방 코드 · 팀 자리 · 봇 · 채팅) ④ 매칭(최대 20초 기다리고 빈자리는 AI) ⑤ 대전 데이터 중계
+// 대전 계산은 방장(호스트) 브라우저가 하고, 서버는 입력(in)과 화면 상태(snap)를 빠르게 주고받게 중계만 해요.
+'use strict';
+const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
+const {WebSocketServer}=require('ws');
+
+const PORT=+process.env.PORT||10000;
+const PROJECT=process.env.FIREBASE_PROJECT_ID||'gunwoo-war';
+// 접속을 허락할 사이트 주소 (쉼표로 구분). localhost는 개발용으로 항상 허락.
+const ORIGINS=(process.env.ALLOWED_ORIGINS||'https://eddie0109.github.io').split(',').map(s=>s.trim()).filter(Boolean);
+const DEV_FAKE_AUTH=process.env.DEV_FAKE_AUTH==='1'; // 개발 테스트 전용: 'dev:<uid>' 토큰 허용. 실제 서버에서는 절대 켜지 마세요.
+const QUEUE_WAIT=+process.env.QUEUE_WAIT_MS||20000;   // 매칭 최대 대기 시간
+const MODES={gem:6,bounty:6,ko:6,sd:8};                // 모드별 인원
+const log=(...a)=>console.log(new Date().toISOString().slice(11,19),...a);
+
+// ═════════ 저장소: Firestore(서비스 계정이 있으면) 또는 메모리+파일 ═════════
+let fsdb=null;
+if(process.env.FIREBASE_SERVICE_ACCOUNT){
+  try{const admin=require('firebase-admin');let sa=process.env.FIREBASE_SERVICE_ACCOUNT.trim();if(!sa.startsWith('{'))sa=Buffer.from(sa,'base64').toString('utf8');
+    admin.initializeApp({credential:admin.credential.cert(JSON.parse(sa)),projectId:PROJECT});fsdb=admin.firestore();log('저장소: Firestore (stars_users)');}
+  catch(e){log('⚠ FIREBASE_SERVICE_ACCOUNT를 읽지 못했어요. 메모리 저장으로 바꿔요:',e.message);}
+}
+if(!fsdb)log('저장소: 메모리 + data.json (서버가 다시 시작되면 사라질 수 있어요)');
+const FILE=path.join(__dirname,'data.json');
+let mem={};try{mem=JSON.parse(fs.readFileSync(FILE,'utf8'));}catch(e){}
+let fileT=null;const saveFile=()=>{clearTimeout(fileT);fileT=setTimeout(()=>{try{fs.writeFileSync(FILE,JSON.stringify(mem));}catch(e){}},1500);};
+const cache=new Map();
+const COL='stars_users';
+async function loadProfile(uid){
+  if(cache.has(uid))return cache.get(uid);
+  let p=null;
+  if(fsdb){const s=await fsdb.collection(COL).doc(uid).get();p=s.exists?s.data():null;}else p=mem[uid]||null;
+  if(!p){p={uid,nick:'',code:await newCode(),friends:[],reqIn:[],reqOut:[],save:null,tro:0,created:Date.now()};await storeProfile(p);}
+  for(const k of ['friends','reqIn','reqOut'])if(!Array.isArray(p[k]))p[k]=[];
+  cache.set(uid,p);return p;
+}
+async function storeProfile(p){
+  cache.set(p.uid,p);
+  if(p.guest)return;
+  if(fsdb)await fsdb.collection(COL).doc(p.uid).set(p);else{mem[p.uid]=p;saveFile();}
+}
+async function findByCode(code){
+  for(const p of cache.values())if(p.code===code)return p;
+  if(fsdb){const q=await fsdb.collection(COL).where('code','==',code).limit(1).get();if(!q.empty){const p=q.docs[0].data();cache.set(p.uid,p);return p;}return null;}
+  return Object.values(mem).find(p=>p.code===code)||null;
+}
+const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rndCode=n=>Array.from(crypto.randomBytes(n),b=>CODE_CH[b%CODE_CH.length]).join('');
+async function newCode(){for(let i=0;i<20;i++){const c=rndCode(6);if(!(await findByCode(c)))return c;}return rndCode(8);}
+
+// ═════════ Firebase 로그인 토큰 확인 (RS256, Google 공개 인증서) ═════════
+let certs={},certsExp=0;
+async function getCerts(){
+  if(Date.now()<certsExp)return certs;
+  const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+  certs=await r.json();const m=/max-age=(\d+)/.exec(r.headers.get('cache-control')||'');certsExp=Date.now()+(m?+m[1]*1000:3600e3);
+  return certs;
+}
+const b64u=s=>Buffer.from(s.replace(/-/g,'+').replace(/_/g,'/'),'base64');
+async function verifyToken(tok){
+  if(DEV_FAKE_AUTH&&typeof tok==='string'&&tok.startsWith('dev:'))return {uid:tok.slice(4),email:tok.slice(4)+'@dev'};
+  const parts=String(tok||'').split('.');if(parts.length!==3)throw new Error('토큰 형식 오류');
+  const head=JSON.parse(b64u(parts[0]).toString()),body=JSON.parse(b64u(parts[1]).toString());
+  if(head.alg!=='RS256')throw new Error('알고리즘 오류');
+  const cert=(await getCerts())[head.kid];if(!cert)throw new Error('인증서 없음');
+  const ok=crypto.createVerify('RSA-SHA256').update(parts[0]+'.'+parts[1]).verify(cert,b64u(parts[2]));
+  if(!ok)throw new Error('서명 오류');
+  const now=Date.now()/1000;
+  if(body.aud!==PROJECT||body.iss!=='https://securetoken.google.com/'+PROJECT)throw new Error('프로젝트가 달라요');
+  if(!(body.exp>now-30)||!(body.iat<now+300)||!body.sub)throw new Error('만료된 토큰');
+  return {uid:body.sub,email:body.email||''};
+}
+
+// ═════════ 접속 관리 ═════════
+const online=new Map();   // uid -> ws
+const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));};
+const sendTo=(uid,o)=>send(online.get(uid),o);
+const status=uid=>{const ws=online.get(uid);if(!ws)return 'off';if(ws.match)return 'game';if(ws.queue)return 'queue';if(ws.room)return 'room';return 'on';};
+const cleanNick=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12);
+async function friendView(p){
+  const one=async uid=>{const f=await loadProfile(uid);return {uid,nick:f.nick||'이름 없음',code:f.code,tro:f.tro||0,st:status(uid),room:online.get(uid)&&online.get(uid).room?online.get(uid).room.code:null};};
+  return {friends:await Promise.all(p.friends.map(one)),reqIn:await Promise.all(p.reqIn.map(one)),reqOut:await Promise.all(p.reqOut.map(one))};
+}
+async function pushFriends(uid){const ws=online.get(uid);if(!ws||!ws.p||ws.p.guest)return;send(ws,Object.assign({t:'friends'},await friendView(ws.p)));}
+const notifyFriends=p=>{if(p&&!p.guest)for(const f of p.friends)if(online.has(f))pushFriends(f).catch(()=>{});};
+const me=ws=>({uid:ws.p.uid,nick:ws.p.nick,code:ws.p.code,guest:!!ws.p.guest,tro:ws.p.tro||0});
+
+// ═════════ 친선전 방 ═════════
+const rooms=new Map(); // code -> room
+function roomView(r){return {code:r.code,host:r.host,mode:r.mode,slots:r.slots.map(s=>s?(s.bot?{bot:true}:{uid:s.uid,nick:s.nick,br:s.br,pow:s.pow,tro:s.tro}):null),chat:r.chat.slice(-20)};}
+function roomPush(r){for(const s of r.slots)if(s&&!s.bot)sendTo(s.uid,{t:'room',room:roomView(r)});}
+function resizeRoom(r){
+  const cap=MODES[r.mode],old=r.slots,players=old.filter(s=>s&&!s.bot);
+  r.slots=Array(cap).fill(null);
+  // 사람은 원래 자리 근처로, 넘치면 빈자리로
+  for(let i=0;i<Math.min(cap,old.length);i++)if(old[i])r.slots[i]=old[i];
+  for(const p of players)if(!r.slots.includes(p)){const i=r.slots.findIndex(s=>!s);if(i>=0)r.slots[i]=p;else{const j=r.slots.findIndex(s=>s&&s.bot);if(j>=0)r.slots[j]=p;}}
+}
+function leaveRoom(ws){
+  const r=ws.room;if(!r)return;ws.room=null;
+  const i=r.slots.findIndex(s=>s&&!s.bot&&s.uid===ws.p.uid);if(i>=0)r.slots[i]=null;
+  const left=r.slots.filter(s=>s&&!s.bot);
+  if(!left.length){rooms.delete(r.code);}
+  else{if(r.host===ws.p.uid)r.host=left[0].uid;r.chat.push({sys:1,text:(ws.p.nick||'누군가')+' 님이 나갔어요'});roomPush(r);}
+  send(ws,{t:'roomGone'});notifyFriends(ws.p);
+}
+function joinRoom(ws,r,info){
+  if(ws.room===r)return roomPush(r);
+  if(ws.room)leaveRoom(ws);
+  if(ws.queue)unqueue(ws);
+  let i=r.slots.findIndex(s=>!s);if(i<0)i=r.slots.findIndex(s=>s&&s.bot);
+  if(i<0)return send(ws,{t:'err',msg:'방이 꽉 찼어요'});
+  r.slots[i]={uid:ws.p.uid,nick:ws.p.nick||'게스트',br:info.br||'junchi',pow:clampInt(info.pow,1,9),tro:clampInt(info.tro,0,1e6)};
+  ws.room=r;r.chat.push({sys:1,text:(ws.p.nick||'게스트')+' 님이 들어왔어요'});roomPush(r);notifyFriends(ws.p);
+}
+const clampInt=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+
+// ═════════ 매칭 ═════════
+const queues={gem:[],bounty:[],ko:[],sd:[]};
+function unqueue(ws){const q=ws.queue&&queues[ws.queue.mode];if(q){const i=q.indexOf(ws);if(i>=0)q.splice(i,1);}ws.queue=null;send(ws,{t:'queueOff'});notifyFriends(ws.p);}
+setInterval(()=>{
+  const now=Date.now();
+  for(const [mode,q] of Object.entries(queues)){
+    for(let i=q.length-1;i>=0;i--)if(q[i].readyState!==1||!q[i].queue)q.splice(i,1);
+    if(!q.length)continue;
+    const cap=MODES[mode],first=Math.min(...q.map(w=>w.queue.t0));
+    if(q.length>=cap||now-first>=QUEUE_WAIT){
+      const group=q.splice(0,cap);
+      // 팀 모드: 사람을 두 팀에 번갈아 나눠요. 서바이벌: 앞자리부터.
+      const slots=Array(cap).fill(null);
+      if(cap===6){const order=[0,3,1,4,2,5];group.forEach((w,k)=>slots[order[k]]=w);}else group.forEach((w,k)=>slots[k]=w);
+      startMatch(mode,slots.map(w=>w?{uid:w.p.uid,nick:w.p.nick||'게스트',br:w.queue.br,pow:w.queue.pow,tro:w.queue.tro}:{bot:true}),false);
+    }else for(const w of q)send(w,{t:'queue',mode,n:q.length,cap,left:Math.max(0,Math.ceil((QUEUE_WAIT-(now-first))/1000))});
+  }
+},500);
+
+// ═════════ 대전 (중계) ═════════
+const matches=new Map();let matchSeq=1;
+function startMatch(mode,slots,friendly){
+  const players=slots.filter(s=>s&&s.uid);if(!players.length)return;
+  const id='m'+(matchSeq++),host=players[0].uid,m={id,mode,host,friendly,members:new Set(players.map(p=>p.uid)),t0:Date.now()};
+  matches.set(id,m);
+  for(const p of players){const ws=online.get(p.uid);if(!ws){m.members.delete(p.uid);continue;}if(ws.queue){ws.queue=null;}ws.match=m;
+    send(ws,{t:'match',id,mode,host,friendly,you:p.uid,slots});}
+  log('대전 시작',id,mode,friendly?'친선':'매칭',players.length+'명');
+  for(const p of players)notifyFriends(online.get(p.uid)&&online.get(p.uid).p);
+}
+function leaveMatch(ws,why){
+  const m=ws.match;if(!m)return;ws.match=null;m.members.delete(ws.p.uid);
+  if(m.host===ws.p.uid){for(const u of m.members){const w=online.get(u);if(w&&w.match===m){w.match=null;send(w,{t:'hostLeft'});}}matches.delete(m.id);}
+  else sendTo(m.host,{t:'left',uid:ws.p.uid,why:why||''});
+  if(!m.members.size)matches.delete(m.id);
+  notifyFriends(ws.p);
+}
+
+// ═════════ 메시지 처리 ═════════
+async function onMsg(ws,raw){
+  let o;try{o=JSON.parse(raw);}catch(e){return;}
+  const t=o.t;
+  // 대전 중계는 가장 자주 오니까 먼저
+  if(t==='in'||t==='snap'||t==='init'||t==='end'||t==='ev'){
+    const m=ws.match;if(!m)return;
+    if(t==='in'){if(ws.p.uid!==m.host){o.from=ws.p.uid;sendTo(m.host,o);}return;}
+    if(ws.p.uid!==m.host)return;
+    const s=JSON.stringify(o);for(const u of m.members)if(u!==m.host){const w=online.get(u);if(w&&w.readyState===1&&w.match===m)w.send(s);}
+    if(t==='end'){for(const u of m.members){const w=online.get(u);if(w&&w.match===m)w.match=null;}matches.delete(m.id);for(const u of m.members)notifyFriends(online.get(u)&&online.get(u).p);}
+    return;
+  }
+  if(t==='ping')return send(ws,{t:'pong',c:o.c});
+  if(t==='auth'||t==='guest'){
+    let p;
+    if(t==='auth'){let who;try{who=await verifyToken(o.token);}catch(e){return send(ws,{t:'authFail',msg:'로그인 확인 실패: '+e.message});}p=await loadProfile(who.uid);}
+    else{const uid='g_'+rndCode(10);p={uid,guest:true,nick:cleanNick(o.nick)||('게스트'+Math.floor(1000+Math.random()*9000)),code:'',friends:[],reqIn:[],reqOut:[]};cache.set(uid,p);}
+    const old=online.get(p.uid);if(old&&old!==ws){send(old,{t:'kicked',msg:'다른 곳에서 접속해서 연결이 끊겼어요'});cleanup(old);try{old.close();}catch(e){}}
+    ws.p=p;online.set(p.uid,ws);
+    send(ws,{t:'hello',me:me(ws),save:p.guest?null:p.save});
+    if(!p.guest){await pushFriends(p.uid);notifyFriends(p);}
+    return;
+  }
+  if(!ws.p)return send(ws,{t:'err',msg:'먼저 로그인해 주세요'});
+  const p=ws.p;
+  switch(t){
+    case 'nick':{const n=cleanNick(o.nick);if(n.length<2)return send(ws,{t:'err',msg:'닉네임은 2~12자로 해 주세요'});p.nick=n;await storeProfile(p);send(ws,{t:'me',me:me(ws)});notifyFriends(p);
+      if(ws.room){const s=ws.room.slots.find(s=>s&&s.uid===p.uid);if(s)s.nick=n;roomPush(ws.room);}break;}
+    case 'save':{if(p.guest)return;const d=String(o.data||'');if(d.length>60000)return send(ws,{t:'err',msg:'저장 데이터가 너무 커요'});p.save={d,t:+o.time||Date.now()};p.tro=clampInt(o.tro,0,1e7);await storeProfile(p);break;}
+    case 'friendAdd':{
+      if(p.guest)return send(ws,{t:'err',msg:'친구 추가는 로그인해야 쓸 수 있어요'});
+      const code=String(o.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const f=code&&await findByCode(code);
+      if(!f||f.guest)return send(ws,{t:'err',msg:'그 친구 코드를 찾을 수 없어요'});
+      if(f.uid===p.uid)return send(ws,{t:'err',msg:'내 코드예요!'});
+      if(p.friends.includes(f.uid))return send(ws,{t:'err',msg:'이미 친구예요'});
+      if(p.reqIn.includes(f.uid)){return onMsg(ws,JSON.stringify({t:'friendAccept',uid:f.uid}));}
+      if(p.friends.length>=100)return send(ws,{t:'err',msg:'친구는 100명까지예요'});
+      if(!p.reqOut.includes(f.uid))p.reqOut.push(f.uid);if(!f.reqIn.includes(p.uid))f.reqIn.push(p.uid);
+      await storeProfile(p);await storeProfile(f);
+      send(ws,{t:'toast',msg:(f.nick||'친구')+' 님에게 친구 요청을 보냈어요'});await pushFriends(p.uid);
+      sendTo(f.uid,{t:'toast',msg:'🤝 '+(p.nick||'누군가')+' 님이 친구 요청을 보냈어요'});await pushFriends(f.uid);break;}
+    case 'friendAccept':case 'friendDecline':case 'friendRemove':{
+      const f=await loadProfile(String(o.uid||''));if(!f||f.guest)return;
+      const rm=(a,x)=>{const i=a.indexOf(x);if(i>=0)a.splice(i,1);};
+      rm(p.reqIn,f.uid);rm(p.reqOut,f.uid);rm(f.reqIn,p.uid);rm(f.reqOut,p.uid);
+      if(t==='friendAccept'){if(!p.friends.includes(f.uid))p.friends.push(f.uid);if(!f.friends.includes(p.uid))f.friends.push(p.uid);sendTo(f.uid,{t:'toast',msg:'🤝 '+(p.nick||'친구')+' 님과 친구가 됐어요'});}
+      if(t==='friendRemove'){rm(p.friends,f.uid);rm(f.friends,p.uid);}
+      await storeProfile(p);await storeProfile(f);await pushFriends(p.uid);await pushFriends(f.uid);break;}
+    case 'roomCreate':{
+      if(ws.match)return;const mode=MODES[o.mode]?o.mode:'gem';let code;do{code=rndCode(5);}while(rooms.has(code));
+      const r={code,host:p.uid,mode,slots:Array(MODES[mode]).fill(null),chat:[]};rooms.set(code,r);joinRoom(ws,r,o);break;}
+    case 'roomJoin':{const r=rooms.get(String(o.code||'').toUpperCase().trim());if(!r)return send(ws,{t:'err',msg:'방을 찾을 수 없어요 (코드 확인)'});if(ws.match)return;joinRoom(ws,r,o);break;}
+    case 'roomLeave':leaveRoom(ws);break;
+    case 'roomInvite':{const r=ws.room;if(!r)return;const f=String(o.uid||'');if(!p.friends.includes(f))return;
+      if(!online.has(f))return send(ws,{t:'err',msg:'친구가 접속해 있지 않아요'});
+      sendTo(f,{t:'invite',from:p.uid,nick:p.nick||'친구',code:r.code,mode:r.mode});send(ws,{t:'toast',msg:'초대를 보냈어요'});break;}
+    case 'roomSlot':{const r=ws.room;if(!r)return;const i=clampInt(o.i,0,r.slots.length-1),cur=r.slots.findIndex(s=>s&&s.uid===p.uid);
+      if(cur<0||cur===i)return;const tgt=r.slots[i];if(tgt&&!tgt.bot)return;r.slots[i]=r.slots[cur];r.slots[cur]=tgt||null;roomPush(r);break;}
+    case 'roomBot':{const r=ws.room;if(!r||r.host!==p.uid)return;const i=clampInt(o.i,0,r.slots.length-1),s=r.slots[i];if(s&&!s.bot)return;r.slots[i]=s?null:{bot:true};roomPush(r);break;}
+    case 'roomBotsAll':{const r=ws.room;if(!r||r.host!==p.uid)return;const fill=r.slots.some(s=>!s);r.slots=r.slots.map(s=>s&&!s.bot?s:(fill?{bot:true}:null));roomPush(r);break;}
+    case 'roomMode':{const r=ws.room;if(!r||r.host!==p.uid||!MODES[o.mode])return;r.mode=o.mode;resizeRoom(r);roomPush(r);break;}
+    case 'roomBr':{const r=ws.room;if(!r)return;const s=r.slots.find(s=>s&&s.uid===p.uid);if(s){s.br=String(o.br||'junchi').slice(0,20);s.pow=clampInt(o.pow,1,9);s.tro=clampInt(o.tro,0,1e6);roomPush(r);}break;}
+    case 'roomChat':{const r=ws.room;if(!r)return;const text=String(o.text||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,60);if(!text)return;r.chat.push({nick:p.nick||'게스트',text});if(r.chat.length>40)r.chat.splice(0,20);roomPush(r);break;}
+    case 'roomStart':{const r=ws.room;if(!r||r.host!==p.uid)return;
+      const slots=r.slots.map(s=>s?(s.bot?{bot:true}:{uid:s.uid,nick:s.nick,br:s.br,pow:s.pow,tro:s.tro}):null);
+      if(slots.filter(Boolean).length<2)return send(ws,{t:'err',msg:'2명 이상(봇 포함) 있어야 시작할 수 있어요'});
+      startMatch(r.mode,slots.map(s=>s||{none:true}),true);break;}
+    case 'queue':{if(ws.room)leaveRoom(ws);if(ws.match)return;const mode=MODES[o.mode]?o.mode:'gem';if(ws.queue)unqueue(ws);
+      ws.queue={mode,br:String(o.br||'junchi').slice(0,20),pow:clampInt(o.pow,1,9),tro:clampInt(o.tro,0,1e6),t0:Date.now()};queues[mode].push(ws);
+      send(ws,{t:'queue',mode,n:queues[mode].length,cap:MODES[mode],left:Math.ceil(QUEUE_WAIT/1000)});notifyFriends(p);break;}
+    case 'unqueue':unqueue(ws);break;
+    case 'leaveMatch':leaveMatch(ws,'나감');break;
+  }
+}
+function cleanup(ws){
+  if(ws._clean)return;ws._clean=true;
+  if(ws.queue)unqueue(ws);if(ws.room)leaveRoom(ws);if(ws.match)leaveMatch(ws,'연결 끊김');
+  if(ws.p&&online.get(ws.p.uid)===ws){online.delete(ws.p.uid);notifyFriends(ws.p);if(ws.p.guest)cache.delete(ws.p.uid);}
+}
+
+// ═════════ HTTP + WebSocket ═════════
+const server=http.createServer((req,res)=>{
+  res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*'});
+  res.end(JSON.stringify({ok:true,name:'gwstars-server',online:online.size,rooms:rooms.size,matches:matches.size,storage:fsdb?'firestore':'memory'}));
+});
+const okOrigin=o=>!o||ORIGINS.includes(o)||/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+const wss=new WebSocketServer({server,maxPayload:256*1024,verifyClient:info=>okOrigin(info.origin)});
+wss.on('connection',ws=>{
+  ws.alive=true;ws.on('pong',()=>{ws.alive=true;});
+  ws.on('message',d=>{onMsg(ws,d.toString()).catch(e=>{log('오류',e.message);send(ws,{t:'err',msg:'서버 오류: '+e.message});});});
+  ws.on('close',()=>cleanup(ws));ws.on('error',()=>cleanup(ws));
+  send(ws,{t:'welcome',modes:MODES,wait:QUEUE_WAIT});
+});
+setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){cleanup(ws);ws.terminate();continue;}ws.alive=false;try{ws.ping();}catch(e){}}},25000);
+server.listen(PORT,()=>log('건우스타즈 서버 시작 :'+PORT,'허락 주소:',ORIGINS.join(', ')));
