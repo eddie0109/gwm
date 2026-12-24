@@ -44,6 +44,7 @@ const SHEETS={
 };
 // 02-sprites.js의 그림 격자는 전역 const라 window에 안 붙어서 이름으로 직접 찾아요
 const GRIDS={};try{Object.assign(GRIDS,{FISH,CAN,SQUID,DORA,ORB,MACK,SHARK,FROG});}catch(e){}
+try{GRIDS.OCTO=OCTO;}catch(e){}
 const SPR_CACHE={};
 function gridCanvas(b,white){
   const key=b.id+(white?'_w':'');if(SPR_CACHE[key])return SPR_CACHE[key];
@@ -153,7 +154,13 @@ const BR=[
   atk:{type:'burst',n:3,gap:0.07,range:210,spd:920,dmg:380,r:9,reload:1.0,col:'#ffe08a',look:'fist'},
   sup:{type:'wave',range:370,w:62,dmg:1800,kb:180,breaks:true,col:'#ffb02a',name:'대통령의 파동',d:'앞으로 충격파를 보내 벽까지 부숴요.'},
   gad:{type:'shield',t:3,v:0.5,name:'경호원 호출',d:'3초 동안 받는 피해 50% 감소.'},
-  star:{k:'hp',v:0.15,name:'탄핵 불가',d:'최대 체력 15% 증가.'}}
+  star:{k:'hp',v:0.15,name:'탄핵 불가',d:'최대 체력 15% 증가.'}},
+ {id:'octo',name:'문어마법사',rar:'epic',role:'조종사',grid:'OCTO',px:4.3,col:'#b05ad8',acc:'#ffd0f0',hp:3700,spd:172,charge:0.22,
+  desc:'마법 먹물 구슬 3개를 쏘고, 필살기로 적을 한가운데로 끌어당겨요.',
+  atk:{type:'spread',n:3,arc:0.28,range:390,spd:760,dmg:520,r:11,reload:1.35,col:'#c07aff'},
+  sup:{type:'ring',rad:240,dmg:1100,kb:-150,slow:1.6,col:'#9a4ad8',name:'문어 소용돌이',d:'주변 적을 나에게 끌어당기고 느리게 만들어요.'},
+  gad:{type:'invis',t:2.5,name:'먹물 장막',d:'2.5초 동안 투명해져요.'},
+  star:{k:'charge',v:0.3,name:'여덟 다리 마법',d:'필살기가 30% 빨리 차요.'}}
 ];
 const BRM=Object.fromEntries(BR.map(b=>[b.id,b]));
 const POW_MAX=9,GAD_POW=4,STAR_POW=6,HYP_POW=8;
@@ -372,7 +379,7 @@ function fire(u,ang,isSup,frac){
   else if(a.type==='jump'){const d=a.range*frac,p=nearestStand(clamp(u.x+ca*d,TILE*1.5,G.WW-TILE*1.5),clamp(u.y+sa*d,TILE*1.5,G.WH-TILE*1.5),u.r);u.jump={x0:u.x,y0:u.y,tx:p.x,ty:p.y,t:0,dur:0.6,a};}
   else if(a.type==='blink'){let d=a.range*frac,p=null;for(;d>20;d-=12){const nx=u.x+ca*d,ny=u.y+sa*d;if(canStand(nx,ny,u.r)){p={x:nx,y:ny};break;}}
     addFx({k:'ring',x:u.x,y:u.y,t:0,rad:60,col:a.col});if(p){u.x=p.x;u.y=p.y;}aoe(u,u.x,u.y,a.rad,a.dmg,true,{kb:80});addFx({k:'zap',x:u.x,y:u.y,t:0,rad:a.rad,col:a.col});G.shake=0.25;}
-  else if(a.type==='ring'){aoe(u,u.x,u.y,a.rad,a.dmg,true,{kb:a.kb,breaks:a.breaks});addFx({k:'fire',x:u.x,y:u.y,t:0,rad:a.rad,col:a.col});G.shake=0.35;}
+  else if(a.type==='ring'){aoe(u,u.x,u.y,a.rad,a.dmg,true,{kb:a.kb,breaks:a.breaks,slow:a.slow});addFx({k:'fire',x:u.x,y:u.y,t:0,rad:a.rad,col:a.col});G.shake=0.35;}
   else if(a.type==='heal'){const st=u.star&&u.star.k==='zonelong'?1+u.star.v:1;G.zones.push({x:u.x,y:u.y,team:u.team,rad:a.rad,hps:a.hps,t:a.t*st,max:a.t*st});}
   else if(a.type==='wave'){wave(u,ang,a);}
   return true;
@@ -398,8 +405,9 @@ function damage(src,o,base,isSup){
   if(!alive(o))return 0;
   const d=Math.round(base*atkMult(src)*defMult(o));
   o.hp-=d;o.lastHit=G.t;o.hitFlash=0.1;src.dealt+=d;
-  if(!isSup){src.sup=Math.min(1,src.sup+src.c.charge*(src.star&&src.star.k==='charge'?1+src.star.v:1));}
-  if(src.hypOn&&src.hyperT<=0)src.hyp=Math.min(1,src.hyp+d/(src.base*3.2));
+  // 필살기로 맞혀도 필살기 게이지가 차요 (기본 공격의 절반)
+  src.sup=Math.min(1,src.sup+src.c.charge*(isSup?0.5:1)*(src.star&&src.star.k==='charge'?1+src.star.v:1));
+  if(src.hypOn&&src.hyperT<=0)src.hyp=Math.min(1,src.hyp+d/(src.base*2.2));
   if(src.star){const s=src.star;if(s.k==='lifesteal')src.hp=Math.min(src.max,src.hp+d*s.v);if(s.k==='burn'&&!isSup)o.burn={t:2,dps:s.v/2,src};if(s.k==='poison'&&!isSup)o.slow=Math.max(o.slow,s.v);}
   addFx({k:'num',x:o.x+rnd(-10,10),y:o.y-70,t:0,s:d,col:src===G.me?'#fff':o===G.me?'#ff6a6a':'#ffe08a',big:isSup});
   if(o===G.me||src===G.me)sfx('hit');
@@ -422,7 +430,7 @@ function kill(o,src){
 const unitCol=u=>u===G.me?'#5aff6a':foe(u,G.me)?'#ff5a5a':'#5aa8ff';
 function respawn(u){const sp=G.spawns[u.slot%G.spawns.length];u.x=sp.x;u.y=sp.y;u.hp=u.max;u.ammo=3;u.dead=0;u.slow=0;u.burn=null;u.ai.path=[];u.lastHit=-9;}
 function useGadget(u){
-  if(G.net&&G.net.role==='guest'){if(u===G.me&&u.gadOn&&u.gadLeft>0&&u.gadCd<=0)G.cmds.push({c:'gad'});return;}
+  if(G.net&&G.net.role==='guest'){if(u===G.me&&u.gadOn&&u.gadLeft>0&&u.gadCd<=0){G.cmds.push({c:'gad'});return true;}return false;}
   if(!canAct(u)||!u.gadOn||u.gadLeft<=0||u.gadCd>0)return false;
   const gd=u.c.gad;u.gadLeft--;u.gadCd=5;sfx('gadget');
   if(gd.type==='heal'){u.hp=Math.min(u.max,u.hp+u.max*gd.amt);addFx({k:'heal',x:u.x,y:u.y,t:0});}
@@ -436,7 +444,7 @@ function useGadget(u){
   return true;
 }
 function useHyper(u){
-  if(G.net&&G.net.role==='guest'){if(u===G.me&&u.hypOn&&u.hyp>=1)G.cmds.push({c:'hyp'});return;}
+  if(G.net&&G.net.role==='guest'){if(u===G.me&&u.hypOn&&u.hyp>=1){G.cmds.push({c:'hyp'});return true;}return false;}
   if(!canAct(u)||!u.hypOn||u.hyp<1||u.hyperT>0)return false;
   u.hyp=0;u.hyperT=5;u.sup=1;sfx('hyper');addFx({k:'ring',x:u.x,y:u.y,t:0,rad:110,col:'#c05aff'});if(u===G.me)toast('💜 하이퍼차지!');
   return true;
@@ -523,8 +531,14 @@ const MOVE_KEY={w:'up',ㅈ:'up',s:'down',ㄴ:'down',a:'left',ㅁ:'left',d:'right
 // 한글 자판이 켜져 있어도 같은 자리의 키로 알아들어요
 const ACT_KEY={e:'super',ㄷ:'super',q:'gadget',ㅂ:'gadget',f:'hyper',ㄹ:'hyper',r:'autosuper',ㄱ:'autosuper',m:'sound',ㅡ:'sound',b:'brawlers',ㅠ:'brawlers',g:'modes',ㅎ:'modes',t:'road',ㅅ:'road',x:'box',ㅌ:'box',h:'help',ㅗ:'help',u:'upgrade',ㅕ:'upgrade',p:'friendly',ㅔ:'friendly',o:'solo',ㅐ:'solo',l:'account',ㅣ:'account',k:'friends',ㅏ:'friends'};
 const CODE_ACT={KeyE:'super',KeyQ:'gadget',KeyF:'hyper',KeyR:'autosuper',KeyM:'sound',KeyB:'brawlers',KeyG:'modes',KeyT:'road',KeyX:'box',KeyH:'help',KeyU:'upgrade',KeyP:'friendly',KeyO:'solo',KeyL:'account',KeyK:'friends'};
-const moveOf=e=>MOVE_CODE[e.code]||MOVE_KEY[(e.key||'').toLowerCase()];
-const actOf=e=>CODE_ACT[e.code]||ACT_KEY[(e.key||'').toLowerCase()];
+const MOVE_KC={87:'up',38:'up',83:'down',40:'down',65:'left',37:'left',68:'right',39:'right'},ACT_KC={69:'super',81:'gadget',70:'hyper',82:'autosuper'};
+const moveOf=e=>MOVE_CODE[e.code]||MOVE_KEY[(e.key||'').toLowerCase()]||MOVE_KC[e.keyCode];
+const actOf=e=>CODE_ACT[e.code]||ACT_KEY[(e.key||'').toLowerCase()]||(G&&!G.over?ACT_KC[e.keyCode]:null);
+// 키 테스트 (단축키 화면에서 보여요)
+addEventListener('keydown',e=>{const el=document.getElementById('keyTest');if(el)el.textContent='방금 누른 키: '+(e.key||'?')+' · '+(e.code||'코드 없음')+' · '+e.keyCode+' → '+(moveOf(e)?({up:'위',down:'아래',left:'왼쪽',right:'오른쪽'})[moveOf(e)]+'으로 이동':actOf(e)||'쓰이지 않는 키');},true);
+function abilityWhy(k){const u=G.me;
+  if(k==='gad')toast(!u.gadOn?'🔒 가젯은 파워 '+GAD_POW+'부터 써요':u.gadLeft<=0?'가젯을 다 썼어요':u.gadCd>0?'가젯 쿨타임 '+Math.ceil(u.gadCd)+'초':'지금은 쓸 수 없어요');
+  else toast(!u.hypOn?'🔒 하이퍼차지는 파워 '+HYP_POW+'부터 써요':u.hyperT>0?'이미 하이퍼차지 중이에요':u.hyp<1?'💜 하이퍼 게이지 '+Math.floor(u.hyp*100)+'% (적을 맞히면 차요)':'지금은 쓸 수 없어요');}
 const mouse={x:0,y:0,down:false,sup:false,over:null};
 let superHeld=false;
 const touch={move:null,aim:null,sup:null};
@@ -540,8 +554,8 @@ addEventListener('keydown',e=>{
     if(G.paused)return;
     if(act==='super'){superHeld=true;return;}
     if(act==='autosuper'){autoFire(G.me,true);return;}
-    if(act==='gadget'){useGadget(G.me);return;}
-    if(act==='hyper'){useHyper(G.me);return;}
+    if(act==='gadget'){if(useGadget(G.me)===false)abilityWhy('gad');return;}
+    if(act==='hyper'){if(useHyper(G.me)===false)abilityWhy('hyp');return;}
     if(act==='sound'){toggleSound();return;}
     return;
   }
@@ -584,8 +598,8 @@ function ctrlPress(k){
   if(k==='pause')togglePause();
   else if(k==='fs')toggleFull();
   else if(G.paused)return;
-  else if(k==='gad')useGadget(G.me);
-  else if(k==='hyp')useHyper(G.me);
+  else if(k==='gad'){if(useGadget(G.me)===false)abilityWhy('gad');}
+  else if(k==='hyp'){if(useHyper(G.me)===false)abilityWhy('hyp');}
   else if(k==='sup')autoFire(G.me,true);
   else if(k==='atk')autoFire(G.me,false);
 }
