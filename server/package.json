@@ -1,0 +1,13 @@
+{
+  "name": "gwstars-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "건우스타즈 실시간 서버: 로그인 확인 · 친구 · 친선전 방 · 매칭 · 대전 중계",
+  "main": "index.js",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node index.js" },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "ws": "^8.18.0"
+  }
+}
