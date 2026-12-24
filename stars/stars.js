@@ -11,7 +11,19 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angDiff=(a,b)=>{const d=a-b;return Math.atan2(Math.sin(d),Math.cos(d));};
-const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+let isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+// 터치하면 바로 모바일 조작으로 바꿔요 (터치 노트북·태블릿도)
+if(isTouch)document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('touch'));
+addEventListener('touchstart',()=>{if(!isTouch){isTouch=true;document.body.classList.add('touch');}},{passive:true,capture:true});
+// ═════════ 전체화면 ═════════
+const fsEl=document.documentElement,canFS=!!(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen);
+const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function toggleFull(){
+  if(!canFS){toast('아이폰은 Safari 공유 버튼 → 「홈 화면에 추가」로 열면 전체화면이 돼요');return;}
+  if(isFS()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  const r=(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl);
+  Promise.resolve(r).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>toast('전체화면을 열 수 없어요'));
+}
 
 // ═════════ 저장 ═════════
 const SAVE='gwstars_v2';
@@ -570,6 +582,7 @@ addEventListener('mouseup',e=>{if(e.button===2&&mouse.sup){mouse.sup=false;if(in
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function ctrlPress(k){
   if(k==='pause')togglePause();
+  else if(k==='fs')toggleFull();
   else if(G.paused)return;
   else if(k==='gad')useGadget(G.me);
   else if(k==='hyp')useHyper(G.me);
@@ -580,26 +593,29 @@ function ctrlPress(k){
 function layout(){
   const W=cv.clientWidth,H=cv.clientHeight,k=clamp(Math.min(W,H)/420,0.72,1.15)*(isTouch?1:0.85);
   const atk={x:W-100*k-14,y:H-100*k-14,r:62*k};
-  return {k,atk,sup:{x:atk.x-128*k,y:H-62*k-10,r:44*k},gad:{x:atk.x-30*k,y:atk.y-118*k,r:30*k},hyp:{x:atk.x+56*k,y:atk.y-118*k,r:30*k},
-    pause:{x:W-30,y:30,r:20},move:{x:110*k+20,y:H-110*k-14,r:62*k}};
+  return {k,atk,sup:{x:atk.x-140*k,y:H-60*k-12,r:48*k},gad:{x:atk.x-34*k,y:atk.y-124*k,r:30*k},hyp:{x:atk.x+52*k,y:atk.y-124*k,r:30*k},
+    pause:{x:W-30,y:30,r:20},fs:{x:W-78,y:30,r:20},move:{x:110*k+20,y:H-110*k-14,r:62*k}};
 }
-function ctrlHit(x,y){const L=layout();for(const k of ['pause','gad','hyp','sup'])if(Math.hypot(x-L[k].x,y-L[k].y)<=L[k].r+6)return k;return null;}
+function ctrlHit(x,y){const L=layout();for(const k of ['pause','fs','gad','hyp','sup'])if(Math.hypot(x-L[k].x,y-L[k].y)<=L[k].r+6)return k;return null;}
 cv.addEventListener('touchstart',e=>{
   e.preventDefault();if(!inGame())return;
   const L=layout();
   for(const t of e.changedTouches){
     const x=t.clientX,y=t.clientY,c=ctrlHit(x,y);
-    if(c==='pause'||c==='gad'||c==='hyp'){ctrlPress(c);continue;}
+    if(c==='pause'||c==='fs'||c==='gad'||c==='hyp'){ctrlPress(c);continue;}
     if(G.paused)continue;
-    if(c==='sup'&&!touch.sup){touch.sup={id:t.identifier,sx:L.sup.x,sy:L.sup.y,x,y,used:false,ang:0,frac:1};continue;}
-    if(x<cv.clientWidth*0.45){if(!touch.move)touch.move={id:t.identifier,sx:x,sy:y,x,y};}
-    else if(!touch.aim)touch.aim={id:t.identifier,sx:x,sy:y,x,y,used:false,ang:0,frac:1};
+    // 필살기 조이스틱: 버튼에서 끌어서 조준, 그냥 누르면 자동 조준
+    if(c==='sup'&&!touch.sup){touch.sup={id:t.identifier,sx:L.sup.x,sy:L.sup.y,x,y,used:false,ang:0,frac:1,r:L.sup.r*1.5};continue;}
+    // 이동 조이스틱: 왼쪽 화면 어디든 (누른 곳이 가운데)
+    if(x<cv.clientWidth*0.45){if(!touch.move){const near=Math.hypot(x-L.move.x,y-L.move.y)<L.move.r*1.6;touch.move={id:t.identifier,sx:near?L.move.x:x,sy:near?L.move.y:y,x,y};}}
+    // 공격 조이스틱: 버튼 근처면 버튼이 가운데, 아니면 누른 곳이 가운데
+    else if(!touch.aim){const near=Math.hypot(x-L.atk.x,y-L.atk.y)<L.atk.r*1.7;touch.aim={id:t.identifier,sx:near?L.atk.x:x,sy:near?L.atk.y:y,x,y,used:false,ang:0,frac:1,r:L.atk.r};}
   }
 },{passive:false});
 cv.addEventListener('touchmove',e=>{
   e.preventDefault();
   for(const t of e.changedTouches)for(const k of ['move','aim','sup']){const s=touch[k];if(!s||s.id!==t.identifier)continue;s.x=t.clientX;s.y=t.clientY;
-    if(k!=='move'){const dx=s.x-s.sx,dy=s.y-s.sy,l=Math.hypot(dx,dy);if(l>16){s.used=true;s.ang=Math.atan2(dy,dx);s.frac=clamp(l/80,0.12,1);}else s.used=false;}}
+    if(k!=='move'){const dx=s.x-s.sx,dy=s.y-s.sy,l=Math.hypot(dx,dy);if(l>18){s.used=true;s.ang=Math.atan2(dy,dx);s.frac=clamp(l/(s.r||80),0.12,1);}else s.used=false;}}
 },{passive:false});
 function touchEnd(e){
   for(const t of e.changedTouches){
@@ -615,7 +631,7 @@ cv.addEventListener('touchend',touchEnd);cv.addEventListener('touchcancel',touch
 function localInput(u){
   let mx=0,my=0;
   if(keys.up)my-=1;if(keys.down)my+=1;if(keys.left)mx-=1;if(keys.right)mx+=1;
-  if(touch.move){const dx=touch.move.x-touch.move.sx,dy=touch.move.y-touch.move.sy,l=Math.hypot(dx,dy);if(l>8){mx=dx/Math.max(l,55);my=dy/Math.max(l,55);}}
+  if(touch.move){const dx=touch.move.x-touch.move.sx,dy=touch.move.y-touch.move.sy,l=Math.hypot(dx,dy),R0=layout().move.r*0.6;if(l>8){mx=dx/Math.max(l,R0);my=dy/Math.max(l,R0);}}
   if(touch.aim&&touch.aim.used)u.aim=touch.aim.ang;else if(touch.sup&&touch.sup.used)u.aim=touch.sup.ang;else if(!isTouch)u.aim=mouseAim().ang;
   if(mouse.down&&!G.paused)fireAtMouse(false);
   return [mx,my];
@@ -988,11 +1004,14 @@ function drawControls(W,H){
     g.restore();}
   // 필살기
   const s=touch.sup;
-  btn(g,s?{x:s.sx+(s.used?Math.cos(s.ang)*s.frac*24:0),y:s.sy+(s.used?Math.sin(s.ang)*s.frac*24:0),r:L.sup.r}:L.sup,'#e0a020','#ffd84a','⭐',pc?'E · 우클릭':'',me.sup>=1,me.sup);
+  if(s){g.save();g.globalAlpha=0.45;g.fillStyle='#ffd84a44';g.strokeStyle='#ffd84a';g.lineWidth=3;g.beginPath();g.arc(s.sx,s.sy,s.r,0,7);g.fill();g.stroke();g.restore();}
+  btn(g,s?{x:s.sx+(s.used?Math.cos(s.ang)*s.frac*s.r:0),y:s.sy+(s.used?Math.sin(s.ang)*s.frac*s.r:0),r:L.sup.r}:L.sup,'#e0a020','#ffd84a','⭐',pc?'E · 우클릭':'',me.sup>=1,me.sup);
   btn(g,L.gad,me.gadOn?'#3a8a4a':'#444','#7be07b',me.gadOn?'🔧':'🔒',pc?'Q':'',me.gadOn&&me.gadLeft>0&&me.gadCd<=0,me.gadOn?(me.gadCd>0?1-me.gadCd/5:1):null);
   btn(g,L.hyp,me.hypOn?'#7a2ad0':'#444','#c05aff',me.hypOn?'💜':'🔒',pc?'F':'',me.hypOn&&me.hyp>=1,me.hypOn?me.hyp:null);
   if(me.gadOn){g.font='bold 12px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('×'+me.gadLeft,L.gad.x+L.gad.r*0.75,L.gad.y-L.gad.r*0.7);}
   btn(g,L.pause,'#0a1124','#fff','⏸',pc?'':'',true,null);
+  btn(g,L.fs,'#0a1124','#fff',isFS()?'🗗':'⛶','',true,null);
+  if(isTouch&&H>W*1.05){g.fillStyle='#0a1124dd';rr(g,W/2-150,H*0.3,300,60,14);g.fill();hudText('📱 가로로 돌리면 더 편해요',W/2,H*0.3+38,17,'#ffd84a');}
 }
 function drawScoreboard(W,H){
   const list=G.units.slice().sort((a,b)=>a.team-b.team||b.kills-a.kills),w=Math.min(520,W-40),h=40+list.length*26,x=W/2-w/2,y=H/2-h/2;
@@ -1227,7 +1246,9 @@ function netMatch(m,you){
 }
 let pendingNet=null,pendingT=0;
 function netInit(o){if(!pendingNet)return;const n=pendingNet;pendingNet=null;clearTimeout(pendingT);n.init=o.init;newGame(n);}
-window.GWGAME={buildSnap,applySnap,hostInput,hostPlayerLeft,guestEnd,hostGone,netMatch,netInit,get G(){return G;},get cur(){return cur;},show,toast,sfx,
+// 제작자 계정: 모든 캐릭터 · 최대 파워 (바뀐 게 있으면 true)
+function creatorUnlock(){let ch=false;for(const b of BR){if(!owns(b.id)){P.own.push(b.id);ch=true;}if(powOf(b.id)<POW_MAX){P.pow[b.id]=POW_MAX;ch=true;}}if(ch){save();refreshLobby();}return ch;}
+window.GWGAME={creatorUnlock,toggleFull,buildSnap,applySnap,hostInput,hostPlayerLeft,guestEnd,hostGone,netMatch,netInit,get G(){return G;},get cur(){return cur;},show,toast,sfx,
   P,BR,BRM,MODES,save,powOf,tro,totalTro,paintIcon,onImages,refreshLobby,startSolo,RAR};
 
 // ═════════ 로비 캐릭터 (빙글빙글 대기 모션) ═════════
