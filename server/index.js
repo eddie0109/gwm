@@ -60,7 +60,7 @@ async function getCerts(){
 }
 const b64u=s=>Buffer.from(s.replace(/-/g,'+').replace(/_/g,'/'),'base64');
 async function verifyToken(tok){
-  if(DEV_FAKE_AUTH&&typeof tok==='string'&&tok.startsWith('dev:'))return {uid:tok.slice(4),email:tok.slice(4)+'@dev'};
+  if(DEV_FAKE_AUTH&&typeof tok==='string'&&tok.startsWith('dev:')){const [uid,name]=tok.slice(4).split('|');return {uid,email:uid+'@dev',name:name||''};}
   const parts=String(tok||'').split('.');if(parts.length!==3)throw new Error('토큰 형식 오류');
   const head=JSON.parse(b64u(parts[0]).toString()),body=JSON.parse(b64u(parts[1]).toString());
   if(head.alg!=='RS256')throw new Error('알고리즘 오류');
@@ -70,7 +70,8 @@ async function verifyToken(tok){
   const now=Date.now()/1000;
   if(body.aud!==PROJECT||body.iss!=='https://securetoken.google.com/'+PROJECT)throw new Error('프로젝트가 달라요');
   if(!(body.exp>now-30)||!(body.iat<now+300)||!body.sub)throw new Error('만료된 토큰');
-  return {uid:body.sub,email:body.email||''};
+  // name = 건우 대전쟁 닉네임(Firebase 계정 displayName). 없으면 아이디 앞부분
+  const em=body.email||'';return {uid:body.sub,email:em,name:body.name||(em.endsWith('@users.gunwoo-war.game')?em.split('@')[0]:'')};
 }
 
 // ═════════ 접속 관리 ═════════
@@ -171,7 +172,8 @@ async function onMsg(ws,raw){
   if(t==='ping')return send(ws,{t:'pong',c:o.c});
   if(t==='auth'||t==='guest'){
     let p;
-    if(t==='auth'){let who;try{who=await verifyToken(o.token);}catch(e){return send(ws,{t:'authFail',msg:'로그인 확인 실패: '+e.message});}p=await loadProfile(who.uid);}
+    if(t==='auth'){let who;try{who=await verifyToken(o.token);}catch(e){return send(ws,{t:'authFail',msg:'로그인 확인 실패: '+e.message});}p=await loadProfile(who.uid);
+      const nm=cleanNick(who.name);if(nm&&p.nick!==nm){p.nick=nm;await storeProfile(p);}}
     else{const uid='g_'+rndCode(10);p={uid,guest:true,nick:cleanNick(o.nick)||('게스트'+Math.floor(1000+Math.random()*9000)),code:'',friends:[],reqIn:[],reqOut:[]};cache.set(uid,p);}
     const old=online.get(p.uid);if(old&&old!==ws){send(old,{t:'kicked',msg:'다른 곳에서 접속해서 연결이 끊겼어요'});cleanup(old);try{old.close();}catch(e){}}
     ws.p=p;online.set(p.uid,ws);

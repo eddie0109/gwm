@@ -89,6 +89,7 @@
     <input id="acId" placeholder="아이디 (영문 소문자·숫자·_ 4~16자)" autocomplete="username" autocapitalize="off">
     <input id="acPw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
     <input id="acPw2" class="hide" type="password" placeholder="비밀번호 확인" autocomplete="new-password">
+    <input id="acNickUp" class="hide" maxlength="12" placeholder="닉네임 (2~12자, 건우 대전쟁과 같이 써요)">
     <button class="big" id="acGo">로그인</button>
     <p class="msg" id="acMsg"></p>
     <p class="note">로그인하지 않아도 게스트로 매칭은 할 수 있어요. 친구·친선전 초대·클라우드 저장은 로그인해야 돼요.</p>
@@ -97,6 +98,7 @@
     <p>로그인한 아이디: <b id="acWho"></b></p>
     <p>내 친구 코드: <b class="code" id="acCode"></b></p>
     <label>닉네임 <input id="acNick" maxlength="12" placeholder="2~12자"></label>
+    <p class="note">닉네임은 <b>건우 대전쟁과 같아요.</b> 여기서 바꾸면 건우 대전쟁 계정 닉네임도 같이 바뀌어요.</p>
     <div class="row"><button id="acNickGo">닉네임 바꾸기</button><button id="acLogout">로그아웃</button></div>
     <p class="msg" id="acMsg2"></p>
   </div>
@@ -198,6 +200,6 @@
 <div id="toast"></div>
 <div id="invite" class="hide"><p id="invText"></p><div class="row"><button id="invYes">수락</button><button id="invNo" class="gray">거절</button></div></div>
 <script src="stars.js?v=3"></script>
-<script src="net.js?v=3"></script>
+<script src="net.js?v=4"></script>
 </body>
 </html>

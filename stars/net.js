@@ -23,8 +23,8 @@ async function rest(url,body,form){
 }
 function keep(j,uid){auth={uid:uid||j.localId||j.user_id,idToken:j.idToken||j.id_token,refresh:j.refreshToken||j.refresh_token,exp:Date.now()+((+j.expiresIn||+j.expires_in||3600)-120)*1000,email:j.email||(auth&&auth.email)||''};
   try{localStorage.setItem(REST_KEY,JSON.stringify(auth));}catch(e){}return auth;}
-async function token(){
-  if(!auth)return null;if(Date.now()<auth.exp)return auth.idToken;
+async function token(fresh){
+  if(!auth)return null;if(!fresh&&Date.now()<auth.exp)return auth.idToken;
   const j=await rest('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refresh),true);
   return keep(j,auth.uid).idToken;
 }
@@ -43,7 +43,7 @@ function connect(){
   try{ws=new WebSocket(SERVER);}catch(e){return scheduleRetry();}
   const my=ws;
   my.onopen=async()=>{retry=0;
-    try{const tk=await token();if(tk)send({t:'auth',token:tk});else send({t:'guest',nick:GM.P.nick||''});}
+    try{const tk=await token(true).catch(()=>token());if(tk)send({t:'auth',token:tk});else send({t:'guest',nick:GM.P.nick||''});}
     catch(e){send({t:'guest',nick:GM.P.nick||''});}};
   my.onmessage=e=>{let o;try{o=JSON.parse(e.data);}catch(x){return;}onMsg(o);};
   my.onclose=()=>{if(ws!==my)return;ws=null;const was=state;setState('off');me=me&&Object.assign(me,{});
@@ -65,7 +65,7 @@ function onMsg(o){
     case 'left':GM.hostPlayerLeft(o.uid);return;
     case 'hostLeft':GM.hostGone();return;
     case 'welcome':return;
-    case 'hello':me=o.me;setState('ready');syncSave(o.save);if(!me.guest&&!me.nick)askNick();refreshAccount();return;
+    case 'hello':me=o.me;setState('ready');syncSave(o.save);refreshAccount();return;
     case 'me':me=o.me;refreshAccount();GM.toast('닉네임: '+me.nick);return;
     case 'authFail':GM.toast('⚠ '+o.msg);auth=null;try{localStorage.removeItem(REST_KEY);}catch(e){}send({t:'guest',nick:GM.P.nick||''});return;
     case 'kicked':GM.toast(o.msg);retry=99;return;
@@ -94,7 +94,7 @@ function pushSave(){if(!ready()||!me||me.guest)return;const P=GM.P,d=JSON.string
 
 // ═════════ 계정 화면 ═════════
 let upMode=false;
-function setUp(on){upMode=on;$('acTabIn').classList.toggle('on',!on);$('acTabUp').classList.toggle('on',on);$('acPw2').classList.toggle('hide',!on);$('acGo').textContent=on?'회원가입':'로그인';$('acMsg').textContent='';}
+function setUp(on){upMode=on;$('acTabIn').classList.toggle('on',!on);$('acTabUp').classList.toggle('on',on);$('acPw2').classList.toggle('hide',!on);$('acNickUp').classList.toggle('hide',!on);$('acGo').textContent=on?'회원가입':'로그인';$('acMsg').textContent='';}
 $('acTabIn').onclick=()=>setUp(false);$('acTabUp').onclick=()=>setUp(true);
 $('acGo').onclick=async()=>{
   const id=$('acId').value.trim().toLowerCase(),pw=$('acPw').value,m=$('acMsg');
@@ -102,12 +102,19 @@ $('acGo').onclick=async()=>{
   if(pw.length<6)return m.textContent='⚠ 비밀번호는 6자 이상이에요.';
   if(upMode&&pw!==$('acPw2').value)return m.textContent='⚠ 비밀번호 확인이 달라요.';
   m.textContent=upMode?'가입하는 중…':'로그인 중…';
+  const nick=$('acNickUp').value.trim().slice(0,12);
   try{const j=await rest(IT+(upMode?'accounts:signUp':'accounts:signInWithPassword')+'?key='+FB_KEY,{email:id+'@'+ID_DOMAIN,password:pw,returnSecureToken:true});keep(j);
+    if(upMode){const u=await rest(IT+'accounts:update?key='+FB_KEY,{idToken:auth.idToken,displayName:nick||id,returnSecureToken:true}).catch(()=>null);if(u&&u.idToken)keep(u,auth.uid);}
     m.textContent='✅ 로그인했어요!';$('acPw').value=$('acPw2').value='';reconnect();}
   catch(e){m.textContent='⚠ '+e.message;}
 };
 $('acPw').addEventListener('keydown',e=>{if(e.code==='Enter')$('acGo').click();});
-$('acNickGo').onclick=()=>{const n=$('acNick').value.trim();if(n.length<2)return $('acMsg2').textContent='닉네임은 2~12자예요';send({t:'nick',nick:n});GM.P.nick=n;GM.save();};
+// 닉네임은 건우 대전쟁 계정 닉네임(displayName)과 같아요. 여기서 바꾸면 계정 닉네임도 같이 바뀌어요.
+$('acNickGo').onclick=async()=>{const n=$('acNick').value.trim(),m=$('acMsg2');if(n.length<2)return m.textContent='닉네임은 2~12자예요';
+  m.textContent='바꾸는 중…';
+  try{const u=await rest(IT+'accounts:update?key='+FB_KEY,{idToken:await token(),displayName:n,returnSecureToken:true});if(u.idToken)keep(u,auth.uid);
+    send({t:'nick',nick:n});GM.P.nick=n;GM.save();m.textContent='✅ 건우 대전쟁 계정 닉네임도 「'+n+'」(으)로 바뀌었어요 (건우 대전쟁은 다시 로그인하면 반영돼요)';}
+  catch(e){m.textContent='⚠ '+e.message;}};
 $('acLogout').onclick=()=>{logout();refreshAccount();GM.toast('로그아웃했어요');};
 function refreshAccount(){
   const inn=!!(me&&!me.guest);
