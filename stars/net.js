@@ -228,7 +228,7 @@ function queue(mode){
   if(!ready())return GM.startSolo();
   if(party&&me&&party.leader!==me.uid){GM.toast('팀장이 플레이를 누르면 같이 시작해요 👑');return;}
   send({t:'queue',mode:mode||GM.P.mode,...myBr()});
-  queueInfo={mode:mode||GM.P.mode,n:1,cap:GM.MODES[mode||GM.P.mode].team?6:8,left:20};renderQueue();
+  queueInfo={mode:mode||GM.P.mode,n:1,cap:GM.MODES[mode||GM.P.mode].team?6:8,left:10};renderQueue();
 }
 function renderQueue(){
   if(!queueInfo)return;if(GM.cur!=='queue')GM.show('queue');
@@ -267,7 +267,7 @@ function lobbyRefresh(){
   // 내 캐릭터가 바뀌면 팀원에게 알려요
   if(ready()){const b=myBr(),k=b.br+b.pow;if(k!==lastBr){lastBr=k;send({t:'lobbyBr',...b});}}
   const lead=!party||!me||party.leader===me.uid,pb=$('btnPlay');if(pb)pb.classList.toggle('wait',!lead);
-  const sub=$('playSub');if(sub)sub.textContent=!lead?'팀장이 시작해요 👑':ready()?(party?'팀 '+party.members.length+'명 · 같은 팀으로 매칭':'온라인 매칭 (최대 20초)'):'봇과 대전 (오프라인)';
+  const sub=$('playSub');if(sub)sub.textContent=!lead?'팀장이 시작해요 👑':ready()?(party?'팀 '+party.members.length+'명 · 같은 팀으로 매칭':'온라인 매칭 (최대 10초)'):'봇과 대전 (오프라인)';
   const n=friends.reqIn.length,bd=$('frBadge');if(bd){bd.textContent=n;bd.classList.toggle('hide',!n);}
 }
 

@@ -1,6 +1,6 @@
 // 건우스타즈 서버
 // 하는 일: ① 건우 대전쟁과 같은 Firebase 로그인 확인 ② 닉네임 · 친구 코드 · 친구 추가 · 접속 상태 · 클라우드 저장
-//          ③ 친선전 방(초대 · 방 코드 · 팀 자리 · 봇 · 채팅) ④ 매칭(최대 20초 기다리고 빈자리는 AI) ⑤ 대전 데이터 중계
+//          ③ 친선전 방(초대 · 방 코드 · 팀 자리 · 봇 · 채팅) ④ 매칭(최대 10초 기다리고 빈자리는 AI) ⑤ 대전 데이터 중계
 // 대전 계산은 방장(호스트) 브라우저가 하고, 서버는 입력(in)과 화면 상태(snap)를 빠르게 주고받게 중계만 해요.
 'use strict';
 const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
@@ -11,7 +11,7 @@ const PROJECT=process.env.FIREBASE_PROJECT_ID||'gunwoo-war';
 // 접속을 허락할 사이트 주소 (쉼표로 구분). localhost는 개발용으로 항상 허락.
 const ORIGINS=(process.env.ALLOWED_ORIGINS||'https://eddie0109.github.io').split(',').map(s=>s.trim()).filter(Boolean);
 const DEV_FAKE_AUTH=process.env.DEV_FAKE_AUTH==='1'; // 개발 테스트 전용: 'dev:<uid>' 토큰 허용. 실제 서버에서는 절대 켜지 마세요.
-const QUEUE_WAIT=+process.env.QUEUE_WAIT_MS||20000;   // 매칭 최대 대기 시간
+const QUEUE_WAIT=+process.env.QUEUE_WAIT_MS||10000;   // 매칭 최대 대기 시간
 const MODES={gem:6,bounty:6,ko:6,sd:8};                // 모드별 인원
 const log=(...a)=>console.log(new Date().toISOString().slice(11,19),...a);
 
