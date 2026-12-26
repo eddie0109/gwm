@@ -152,15 +152,15 @@ const BR=[
   gad:{type:'stun',rad:170,t:1.1,name:'햄스터 포효',d:'주변 적을 1.1초 동안 기절시켜요.'},
   star:{k:'rage',v:0.3,name:'분노',d:'체력이 40% 아래면 공격력 30% 증가.'}},
  {id:'yujun',name:'이유준',rar:'myth',role:'지원가',sheet:'yujun',hp:3500,spd:186,charge:0.28,col:'#6a8ac8',
-  desc:'깃발로 팀을 응원하는 지원가.',
-  atk:{type:'shot',range:320,spd:820,dmg:780,r:10,reload:1.2,col:'#ffd84a',look:'flag'},
+  desc:'깃발로 팀을 응원하는 지원가. 기본 공격을 맞히면 주변 아군이 400 회복해요.',
+  atk:{type:'shot',range:320,spd:820,dmg:780,r:10,reload:1.2,col:'#ffd84a',look:'flag',cheer:400,cheerR:280},
   sup:{type:'heal',rad:175,hps:560,t:5,name:'응원 깃발',d:'5초 동안 주변 팀원을 계속 회복시켜요.'},
   gad:{type:'teamheal',amt:1300,rad:280,name:'힘내라!',d:'주변 팀원과 나를 1300 회복.'},
   star:{k:'zonelong',v:0.6,name:'끝없는 응원',d:'응원 깃발이 60% 오래 버텨요.'}},
  {id:'eunha',name:'은하',rar:'leg',role:'투척수',sheet:'eunha',hp:3300,spd:170,charge:0.25,col:'#8a5aff',
   desc:'별을 불러 떨어뜨리는 은하의 마법사.',
   atk:{type:'lob',range:350,dmg:900,rad:68,slow:0,reload:2.1,col:'#a07aff',look:'star'},
-  sup:{type:'rain',range:380,n:6,dmg:1050,rad:80,area:120,breaks:true,col:'#6a3aff',name:'유성우',d:'목표 지점 주변에 별똥별 6개를 연달아 떨어뜨려요.'},
+  sup:{type:'rain',range:380,n:8,dmg:1050,rad:100,area:210,breaks:true,col:'#6a3aff',name:'유성우',d:'목표 지점 주변 넓은 범위에 별똥별 8개를 연달아 떨어뜨려요.'},
   gad:{type:'slowaura',rad:260,t:2.5,name:'중력장',d:'주변 적을 2.5초 동안 느리게 만들어요.'},
   star:{k:'blast',v:0.25,name:'초신성',d:'기본 공격 폭발 범위가 25% 넓어져요.'}},
  {id:'president',name:'건우건우 대통령',rar:'leg',role:'암살자',sheet:'president',hp:4400,spd:198,charge:0.11,col:'#2b3a6a',
@@ -1097,6 +1097,7 @@ function updateShots(dt){
         if(o.reflectT>0&&!s.genki&&!s.ghost&&Math.hypot(o.x-s.x,o.y-14-s.y)<=o.r+s.r+14){s.vx=-s.vx;s.vy=-s.vy;s.owner=o;s.team=o.team;s.hit=new Set([o]);s.left=s.range;s.back=false;s.ret=false;s.homing=0;addFx({k:'spark',x:s.x,y:s.y,t:0,col:'#ff8ad0'});break;}
         if(Math.hypot(o.x-s.x,o.y-14-s.y)<=o.r+s.r+6){s.hit.add(o);
           let fall=s.falloff?0.5+0.5*Math.max(0,s.left/s.range):1;if(!s.sup&&s.owner.star&&s.owner.star.k==='longshot')fall*=1+s.owner.star.v*clamp(1-s.left/s.range,0,1);damage(s.owner,o,s.dmg*fall,s.sup);
+          if(!s.sup&&s.owner.c.atk.cheer){const w=s.owner,a=w.c.atk;for(const m of G.units)if(m!==w&&!foe(m,w)&&alive(m)&&dist(m,w)<=a.cheerR&&m.hp<m.max){m.hp=Math.min(m.max,m.hp+a.cheer);addFx({k:'heal',x:m.x,y:m.y,t:0});addFx({k:'num',x:m.x,y:m.y-60,t:0,s:'+'+a.cheer,col:'#5aff8a'});}}
           if(s.hook&&alive(o))pullTo(o,s.owner,70);
           if(s.kbs&&alive(o))knock(o,{x:s.x-s.vx,y:s.y+14-s.vy},s.kbs);
           addFx({k:'spark',x:s.x,y:s.y,t:0,col:s.col});if(!s.pierce){s.done=true;break;}}}
