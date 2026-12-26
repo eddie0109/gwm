@@ -130,10 +130,12 @@ function unqueue(ws){
 const tkInfo=w=>({uid:w.p.uid,nick:w.p.nick||'게스트',br:(w.lobby||{}).br||'junchi',pow:(w.lobby||{}).pow||1,tro:(w.lobby||{}).tro||0});
 setInterval(()=>{
   const now=Date.now();
+  // 로비에서 쉬고 있는 다른 사람(경기·매칭 중이 아님)이 없으면 기다리지 않고 바로 시작해요
+  let idle=0;for(const w of online.values())if(w.readyState===1&&!w.match&&!w.queue&&!w.watch)idle++;
   for(const [mode,q] of Object.entries(queues)){
     for(let i=q.length-1;i>=0;i--)if(q[i].ws.some(w=>w.readyState!==1||w.queue!==q[i]))q.splice(i,1);
     if(!q.length)continue;
-    const cap=MODES[mode],team=cap===6,first=Math.min(...q.map(t=>t.t0)),timeUp=now-first>=QUEUE_WAIT;
+    const cap=MODES[mode],team=cap===6,first=Math.min(...q.map(t=>t.t0)),timeUp=now-first>=QUEUE_WAIT||(idle===0&&now-first>=800);
     // 먼저 온 표부터 담아요. 팀 모드는 한 팀에 3명까지.
     const sides=[[],[]],pick=[],duo=mode==='duo',pairs=[[],[],[],[]];let n=0;
     for(const tk of q){const k=tk.ws.length;if(n+k>cap)continue;

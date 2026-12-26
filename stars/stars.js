@@ -286,7 +286,7 @@ const BR=[
  {id:'steamtrain',name:'증기기관차 건우통',rar:'leg',role:'탱커',icon:'train',iw:88,ih:42,px:0.56,col:'#2e323c',acc:'#ffd23a',hp:7200,spd:172,charge:0.26,
   desc:'건우통이 올라탄 증기기관차. 짧게 들이받아 적을 밀어내고, 필살기로 벽을 부수며 폭주해요.',
   atk:{type:'ram',dist:150,time:0.2,range:150,dmg:1050,kb:90,reload:1.25,col:'#ffd23a'},
-  sup:{type:'express',t:1.8,spd:470,dmg:4000,range:500,name:'폭주 기관차',d:'1.8초 동안 조준하는 방향으로 폭주해요. 벽을 부수고 부딪힌 적을 크게 날려 버려요. 폭주로 적을 쓰러뜨리면 필살기가 다시 꽉 차요.'},
+  sup:{type:'express',t:1.8,spd:470,dmg:2000,range:500,name:'폭주 기관차',d:'1.8초 동안 조준하는 방향으로 폭주해요. 벽을 부수고 부딪힌 적을 크게 날려 버려요. 폭주로 적을 쓰러뜨리면 필살기가 다시 꽉 차요.'},
   gad:{type:'whistle',rad:230,t:2,name:'기적 소리',d:'뿌우~! 주변 적을 밀어내고 2초 동안 느리게 만들어요.'},
   star:{k:'boiler',v:0.15,name:'달아오른 보일러',d:'움직이는 동안 받는 피해가 15% 줄어요.'}},
  {id:'acidtube',name:'황산 시험관',rar:'epic',role:'투척수',icon:'acid',iw:64,ih:64,px:0.55,col:'#7aff5a',acc:'#e8fff0',hp:2900,spd:178,charge:0.24,
