@@ -85,10 +85,10 @@ const RAR={basic:{n:'기본',c:'#b9cad8'},rare:{n:'희귀',c:'#5ad06a'},sup:{n:'
 // atk 기본 공격 · sup 필살기 · gad 가젯(파워 4) · star 스타 파워(파워 6) · 하이퍼차지(파워 8)
 const BR=[
  {id:'junchi',name:'준치',rar:'basic',role:'슈터',grid:'FISH',px:3.1,hp:3400,spd:182,charge:0.25,
-  desc:'썩어도 준치! 멀리 날아가는 생선 가시를 쏴요.',
-  atk:{type:'shot',range:430,spd:980,dmg:820,r:9,reload:1.3,col:'#e6eef8',look:'bone'},
-  sup:{type:'fan',n:5,arc:0.5,range:500,spd:900,dmg:950,r:11,pierce:true,col:'#8fc0ff',look:'bone',name:'가시 폭풍',d:'관통하는 가시 5개를 부채꼴로 쏴요.'},
-  gad:{type:'heal',amt:0.3,name:'썩어도 준치',d:'체력을 30% 회복해요.'},
+  desc:'썩어도 준치! 옆으로 넓은 파도를 앞으로 밀어 보내요.',
+  atk:{type:'shot',range:400,spd:760,dmg:760,r:34,reload:1.3,pierce:true,col:'#5ac8ff',look:'surf'},
+  sup:{type:'surf',time:1.3,mult:2.3,dmg:1100,kb:150,col:'#5ac8ff',name:'파도타기',d:'1.3초 동안 파도를 타고 빠르게 달리며 부딪힌 적에게 피해를 주고 밀쳐 내요.'},
+  gad:{type:'geyser',rad:420,delay:1,boom:80,dmg:750,t:3,n:2,name:'물기둥',d:'주변 적 발밑과 무작위 위치 2곳에 물기둥이 1초 뒤 터져요. 3초 동안 1초마다 무작위 물기둥 2개가 더 솟아요.'},
   star:{k:'armor',v:0.12,name:'은빛 비늘',d:'받는 피해가 12% 줄어요.'}},
  {id:'gtong',name:'건우통',rar:'basic',role:'탱커',grid:'CAN',px:5,hp:6400,spd:170,charge:0.06,
   desc:'든든한 휴지통. 가까이서 쓰레기를 한 움큼 뿌려요.',
@@ -382,7 +382,7 @@ function makeUnit(id,team,slot,pow){
   const cc=star&&star.k==='reach'?Object.assign({},c,{atk:Object.assign({},c.atk,{range:Math.round(c.atk.range*(1+star.v))})}):star&&star.k==='blast'?Object.assign({},c,{atk:Object.assign({},c.atk,{rad:Math.round(c.atk.rad*(1+star.v))})}):c;
   return {id,c:cc,team,slot,pow,star,gadOn:pow>=GAD_POW,hypOn:pow>=HYP_POW,x:sp.x,y:sp.y,r:22,hp:max,max,base:max,ammo:3,reload:0,fireCd:0,sup:0,hyp:0,hyperT:0,
     aim:G.spawns.length>6?0:(team===0?-Math.PI/2:Math.PI/2),gems:0,cubes:0,bounty:2,dead:0,out:false,lastHit:-9,lastShot:-9,
-    slow:0,stun:0,shieldT:0,shieldV:0,speedT:0,speedV:0,invisT:0,spawnT:0,spinT:0,spinTick:0,rageT:0,inflT:0,vampT:0,glideT:0,dodgeT:0,markT:0,rootT:0,anchorT:0,nacreCd:0,lsUsed:false,burn:null,dash:null,jump:null,burst:null,
+    slow:0,stun:0,shieldT:0,shieldV:0,speedT:0,speedV:0,invisT:0,spawnT:0,spinT:0,spinTick:0,rageT:0,inflT:0,vampT:0,glideT:0,surfT:0,dodgeT:0,markT:0,rootT:0,anchorT:0,nacreCd:0,lsUsed:false,burn:null,dash:null,jump:null,burst:null,
     gadLeft:3,gadCd:0,anim:Math.random()*3,atkT:0,moving:false,face:1,vx:0,vy:0,hitFlash:0,kills:0,deaths:0,dealt:0,
     ai:{t:0,path:[],goal:null,strafe:Math.random()<0.5?1:-1,err:0,skill:0.5,mode:'roam'}};
 }
@@ -412,7 +412,7 @@ function nearestStand(x,y,r){
 // ═════════ 전투 ═════════
 function atkMult(u){let m=powMult(u.pow)*(1+0.1*u.cubes);if(u.hyperT>0)m*=1.2;if(u.rageT>0)m*=1.4;if(u.star&&u.star.k==='rage'&&u.hp<u.max*0.4)m*=1+u.star.v;return m;}
 function defMult(o){let m=1;if(o.shieldT>0)m*=1-o.shieldV;if(o.hyperT>0)m*=0.8;if(o.star&&o.star.k==='armor')m*=1-o.star.v;return m;}
-function canAct(u){return alive(u)&&!u.dash&&!u.jump&&!(u.glideT>0)&&u.stun<=0&&G&&G.intro<=0&&G.round.between<=0;}
+function canAct(u){return alive(u)&&!u.dash&&!u.jump&&!(u.glideT>0)&&!(u.surfT>0)&&u.stun<=0&&G&&G.intro<=0&&G.round.between<=0;}
 // frac: 던지기·점프·순간이동 거리 비율(0~1)
 function fire(u,ang,isSup,frac){
   if(G.net&&G.net.role==='guest'){ // 손님은 방장에게 명령만 보내요
@@ -441,6 +441,7 @@ function fire(u,ang,isSup,frac){
   else if(a.type==='heal'){const st=u.star&&u.star.k==='zonelong'?1+u.star.v:1;G.zones.push({x:u.x,y:u.y,team:u.team,rad:a.rad,hps:a.hps,t:a.t*st,max:a.t*st});}
   else if(a.type==='wave'){wave(u,ang,a);}
   else if(a.type==='spin'){u.spinT=a.t;u.spinTick=0;}
+  else if(a.type==='surf'){u.surfT=a.time;u.surfHit=new Set();u.kb=null;addFx({k:'ring',x:u.x,y:u.y,t:0,rad:70,col:a.col});}
   else if(a.type==='glide'){u.glideT=a.time;u.kb=null;addFx({k:'ring',x:u.x,y:u.y,t:0,rad:70,col:a.col});}
   else if(a.type==='turret'){const d=Math.min(120,a.range*frac),p=nearestStand(u.x+ca*d,u.y+sa*d,18);G.zones.push({kind:'turret',x:p.x,y:p.y,team:u.team,rad:a.rad,t:a.t,max:a.t,owner:u,tick:0.3,ang});}
   else if(a.type==='clamp'){const d=a.range*frac;G.zones.push({kind:'clamp',x:u.x+ca*d,y:u.y+sa*d,team:u.team,rad:a.rad,t:a.delay+0.5,max:a.delay+0.5,owner:u,tick:a.delay,done:false});}
@@ -523,7 +524,7 @@ function kill(o,src){
   if(G.M.respawn){o.dead=G.M.respawn;}else{o.out=true;if(G.mode==='sd')G.place.push(o);}
 }
 const unitCol=u=>u===G.me?'#5aff6a':foe(u,G.me)?'#ff5a5a':'#5aa8ff';
-function respawn(u){const sp=G.spawns[u.slot%G.spawns.length];u.x=sp.x;u.y=sp.y;u.hp=u.max;u.ammo=3;u.dead=0;u.slow=0;u.burn=null;u.ai.path=[];u.lastHit=-9;u.spawnT=5;u.stun=0;u.kb=null;u.lsUsed=false;u.rootT=0;u.markT=0;u.glideT=0;if(u===G.me)toast('🛡 부활! 5초 동안 무적');}
+function respawn(u){const sp=G.spawns[u.slot%G.spawns.length];u.x=sp.x;u.y=sp.y;u.hp=u.max;u.ammo=3;u.dead=0;u.slow=0;u.burn=null;u.ai.path=[];u.lastHit=-9;u.spawnT=5;u.stun=0;u.kb=null;u.lsUsed=false;u.rootT=0;u.markT=0;u.glideT=0;u.surfT=0;if(u===G.me)toast('🛡 부활! 5초 동안 무적');}
 function useGadget(u){
   if(G.net&&G.net.role==='guest'){if(u===G.me&&u.gadOn&&u.gadLeft>0&&u.gadCd<=0){G.cmds.push({c:'gad'});return true;}return false;}
   if(!canAct(u)||!u.gadOn||u.gadLeft<=0||u.gadCd>0)return false;
@@ -535,6 +536,8 @@ function useGadget(u){
   else if(gd.type==='speed'){u.speedT=gd.t;u.speedV=gd.v;}
   else if(gd.type==='leap'){const an=u.moving?Math.atan2(u.vy,u.vx):u.aim,p=nearestStand(clamp(u.x+Math.cos(an)*gd.dist,TILE*1.5,G.WW-TILE*1.5),clamp(u.y+Math.sin(an)*gd.dist,TILE*1.5,G.WH-TILE*1.5),u.r);u.jump={x0:u.x,y0:u.y,tx:p.x,ty:p.y,t:0,dur:0.35,a:null};}
   else if(gd.type==='teamheal'){for(const o of G.units)if(!foe(o,u)&&alive(o)&&dist(o,u)<=gd.rad){o.hp=Math.min(o.max,o.hp+gd.amt);addFx({k:'heal',x:o.x,y:o.y,t:0});}addFx({k:'ring',x:u.x,y:u.y,t:0,rad:gd.rad,col:'#7be07b'});}
+  else if(gd.type==='geyser'){let n=0;for(const o of G.units)if(foe(o,u)&&alive(o)&&visibleTo(o,u)&&dist(o,u)<=gd.rad){G.zones.push({kind:'geyser',x:o.x,y:o.y,team:u.team,rad:gd.boom,t:gd.delay+0.4,max:gd.delay+0.4,owner:u,tick:gd.delay});n++;}
+    G.zones.push({kind:'geyserGen',x:u.x,y:u.y,team:u.team,rad:gd.rad,t:gd.t,max:gd.t,owner:u,tick:0});}
   else if(gd.type==='dodge'){u.dodgeT=gd.t;addFx({k:'ring',x:u.x,y:u.y,t:0,rad:60,col:'#9ae0ff'});}
   else if(gd.type==='flare'){for(const o of G.units)if(foe(o,u)&&alive(o)&&dist(o,u)<=gd.rad){damage(u,o,gd.dmg,false);o.burn={t:gd.burn,dps:300,src:u};}addFx({k:'fire',x:u.x,y:u.y,t:0,rad:gd.rad,col:'#ff7a3a'});G.shake=0.25;}
   else if(gd.type==='mark'){const t=G.units.filter(o=>foe(o,u)&&alive(o)&&visibleTo(o,u)&&dist(o,u)<=gd.range).sort((p,q)=>dist(p,u)-dist(q,u))[0];
@@ -614,8 +617,8 @@ function botThink(u,dt){
     const lead=(u.c.atk.spd?d/u.c.atk.spd:0.55)*ai.skill,fx=tgt.x+tgt.vx*lead,fy=tgt.y+tgt.vy*lead;
     const ang=Math.atan2(fy-u.y,fx-u.x)+ai.err,dd=Math.hypot(fx-u.x,fy-u.y);
     const sp=u.c.sup,supR=sp.range||sp.rad||sp.dist||200;
-    const selfSup=sp.type==='spin'||sp.type==='buff'||sp.type==='inflate'||sp.type==='guard',noLos=sp.type==='lob'||sp.type==='jump'||sp.type==='rain'||sp.type==='vortex'||sp.type==='clamp'||sp.type==='turret'||sp.type==='glide'||selfSup;
-    if(u.sup>=1&&sp.type!=='heal'&&d<=(selfSup?sp.rad*0.9:sp.type==='wall'?260:sp.type==='glide'?420:supR+20)&&(noLos||los(u,tgt))&&Math.random()<dt*3*(0.25+ai.skill))fire(u,ang,true,dd/(sp.range||supR));
+    const selfSup=sp.type==='spin'||sp.type==='buff'||sp.type==='inflate'||sp.type==='guard',noLos=sp.type==='lob'||sp.type==='jump'||sp.type==='rain'||sp.type==='vortex'||sp.type==='clamp'||sp.type==='turret'||sp.type==='glide'||sp.type==='surf'||selfSup;
+    if(u.sup>=1&&sp.type!=='heal'&&d<=(selfSup?sp.rad*0.9:sp.type==='wall'?260:sp.type==='glide'||sp.type==='surf'?380:supR+20)&&(noLos||los(u,tgt))&&Math.random()<dt*3*(0.25+ai.skill))fire(u,ang,true,dd/(sp.range||supR));
     if(d<=range+tgt.r&&(lob||los(u,tgt))&&u.ammo>=1&&Math.random()<dt*(0.8+ai.skill*4))fire(u,ang,false,dd/range);
     u.aim=ang;
     if(u.gadOn&&u.gadLeft>0&&u.gadCd<=0&&Math.random()<dt*2){const gt=u.c.gad.type;
@@ -625,7 +628,7 @@ function botThink(u,dt){
       else if((gt==='stun'||gt==='push'||gt==='slowaura'||gt==='nova'||gt==='emp'||gt==='vamp'||gt==='slime')&&d<180)useGadget(u);
       else if((gt==='grab'||gt==='swap')&&d<250&&d>90)useGadget(u);
       else if((gt==='flare'||gt==='rally')&&d<200)useGadget(u);
-      else if(gt==='mark'&&d<450)useGadget(u);
+      else if((gt==='mark'||gt==='geyser')&&d<400)useGadget(u);
       else if((gt==='dodge'||gt==='anchor')&&(lowHp||u.stun>0||u.rootT>0||u.slow>0))useGadget(u);}
     if(u.hypOn&&u.hyp>=1&&d<450)useHyper(u);
   }else if(ai.box&&G.mode==='sd'&&canAct(u)){
@@ -698,7 +701,7 @@ function autoTarget(u,range){
 }
 function aimPoint(u,t,a){
   const vx=t.moving===false?0:clamp(t.svx??t.vx??0,-400,400),vy=t.moving===false?0:clamp(t.svy??t.vy??0,-400,400),ty0=0;
-  if(a.type==='melee'||a.type==='ring'||a.type==='heal'||a.type==='spin'||a.type==='buff'||a.type==='inflate'||a.type==='guard'||a.type==='glide'||(!vx&&!vy))return {x:t.x,y:t.y+ty0};
+  if(a.type==='melee'||a.type==='ring'||a.type==='heal'||a.type==='spin'||a.type==='buff'||a.type==='inflate'||a.type==='guard'||a.type==='glide'||a.type==='surf'||(!vx&&!vy))return {x:t.x,y:t.y+ty0};
   let time;
   if(a.type==='lob'||a.type==='jump'||a.type==='rain'||a.type==='vortex'||a.type==='clamp')time=a.type==='lob'?(a.big?0.75:0.6):0.55;
   else if(a.type==='dash')time=(a.time||0.3)*Math.min(1,dist(t,u)/(a.dist||300));
@@ -826,6 +829,15 @@ function update(dt){
       if(d.a.trail&&(!d.lx||Math.hypot(u.x-d.lx,u.y-d.ly)>40)){d.lx=u.x;d.ly=u.y;G.zones.push({kind:'fire',x:u.x,y:u.y,team:u.team,rad:42,t:d.a.tt,max:d.a.tt,dps:d.a.dps,owner:u,tick:0});}
       for(const o of G.units)if(foe(o,u)&&alive(o)&&!d.hit.has(o)&&dist(o,u)<u.r+o.r+10){d.hit.add(o);damage(u,o,d.a.dmg,true);knock(o,u,d.a.kb);}
       if(d.t>=d.time)u.dash=null;}
+    else if(u.surfT>0){
+      let mx=0,my=0;
+      if(u.remote){const I=G.inputs[u.remote]||{};mx=I.mx||0;my=I.my||0;}else if(!u.bot)[mx,my]=localInput(u);else [mx,my]=botThink(u,dt);
+      let l=Math.hypot(mx,my);if(l<0.1){mx=Math.cos(u.aim);my=Math.sin(u.aim);l=1;}
+      const a=u.c.sup,s2=u.c.spd*a.mult*dt/l;moveUnit(u,mx*s2,my*s2);if(Math.abs(mx)>0.1)u.face=mx<0?-1:1;u.aim=Math.atan2(my,mx);
+      u.surfT-=dt;if(Math.random()<dt*30)addFx({k:'splash',x:u.x-mx/l*20+rnd(-10,10),y:u.y+rnd(-6,6),t:0,rad:22,col:'#9ae0ff'});
+      for(const o of G.units)if(foe(o,u)&&alive(o)&&!u.surfHit.has(o)&&dist(o,u)<u.r+o.r+18){u.surfHit.add(o);damage(u,o,a.dmg,true);knock(o,u,a.kb);addFx({k:'spark',x:o.x,y:o.y-14,t:0,col:'#fff'});}
+      if(u.surfT<=0)u.surfT=0;
+    }
     else if(u.glideT>0){
       let mx=0,my=0;
       if(u.remote){const I=G.inputs[u.remote]||{};mx=I.mx||0;my=I.my||0;}else if(!u.bot)[mx,my]=localInput(u);else [mx,my]=botThink(u,dt);
@@ -862,6 +874,9 @@ function update(dt){
     if(z.kind==='turret'){z.tick-=dt;if(z.tick<=0&&z.owner){const t=G.units.filter(o=>foe(o,{team:z.team})&&alive(o)&&o.glideT<=0&&dist(o,z)<=z.rad&&visibleToTeam(o,z.team)&&los(z,o)).sort((p,q)=>dist(p,z)-dist(q,z))[0];
         if(t){z.tick=z.owner.c.sup.rate;const an=Math.atan2(t.y-z.y,t.x-z.x);z.ang=an;G.shots.push({x:z.x+Math.cos(an)*20,y:z.y-30+Math.sin(an)*20,vx:Math.cos(an)*1300,vy:Math.sin(an)*1300,left:z.rad+40,range:z.rad+40,dmg:z.owner.c.sup.dmg,r:7,col:'#ffe27a',owner:z.owner,team:z.team,hit:new Set(),look:'beam',t:0,sup:true});}else z.tick=0.2;}continue;}
     if(z.kind==='clamp'){z.tick-=dt;if(z.tick<=0&&!z.done&&z.owner){z.done=true;const a=z.owner.c.sup;for(const o of G.units)if(foe(o,{team:z.team})&&alive(o)&&dist(o,z)<=z.rad+o.r&&o.anchorT<=0){damage(z.owner,o,a.dmg,true);o.rootT=a.t;}addFx({k:'land',x:z.x,y:z.y,t:0,rad:z.rad,col:'#ffd0e0'});G.shake=0.3;}continue;}
+    if(z.kind==='geyserGen'){z.tick-=dt;if(z.tick<=0&&z.owner){z.tick=1;const gd=z.owner.c.gad;for(let i=0;i<gd.n;i++){const an=Math.random()*Math.PI*2,rr=60+Math.random()*(z.rad*0.7),p=nearestStand(z.owner.x+Math.cos(an)*rr,z.owner.y+Math.sin(an)*rr,10);
+        G.zones.push({kind:'geyser',x:p.x,y:p.y,team:z.team,rad:gd.boom,t:gd.delay+0.4,max:gd.delay+0.4,owner:z.owner,tick:gd.delay});}}continue;}
+    if(z.kind==='geyser'){z.tick-=dt;if(z.tick<=0&&!z.done&&z.owner){z.done=true;aoe(z.owner,z.x,z.y,z.rad,z.owner.c.gad.dmg,false,{});for(const o of G.units)if(foe(o,{team:z.team})&&alive(o)&&Math.hypot(o.x-z.x,o.y-z.y)<=z.rad+o.r)o.stun=Math.max(o.stun,0.3);addFx({k:'splash',x:z.x,y:z.y,t:0,rad:z.rad,col:'#5ac8ff'});G.shake=Math.max(G.shake,0.15);}continue;}
     if(z.kind==='fire'){z.tick-=dt;if(z.tick<=0){z.tick=0.33;for(const o of G.units)if(foe(o,{team:z.team})&&alive(o)&&dist(o,z)<=z.rad+o.r&&z.owner)damage(z.owner,o,z.dps*0.33,true);}continue;}
     if(z.kind==='slime'){for(const u of G.units)if(foe(u,{team:z.team})&&alive(u)&&dist(u,z)<=z.rad)u.slow=Math.max(u.slow,0.4);continue;}
     for(const u of G.units)if(!foe(u,{team:z.team})&&alive(u)&&dist(u,z)<=z.rad)u.hp=Math.min(u.max,u.hp+z.hps*dt);}
@@ -1089,6 +1104,7 @@ function drawUnit(u){
   const state=u.atkT>0||u.dash?'attack':u.moving?'walk':'idle';
   const inf=u.inflT>0?1+0.7*(1-u.inflT/(u.c.sup.t||0.8)):1;
   drawBrawler(g,u.c,u.x,u.y+12-z,face,state,u.atkT>0?0.38-u.atkT:u.anim,inf,u.hitFlash>0||(u.inflT>0&&Math.sin(G.t*40)>0),hidden?0.5:u.invisT>0?0.3:1);
+  if(u.surfT>0){g.save();g.translate(u.x,u.y+10);g.rotate(u.aim||0);g.fillStyle='#2a8ae0cc';g.beginPath();g.ellipse(-10,0,44,18,0,0,7);g.fill();g.strokeStyle='#e8fbff';g.lineWidth=4;g.beginPath();g.arc(-30,0,22,-1.2,1.2);g.stroke();g.restore();}
   if(u.dodgeT>0){g.save();g.globalAlpha=0.5;g.strokeStyle='#9ae0ff';g.lineWidth=3;for(let i=0;i<2;i++){g.beginPath();g.ellipse(u.x,u.y-22,34+i*8+Math.sin(G.t*12+i)*3,44+i*8,0,0,7);g.stroke();}g.restore();}
   if(u.markT>0){g.save();g.strokeStyle='#ff3a3a';g.lineWidth=3;g.translate(u.x,u.y-24);g.rotate(G.t*2);g.beginPath();g.arc(0,0,34,0,7);g.stroke();for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(26,0);g.lineTo(42,0);g.stroke();}g.restore();}
   if(u.rootT>0){g.save();g.fillStyle='#e8b8c8';g.strokeStyle='#5a2a3a';g.lineWidth=2;g.beginPath();g.ellipse(u.x,u.y+10,30,10,0,0,7);g.fill();g.stroke();g.restore();}
@@ -1128,7 +1144,7 @@ function drawAim(){
   const ty=a.type;let line=null;
   g.beginPath();
   if(ty==='lob'||ty==='jump'||ty==='blink'||ty==='rain'||ty==='vortex'||ty==='clamp'){const d=a.range*frac,ex=Math.cos(ang)*d,ey=Math.sin(ang)*d+14;g.arc(ex,ey,a.rad,0,7);line=[ex,ey];}
-  else if(ty==='ring'||ty==='heal'||ty==='spin'||ty==='buff'||ty==='inflate'||ty==='guard'||ty==='glide'||ty==='turret'){g.arc(0,14,a.rad,0,7);}
+  else if(ty==='ring'||ty==='heal'||ty==='spin'||ty==='buff'||ty==='inflate'||ty==='guard'||ty==='glide'||ty==='turret'||ty==='surf'){g.arc(0,14,a.rad,0,7);}
   else if(ty==='wall'){const c=Math.cos(ang),s2=Math.sin(ang),cx=c*a.range,cy=s2*a.range,hw=TILE*1.5,hd=TILE/2;g.moveTo(cx-s2*hw-c*hd,cy+c*hw-s2*hd);g.lineTo(cx+s2*hw-c*hd,cy-c*hw-s2*hd);g.lineTo(cx+s2*hw+c*hd,cy-c*hw+s2*hd);g.lineTo(cx-s2*hw+c*hd,cy+c*hw+s2*hd);g.closePath();}
   else if(ty==='melee'){g.moveTo(0,0);g.arc(0,0,a.range,ang-a.arc/2,ang+a.arc/2);g.closePath();}
   else if(ty==='spread'||ty==='fan'||ty==='flame'){g.moveTo(0,0);g.arc(0,0,a.range,ang-a.arc/2-0.05,ang+a.arc/2+0.05);g.closePath();}
@@ -1157,6 +1173,7 @@ function drawShots(){
     else if(s.look==='trash'){g.rotate(s.t*14);g.fillStyle=s.col;g.fillRect(-6,-6,12,12);g.fillStyle='#5f7f99';g.fillRect(-6,-6,12,4);}
     else if(s.look==='flame'){const q=1-s.left/s.range;g.globalAlpha=1-q*0.6;g.fillStyle='#ffe08a';g.beginPath();g.arc(0,0,s.r*(0.6+q),0,7);g.fill();g.fillStyle=s.col;g.globalAlpha*=0.7;g.beginPath();g.arc(-4,0,s.r*(0.9+q),0,7);g.fill();}
     else if(s.look==='flag'){g.fillStyle='#8a5a2a';g.fillRect(-14,-1,22,3);g.fillStyle=s.col;g.fillRect(4,-9,12,9);g.fillStyle='#e0402a';g.fillRect(4,-9,12,3);}
+    else if(s.look==='surf'){const q=1-s.left/s.range;g.globalAlpha=1-q*0.5;g.fillStyle='#2a8ae0aa';g.beginPath();g.ellipse(-6,0,14,s.r+6,0,0,7);g.fill();g.fillStyle='#7ad8ff';g.beginPath();g.ellipse(0,0,10,s.r,0,0,7);g.fill();g.strokeStyle='#ffffff';g.lineWidth=4;g.beginPath();g.ellipse(4,0,8,s.r-2,0,-1.3,1.3);g.stroke();for(let i=-2;i<=2;i++){g.fillStyle='#e8fbff';g.beginPath();g.arc(10,i*s.r*0.4,3,0,7);g.fill();}}
     else if(s.look==='disc'){g.rotate(s.t*20);g.fillStyle=s.col;g.beginPath();g.ellipse(0,0,s.r+2,s.r-3,0,0,7);g.fill();g.fillStyle='#ffffffaa';g.fillRect(-s.r,-1,s.r*2,2);}
     else if(s.look==='pearl'){g.fillStyle='#fff2f6';g.shadowColor='#ffb0d0';g.shadowBlur=10;g.beginPath();g.arc(0,0,s.r,0,7);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(-4,-4,4,0,7);g.fill();}
     else if(s.look==='fist'){g.fillStyle=s.col;g.shadowColor='#ffb02a';g.shadowBlur=8;g.beginPath();g.arc(0,0,s.r,0,7);g.fill();g.fillStyle='#fff8';g.fillRect(-14,-2,10,4);}
@@ -1175,6 +1192,11 @@ function drawFx(){
       g.fillStyle='#0008';g.fillRect(-18,-50,36,5);g.fillStyle=!foe({team:z.team},G.me)?'#5aa8ff':'#ff5a5a';g.fillRect(-18,-50,36*q,5);g.restore();continue;}
     if(z.kind==='clamp'){g.save();g.translate(z.x,z.y);const q=1-z.t/z.max,op=q<0.75?1-q/0.75:0;g.globalAlpha=0.35;g.fillStyle='#ffd0e0';g.beginPath();g.ellipse(0,0,z.rad,z.rad*0.75,0,0,7);g.fill();g.globalAlpha=0.95;g.fillStyle='#e8b8c8';g.strokeStyle='#5a2a3a';g.lineWidth=4;
       for(const sd of [-1,1]){g.beginPath();g.ellipse(0,sd*z.rad*0.45*op,z.rad*0.9,z.rad*0.35,0,sd<0?Math.PI:0,sd<0?Math.PI*2:Math.PI);g.closePath();g.fill();g.stroke();}g.restore();continue;}
+    if(z.kind==='geyserGen')continue;
+    if(z.kind==='geyser'){g.save();const q=1-z.t/z.max,arm=Math.min(1,q/0.71);
+      if(q<0.71){g.globalAlpha=0.35+0.25*Math.sin(G.t*20);g.fillStyle='#5ac8ff';g.beginPath();g.ellipse(z.x,z.y,z.rad*arm,z.rad*arm*0.7,0,0,7);g.fill();g.globalAlpha=0.9;g.strokeStyle='#e8fbff';g.lineWidth=3;g.beginPath();g.ellipse(z.x,z.y,z.rad,z.rad*0.7,0,0,7);g.stroke();}
+      else{const k=(q-0.71)/0.29,h=160*(1-k*0.5);g.globalAlpha=1-k;const gr=g.createLinearGradient(0,z.y-h,0,z.y);gr.addColorStop(0,'#e8fbff');gr.addColorStop(1,'#2a9ae8');g.fillStyle=gr;g.fillRect(z.x-26,z.y-h,52,h);g.fillStyle='#e8fbff';g.beginPath();g.arc(z.x,z.y-h,30,0,7);g.fill();}
+      g.restore();continue;}
     if(z.kind==='fire'){g.save();const q=z.t/z.max;g.globalAlpha=0.55*Math.min(1,q*3);for(let i=0;i<3;i++){g.fillStyle=i?'#ffb03a':'#ff5a1a';g.beginPath();g.ellipse(z.x+Math.sin(G.t*9+i*2+z.x)*6,z.y-i*10-Math.abs(Math.sin(G.t*12+i+z.y))*8,z.rad*(0.8-i*0.22),z.rad*(0.55-i*0.15),0,0,7);g.fill();}g.restore();continue;}
     if(z.kind==='slime'){g.save();g.globalAlpha=0.45;g.fillStyle='#7ad04a';g.beginPath();g.ellipse(z.x,z.y,z.rad,z.rad*0.75,0,0,7);g.fill();g.globalAlpha=0.7;g.fillStyle='#b8f07a';for(let i=0;i<6;i++){const a=i*1.05+z.x;g.beginPath();g.arc(z.x+Math.cos(a)*z.rad*0.55,z.y+Math.sin(a)*z.rad*0.4+Math.sin(G.t*3+i)*3,6,0,7);g.fill();}g.restore();continue;}g.save();g.globalAlpha=0.22+0.08*Math.sin(G.t*6);g.fillStyle='#7be07b';g.beginPath();g.arc(z.x,z.y,z.rad,0,7);g.fill();g.globalAlpha=0.8;g.strokeStyle='#7be07b';g.lineWidth=3;g.beginPath();g.arc(z.x,z.y,z.rad*(1-(z.t%1)),0,7);g.stroke();g.globalAlpha=1;
     g.fillStyle='#8a5a2a';g.fillRect(z.x-2,z.y-56,4,56);g.fillStyle='#ffd84a';g.fillRect(z.x+2,z.y-56,26,16);g.fillStyle='#e0402a';g.fillRect(z.x+2,z.y-56,26,5);g.restore();}
@@ -1559,7 +1581,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('btn');}
 
 // ═════════ 온라인 대전: 방장 ↔ 손님 동기화 ═════════
 // 방장 브라우저가 계산하고 0.05초마다 상태(snap)를 보내요. 손님은 이동·조준(in)과 공격 명령을 보내요.
-const SYNC=['x','y','hp','max','ammo','reload','sup','hyp','hyperT','shieldT','invisT','slow','dead','out','gems','cubes','bounty','atkT','aim','face','moving','z','kills','deaths','dealt','gadLeft','gadCd','lastShot','lastHit','vx','vy','hitFlash','stun','speedT','speedV','spawnT','spinT','rageT','inflT','vampT','glideT','dodgeT','markT','rootT','anchorT'];
+const SYNC=['x','y','hp','max','ammo','reload','sup','hyp','hyperT','shieldT','invisT','slow','dead','out','gems','cubes','bounty','atkT','aim','face','moving','z','kills','deaths','dealt','gadLeft','gadCd','lastShot','lastHit','vx','vy','hitFlash','stun','speedT','speedV','spawnT','spinT','rageT','inflT','vampT','glideT','surfT','dodgeT','markT','rootT','anchorT'];
 const r1=v=>typeof v==='number'?Math.round(v*100)/100:v;
 function buildSnap(){
   const s={t:r1(G.t),time:r1(G.time),score:G.score,cd:G.cd,gas:G.gas,round:G.round,gem:r1(G.gemTimer),feed:G.feed,done:G.done,
@@ -1598,7 +1620,7 @@ function guestUpdate(dt){
   if(alive(me)&&!G.paused&&G.intro<=0)[mx,my]=localInput(me);
   // 내 캐릭터는 바로 움직여요 (예측). 방장 위치와 많이 다르면 천천히 맞춰요 → 손님도 방장처럼 반응이 빨라요
   if(me.tx!=null){
-    const err=Math.hypot(me.tx-me.x,me.ty-me.y),special=me.dead>0||me.out||me.dash||(me.z||0)>1||me.stun>0||me.glideT>0||me.rootT>0;
+    const err=Math.hypot(me.tx-me.x,me.ty-me.y),special=me.dead>0||me.out||me.dash||(me.z||0)>1||me.stun>0||me.glideT>0||me.surfT>0||me.rootT>0;
     const l=Math.hypot(mx,my);
     if(special||err>220){me.x=me.tx;me.y=me.ty;}
     else{
