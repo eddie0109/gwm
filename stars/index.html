@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>건우스타즈</title>
-<link rel="stylesheet" href="stars.css?v=5">
+<link rel="stylesheet" href="stars.css?v=7">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -22,6 +22,10 @@
 <!-- 로비 -->
 <!-- 팀 초대할 친구 고르기 -->
 <div id="matePick" class="hide"><div class="mp-box"><b>🤝 팀에 초대할 친구</b><small>같이 플레이를 누르면 같은 팀으로 매칭돼요 (최대 3명)</small><div id="mpList"></div><button class="mini gray" id="mpClose">닫기</button></div></div>
+<!-- 등장 컷씬 -->
+<div id="cutscene" class="hide"><canvas id="cutCv"></canvas>
+  <div class="cut-txt"><div id="cutTag"></div><div class="cut-name"><b id="cutName"></b><span id="cutRar"></span></div><div id="cutRole"></div><div id="cutLine"></div><small>눌러서 계속</small></div>
+</div>
 <section id="lobby" class="scr">
   <header class="topbar">
     <a class="pill back" href="../">← 건우 대전쟁</a>
@@ -41,6 +45,8 @@
       <button class="side" id="btnRoad">🏆 트로피 로드<kbd>T</kbd></button>
       <button class="side" id="btnFriendly">🎮 친선전<kbd>P</kbd><small>친구와 방 만들기</small></button>
       <button class="side" id="btnBox">🎁 건우 박스<kbd>X</kbd><small id="boxCost"></small></button>
+      <button class="side pp-box" id="btnBoxPP">🔷 150으로 박스 열기</button>
+      <button class="side pass-btn" id="btnPass">🎫 건우 패스<kbd>V</kbd><small id="passSub"></small></button>
     </div>
     <div class="hero">
       <div class="hero-team">
@@ -58,6 +64,17 @@
       <button class="side solo" id="btnSolo">🤖 봇과 연습<kbd>O</kbd></button>
     </div>
   </div>
+</section>
+
+<!-- 건우 패스 -->
+<section id="pass" class="scr hide">
+  <div class="bar"><button class="backbtn">← 뒤로 <kbd>Esc</kbd></button><b>🎫 건우 패스</b><span id="passTier"></span></div>
+  <div class="pass-top">
+    <div class="pass-xp"><div id="passBar"></div><span id="passXpTxt"></span></div>
+    <button id="passAll">🎁 모두 받기</button><button id="passGold">✨ 골드 패스</button>
+  </div>
+  <p class="note">게임을 하면 패스 XP가 쌓여요 (승리 120 · 패배 60 · 처치 1번에 +10). 윗줄은 무료, 아랫줄은 골드 패스 보상이에요.</p>
+  <div class="pass-rows"><div class="pass-lbl"><span>무료</span><span class="gl">골드</span></div><div id="passList"></div></div>
 </section>
 
 <!-- 캐릭터 목록 -->
@@ -184,7 +201,7 @@
       <p>🔧 가젯 버튼 · 💜 하이퍼차지 버튼 · ⏸ 일시정지</p></div>
     <div><h3>🏠 로비</h3>
       <p><kbd>Enter</kbd> 플레이 · <kbd>←</kbd><kbd>→</kbd> 캐릭터 바꾸기</p>
-      <p><kbd>B</kbd> 캐릭터 · <kbd>G</kbd> 모드 · <kbd>T</kbd> 트로피 로드 · <kbd>X</kbd> 건우 박스</p>
+      <p><kbd>B</kbd> 캐릭터 · <kbd>G</kbd> 모드 · <kbd>T</kbd> 트로피 로드 · <kbd>X</kbd> 건우 박스 · <kbd>V</kbd> 건우 패스</p>
       <p><kbd>U</kbd> 지금 캐릭터 업그레이드 · <kbd>H</kbd> 이 화면 · <kbd>Esc</kbd> 뒤로</p>
       <p><kbd>P</kbd> 친선전 · <kbd>O</kbd> 봇과 연습 · <kbd>L</kbd> 계정 · <kbd>K</kbd> 친구</p></div>
   </div>
@@ -208,7 +225,7 @@
 
 <div id="toast"></div>
 <div id="invite" class="hide"><p id="invText"></p><div class="row"><button id="invYes">수락</button><button id="invNo" class="gray">거절</button></div></div>
-<script src="stars.js?v=6"></script>
-<script src="net.js?v=6"></script>
+<script src="stars.js?v=7"></script>
+<script src="net.js?v=7"></script>
 </body>
 </html>
