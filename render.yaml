@@ -1,8 +1,10 @@
 # Render 블루프린트: 건우스타즈 실시간 서버 (server 폴더)
 # Render 대시보드 → New → Blueprint → 이 저장소를 고르면 아래 설정대로 서버가 만들어져요.
+# 한국에서 가까운 싱가포르 지역에 만들어요 (핑이 낮아요).
 services:
   - type: web
-    name: gwstars-server
+    name: gwstars-sg
+    region: singapore
     runtime: node
     plan: free
     rootDir: server
