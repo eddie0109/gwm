@@ -286,7 +286,7 @@ const BR=[
  {id:'steamtrain',name:'증기기관차 건우통',rar:'leg',role:'탱커',icon:'train',iw:88,ih:42,px:0.56,col:'#2e323c',acc:'#ffd23a',hp:7200,spd:172,charge:0.26,
   desc:'건우통이 올라탄 증기기관차. 짧게 들이받아 적을 밀어내고, 필살기로 벽을 부수며 폭주해요.',
   atk:{type:'ram',dist:150,time:0.2,range:150,dmg:1050,kb:90,reload:1.25,col:'#ffd23a'},
-  sup:{type:'express',t:1.8,spd:470,dmg:1200,range:500,name:'폭주 기관차',d:'1.8초 동안 조준하는 방향으로 폭주해요. 벽을 부수고 부딪힌 적을 크게 날려 버려요.'},
+  sup:{type:'express',t:1.8,spd:470,dmg:4000,range:500,name:'폭주 기관차',d:'1.8초 동안 조준하는 방향으로 폭주해요. 벽을 부수고 부딪힌 적을 크게 날려 버려요. 폭주로 적을 쓰러뜨리면 필살기가 다시 꽉 차요.'},
   gad:{type:'whistle',rad:230,t:2,name:'기적 소리',d:'뿌우~! 주변 적을 밀어내고 2초 동안 느리게 만들어요.'},
   star:{k:'boiler',v:0.15,name:'달아오른 보일러',d:'움직이는 동안 받는 피해가 15% 줄어요.'}},
  {id:'acidtube',name:'황산 시험관',rar:'epic',role:'투척수',icon:'acid',iw:64,ih:64,px:0.55,col:'#7aff5a',acc:'#e8fff0',hp:2900,spd:178,charge:0.24,
@@ -581,9 +581,9 @@ function beamEnd(u,ang,a){const ca=Math.cos(ang),sa=Math.sin(ang);let L=0;for(;L
 function doBeam(u,ang,a){const ca=Math.cos(ang),sa=Math.sin(ang),L=beamEnd(u,ang,a),ox=u.x,oy=u.y-14;
   for(const o of G.units){if(!foe(o,u)||!alive(o)||o.jump||o.glideT>0||o.dodgeT>0)continue;const dx=o.x-ox,dy=o.y-14-oy,al=dx*ca+dy*sa,side=Math.abs(-dx*sa+dy*ca);if(al>-o.r&&al<=L+o.r&&side<a.w+o.r){damage(u,o,a.dmg,false);if(Math.random()<0.5)addFx({k:'spark',x:o.x,y:o.y-14,t:0,col:a.col});}}
   const ex=ox+ca*(L+10),ey=oy+sa*(L+10),c=Math.floor(ex/TILE),r=Math.floor((ey+14)/TILE);if(G.map[r]&&G.map[r][c]==='B')hitBox(c,r,a.dmg,u);}
-function melee(u,ang,a){
+function melee(u,ang,a,isSup){
   addFx({k:'slash',x:u.x,y:u.y-14,ang,t:0,range:a.range,arc:a.arc,col:a.col||'#fff'});
-  for(const o of G.units){if(!foe(u,o)||!alive(o))continue;const d=dist(o,u);if(d>a.range+o.r)continue;if(Math.abs(angDiff(Math.atan2(o.y-u.y,o.x-u.x),ang))<=a.arc/2+0.25)damage(u,o,a.dmg,false);}
+  for(const o of G.units){if(!foe(u,o)||!alive(o))continue;const d=dist(o,u);if(d>a.range+o.r)continue;if(Math.abs(angDiff(Math.atan2(o.y-u.y,o.x-u.x),ang))<=a.arc/2+0.25)damage(u,o,a.dmg,!!isSup);}
   aoeTiles(u.x+Math.cos(ang)*a.range*0.6,u.y+Math.sin(ang)*a.range*0.6,a.range*0.45,a.dmg,u,false);
 }
 function wave(u,ang,a){
@@ -644,6 +644,7 @@ function damage(src,o,base,isSup){
 function kill(o,src){
   o.hp=0;o.dash=o.jump=o.burst=null;o.deaths++;sfx('die');o.killer=src&&src!==o?src:null;
   if(src&&src!==o)src.kills++;
+  if(src&&src!==o&&src.dash&&src.dash.steer){src.sup=1;addFx({k:'txt',x:src.x,y:src.y-110,t:0,s:'🚂 필살기 충전!',col:'#ffd23a'});}
   // 들고 있던 에너지원·큐브를 흩뿌려요
   const drop=(k,n)=>{for(let i=0;i<n;i++){const an=Math.random()*Math.PI*2;G.items.push({k,x:o.x,y:o.y,vx:Math.cos(an)*rnd(80,200),vy:Math.sin(an)*rnd(80,200),t:0});}};
   if(G.mode==='gem')drop('gem',o.gems);o.gems=0;
@@ -980,7 +981,7 @@ function update(dt){
       if(b.n<=0)u.burst=null;}
     if(u.lunge){u.lunge.t-=dt;moveUnit(u,u.lunge.vx*dt,u.lunge.vy*dt);if(u.lunge.t<=0)u.lunge=null;}
     if(u.snip){u.snip.t-=dt;if(u.snip.t<=0){const sn=u.snip;u.snip=null;if(alive(u))melee(u,sn.ang,u.c.atk);}}
-    if(u.flurryT>0){const a=u.c.sup;u.flurryT-=dt;u.flTick-=dt;if(u.flTick<=0){u.flTick=a.rate;const last=u.flurryT<=a.rate;let nf=null,nd=a.seek;for(const o of G.units)if(foe(u,o)&&alive(o)&&visibleToTeam(o,u.team)){const d=dist(o,u);if(d<nd){nd=d;nf=o;}}u.flAng=nf?Math.atan2(nf.y-u.y,nf.x-u.x):(u.aim!=null?u.aim:u.flAng);u.aim=u.flAng;melee(u,u.flAng,{range:a.range,arc:1.3,dmg:last?a.dmg*2:a.dmg,col:last?'#ff6a3a':'#ffd0a0'});
+    if(u.flurryT>0){const a=u.c.sup;u.flurryT-=dt;u.flTick-=dt;if(u.flTick<=0){u.flTick=a.rate;const last=u.flurryT<=a.rate,sv=u.sup;let nf=null,nd=a.seek;for(const o of G.units)if(foe(u,o)&&alive(o)&&visibleToTeam(o,u.team)){const d=dist(o,u);if(d<nd){nd=d;nf=o;}}u.flAng=nf?Math.atan2(nf.y-u.y,nf.x-u.x):(u.aim!=null?u.aim:u.flAng);u.aim=u.flAng;melee(u,u.flAng,{range:a.range,arc:1.3,dmg:last?a.dmg*2:a.dmg,col:last?'#ff6a3a':'#ffd0a0'},true);u.sup=sv;
         if(last){for(const o of G.units)if(foe(u,o)&&alive(o)&&dist(o,u)<=a.range+o.r)knock(o,u,220);G.shake=0.3;}}}
     if(u.biteT>0){u.biteT-=dt;if(u.biteT<=0){const a=u.c.sup;for(const o of G.units){if(!foe(u,o)||!alive(o))continue;if(dist(o,u)<=a.range+o.r&&Math.abs(angDiff(Math.atan2(o.y-u.y,o.x-u.x),u.biteAng))<=a.arc/2+0.2){damage(u,o,a.dmg,true);if(o.anchorT<=0)o.stun=Math.max(o.stun,a.stun);}}
         addFx({k:'bite',x:u.x+Math.cos(u.biteAng)*a.range*0.55,y:u.y-14+Math.sin(u.biteAng)*a.range*0.55,t:0,rad:a.range*0.5});aoeTiles(u.x+Math.cos(u.biteAng)*a.range*0.5,u.y+Math.sin(u.biteAng)*a.range*0.5,a.range*0.4,a.dmg,u,false);G.shake=0.4;}}
