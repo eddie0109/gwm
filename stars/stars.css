@@ -327,3 +327,9 @@ kbd{background:#0a1020;border-color:var(--ln);color:var(--mu);border-radius:4px}
 .mode-btn{background:linear-gradient(var(--pn2),var(--pn))!important}
 @media (max-width:760px),(max-height:470px){.side{font-size:13px;padding:6px 10px}#btnPlay{font-size:24px;padding:10px;letter-spacing:2px}.pill{font-size:12px;padding:4px 9px}#tTro,#tCoin,#tPP{min-width:60px}}
 @media (max-height:460px){.side{padding:4px 10px;font-size:13px}.lside{gap:5px}.side.pp-box{padding:3px 8px;font-size:11px}#btnPlay{padding:8px}}
+/* 관전 */
+#specBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:8px;background:#0b1224ee;border:2px solid var(--ln);border-top:4px solid var(--acc);border-radius:10px;padding:8px 12px;box-shadow:0 6px 0 var(--sh)}
+#specBar.hide{display:none}
+#specBar .spec-tag{font-weight:900;color:var(--acc);font-size:13px}
+#specBar b{min-width:150px;text-align:center;font-size:15px}
+#specBar button{padding:5px 12px;font-size:14px}

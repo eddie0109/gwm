@@ -1310,7 +1310,7 @@ function drawHud(W,H){
   if(!isTouch){g.fillStyle='#ffffffaa';g.fillText('Tab 점수판 · Esc 일시정지 · M 소리',18,68);}
   if(!alive(me)&&!me.out)hudText('부활까지 '+Math.ceil(me.dead)+'초',W/2,H/2,32);
   if(me.out&&G.mode==='ko'&&!G.over)hudText('쓰러졌어요 · 팀원을 응원해요!',W/2,H/2,26);
-  drawControls(W,H);
+  if(G.net&&G.net.spec)specUi();else drawControls(W,H);
   if(G.showScore)drawScoreboard(W,H);
   if(G.intro>0)drawIntro(W,H);
 }
@@ -1375,7 +1375,7 @@ function drawWorld(){
   const units=G.units.filter(alive).sort((a,b)=>a.y-b.y);let ui=0;const V=viewRange();
   for(let r=V.r0;r<V.r1;r++){drawWalls(r,r+1);while(ui<units.length&&units[ui].y<(r+1)*TILE){drawUnit(units[ui]);ui++;}}
   while(ui<units.length){drawUnit(units[ui]);ui++;}
-  drawAim();drawShots();drawBushes();for(const u of units)drawLabel(u);drawFx();drawGas();
+  if(!(G.net&&G.net.spec))drawAim();drawShots();drawBushes();for(const u of units)drawLabel(u);drawFx();drawGas();
   g.restore();drawVignette(W,H);drawHud(W,H);
 }
 
@@ -1666,9 +1666,9 @@ function applySnap(s){
   if(!G)return;
   G.t=s.t;G.time=s.time;G.score=s.score;G.cd=s.cd;G.gas=s.gas;G.round=s.round;G.gemTimer=s.gem;G.feed=s.feed;
   s.u.forEach((a,i)=>{const u=G.units[i];if(!u)return;
-    const mine=u===G.me;
+    const mine=u===G.me&&!G.net.spec;
     SYNC.forEach((k,j)=>{let v=a[j];if(mine&&(k==='aim'||k==='face'||k==='moving'))return;if(k==='out'||k==='moving')v=!!v;if(k==='x'){u.tx=v;return;}if(k==='y'){u.ty=v;return;}u[k]=v;});
-    if(u===G.me){u.lastSnap=performance.now();}
+    if(mine){u.lastSnap=performance.now();}
     else if(u.tx==null||Math.hypot(u.tx-u.x,u.ty-u.y)>160||u.dead>0){u.x=u.tx;u.y=u.ty;}
     const dl=a[SYNC.length];u.dash=dl?{a:{look:dl}}:null;u.burn=a[SYNC.length+1]?{t:1}:null;});
   G.shots=s.sh.map(x=>x.k==='l'?{kind:'lob',owner:G.units[x.o]||G.units[0],team:(G.units[x.o]||{}).team,x0:x.x0,y0:x.y0,tx:x.tx,ty:x.ty,t:x.t,dur:x.d,rad:x.rad,col:x.col,look:x.lk,big:!!x.b,meteor:!!x.m}
@@ -1681,12 +1681,14 @@ function applySnap(s){
 function guestUpdate(dt){
   if(G.intro>0){G.intro=Math.max(0,G.intro-dt);}
   G.t+=dt;G.shake=Math.max(0,G.shake-dt);
-  for(const u of G.units){if(u.tx!=null&&u!==G.me){const k=Math.min(1,dt*14);u.x+=(u.tx-u.x)*k;u.y+=(u.ty-u.y)*k;}u.anim+=dt;u.atkT=Math.max(0,u.atkT-dt);u.hitFlash=Math.max(0,u.hitFlash-dt);}
+  const spec=G.net.spec;
+  for(const u of G.units){if(u.tx!=null&&(u!==G.me||spec)){const k=Math.min(1,dt*14);u.x+=(u.tx-u.x)*k;u.y+=(u.ty-u.y)*k;}u.anim+=dt;u.atkT=Math.max(0,u.atkT-dt);u.hitFlash=Math.max(0,u.hitFlash-dt);}
   for(const x of G.shots){x.t+=dt;if(x.kind!=='lob'){x.x+=x.vx*dt;x.y+=x.vy*dt;x.left-=Math.hypot(x.vx,x.vy)*dt;}}
   G.shots=G.shots.filter(x=>x.kind==='lob'?x.t<x.dur:x.left>0);
   updateFx(dt);
   // 내 입력 보내기 (초당 30번)
   const me=G.me;let mx=0,my=0;
+  if(spec){G.cam.x+=(me.x-G.cam.x)*Math.min(1,dt*6);G.cam.y+=(me.y-20-G.cam.y)*Math.min(1,dt*6);clampCam();return;}
   if(alive(me)&&!G.paused&&G.intro<=0)[mx,my]=localInput(me);
   // 내 캐릭터는 바로 움직여요 (예측). 방장 위치와 많이 다르면 천천히 맞춰요 → 손님도 방장처럼 반응이 빨라요
   if(me.tx!=null){
@@ -1723,6 +1725,24 @@ function guestEnd(o){
   if(!G||!G.net)return;applySnap(o.s);G.done=true;
   if(!G.over){if(G.mode==='sd')endGame(null);else endGame(o.win);}
 }
+// ═════════ 관전 ═════════
+function watchStart(o){
+  if(G&&!G.over&&!(G.net&&G.net.spec))return toast('경기 중에는 관전할 수 없어요');
+  const net={role:'guest',spec:true,mode:o.mode,friendly:o.friendly,you:o.target,slots:o.slots,id:o.id,init:o.init};
+  G=null;newGame(net);G.intro=0;
+  for(const [c,r,ch,hp] of (o.tiles||[])){if(G.map[r])G.map[r][c]=ch;if(hp!=null)G.boxHp[r*G.W+c]=hp;}
+  G.floorCv=null;G.specName=(G.me&&G.me.name)||'친구';toast('👁 '+G.specName+' 님의 경기를 관전해요');
+}
+function watchEnd(msg){if(!G||!G.net||!G.net.spec)return;G=null;$('specBar').classList.add('hide');toast('👁 '+(msg||'관전을 마쳤어요'));show('friends');}
+function specUi(){const el=$('specBar');if(el.classList.contains('hide'))el.classList.remove('hide');const t=G.me.name+' · '+G.me.c.name+(alive(G.me)?'':' (쓰러짐)');if($('specWho').textContent!==t)$('specWho').textContent=t;}
+$('specPrev').onclick=()=>specNext(-1);$('specNext').onclick=()=>specNext(1);$('specExit').onclick=()=>specLeave();
+addEventListener('keydown',e=>{if(!G||!G.net||!G.net.spec)return;const c=e.code;
+  if(c==='Escape'){e.preventDefault();e.stopImmediatePropagation();specLeave();}
+  else if(c==='ArrowLeft'||c==='KeyA'){e.preventDefault();e.stopImmediatePropagation();specNext(-1);}
+  else if(c==='ArrowRight'||c==='KeyD'){e.preventDefault();e.stopImmediatePropagation();specNext(1);}
+  else if(!['Tab','KeyM'].includes(c))e.stopImmediatePropagation();},true);
+function specLeave(){if(!G||!G.net||!G.net.spec)return;window.GWNET.send({t:'unwatch'});watchEnd('관전을 마쳤어요');}
+function specNext(d){if(!G||!G.net||!G.net.spec)return;const list=G.units.filter(u=>!u.out);if(!list.length)return;let i=list.indexOf(G.me);G.me=list[(i+d+list.length)%list.length];toast('👁 '+G.me.name+' ('+G.me.c.name+')');}
 function hostGone(){if(!G||!G.net)return;G.done=true;if(!G.over)endGame(null,'방장의 연결이 끊겼어요 (트로피 변화 없음)');}
 // 시작 신호
 function netMatch(m,you){
@@ -1736,7 +1756,7 @@ let pendingNet=null,pendingT=0;
 function netInit(o){if(!pendingNet)return;const n=pendingNet;pendingNet=null;clearTimeout(pendingT);n.init=o.init;newGame(n);}
 // 제작자 계정: 모든 캐릭터 · 최대 파워 (바뀐 게 있으면 true)
 function creatorUnlock(){let ch=false;for(const b of BR){if(!owns(b.id)){P.own.push(b.id);ch=true;}if(powOf(b.id)<POW_MAX){P.pow[b.id]=POW_MAX;ch=true;}}if(ch){save();refreshLobby();}return ch;}
-window.GWGAME={creatorUnlock,toggleFull,buildSnap,applySnap,hostInput,hostPlayerLeft,guestEnd,hostGone,netMatch,netInit,get G(){return G;},get cur(){return cur;},show,toast,sfx,
+window.GWGAME={watchStart,watchEnd,creatorUnlock,toggleFull,buildSnap,applySnap,hostInput,hostPlayerLeft,guestEnd,hostGone,netMatch,netInit,get G(){return G;},get cur(){return cur;},show,toast,sfx,
   P,BR,BRM,MODES,save,powOf,tro,totalTro,paintIcon,onImages,refreshLobby,startSolo,RAR,fire,useGadget,playCut,kill};
 
 // ═════════ 로비 캐릭터 (빙글빙글 대기 모션) ═════════
