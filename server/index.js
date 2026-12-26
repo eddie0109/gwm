@@ -166,7 +166,7 @@ function partyLeave(ws){
 const matches=new Map();let matchSeq=1;
 function startMatch(mode,slots,friendly){
   const players=slots.filter(s=>s&&s.uid);if(!players.length)return;
-  const id='m'+(matchSeq++),host=players[0].uid,m={id,mode,host,friendly,members:new Set(players.map(p=>p.uid)),t0:Date.now()};
+  const id='m'+(matchSeq++),host=players[0].uid,m={id,mode,host,friendly,members:new Set(players.map(p=>p.uid)),t0:Date.now(),slots,watchers:new Set(),init:null,tiles:[]};
   matches.set(id,m);
   for(const p of players){const ws=online.get(p.uid);if(!ws){m.members.delete(p.uid);continue;}if(ws.queue){ws.queue=null;}ws.match=m;
     send(ws,{t:'match',id,mode,host,friendly,you:p.uid,slots});}
@@ -175,11 +175,13 @@ function startMatch(mode,slots,friendly){
 }
 function leaveMatch(ws,why){
   const m=ws.match;if(!m)return;ws.match=null;m.members.delete(ws.p.uid);
-  if(m.host===ws.p.uid){for(const u of m.members){const w=online.get(u);if(w&&w.match===m){w.match=null;send(w,{t:'hostLeft'});}}matches.delete(m.id);}
+  if(m.host===ws.p.uid){for(const u of m.members){const w=online.get(u);if(w&&w.match===m){w.match=null;send(w,{t:'hostLeft'});}}endWatch(m,'경기가 끝났어요 (방장이 나갔어요)');matches.delete(m.id);}
   else sendTo(m.host,{t:'left',uid:ws.p.uid,why:why||''});
-  if(!m.members.size)matches.delete(m.id);
+  if(!m.members.size){endWatch(m,'경기가 끝났어요');matches.delete(m.id);}
   notifyFriends(ws.p);
 }
+function endWatch(m,msg){for(const w of m.watchers)if(w.watch===m){w.watch=null;send(w,{t:'watchEnd',msg});}m.watchers.clear();}
+function unwatch(ws){const m=ws.watch;if(!m)return;ws.watch=null;m.watchers.delete(ws);}
 
 // ═════════ 메시지 처리 ═════════
 async function onMsg(ws,raw){
@@ -191,7 +193,11 @@ async function onMsg(ws,raw){
     if(t==='in'){if(ws.p.uid!==m.host){o.from=ws.p.uid;sendTo(m.host,o);}return;}
     if(ws.p.uid!==m.host)return;
     const s=JSON.stringify(o);for(const u of m.members)if(u!==m.host){const w=online.get(u);if(w&&w.readyState===1&&w.match===m)w.send(s);}
-    if(t==='end'){for(const u of m.members){const w=online.get(u);if(w&&w.match===m)w.match=null;}matches.delete(m.id);for(const u of m.members)notifyFriends(online.get(u)&&online.get(u).p);}
+    // 관전하는 사람에게도 똑같이 보내요 (늦게 들어온 관전자를 위해 경기장과 부서진 칸을 기억해요)
+    if(t==='init')m.init=o.init;
+    if(t==='snap'&&o.s&&Array.isArray(o.s.tl)&&o.s.tl.length&&m.tiles.length<4000)m.tiles.push(...o.s.tl);
+    for(const w of m.watchers)if(w.readyState===1&&w.watch===m)w.send(s);
+    if(t==='end'){for(const w of m.watchers)if(w.watch===m)w.watch=null;m.watchers.clear();for(const u of m.members){const w=online.get(u);if(w&&w.match===m)w.match=null;}matches.delete(m.id);for(const u of m.members)notifyFriends(online.get(u)&&online.get(u).p);}
     return;
   }
   if(t==='ping')return send(ws,{t:'pong',c:o.c});
@@ -275,11 +281,16 @@ async function onMsg(ws,raw){
     case 'partyKick':{const pt=ws.party;if(!pt||pt.leader!==p.uid)return;const w=online.get(String(o.uid||''));if(w&&w.party===pt&&w!==ws){partyLeave(w);sendTo(w.p.uid,{t:'toast',msg:'팀에서 나왔어요'});}break;}
     case 'unqueue':unqueue(ws);break;
     case 'leaveMatch':leaveMatch(ws,'나감');break;
+    case 'watch':{const f=String(o.uid||'');if(!p.friends.includes(f))return send(ws,{t:'err',msg:'친구만 관전할 수 있어요'});
+      const fw=online.get(f),m=fw&&fw.match;if(!m)return send(ws,{t:'err',msg:'친구가 지금 경기 중이 아니에요'});if(!m.init)return send(ws,{t:'err',msg:'경기가 막 시작하는 중이에요. 잠시 뒤에 다시 눌러 주세요'});
+      if(ws.match||ws.queue)return send(ws,{t:'err',msg:'경기나 매칭 중에는 관전할 수 없어요'});if(m.watchers.size>=8)return send(ws,{t:'err',msg:'관전자가 너무 많아요'});
+      unwatch(ws);ws.watch=m;m.watchers.add(ws);send(ws,{t:'watchStart',id:m.id,mode:m.mode,friendly:m.friendly,slots:m.slots,init:m.init,tiles:m.tiles,target:f});break;}
+    case 'unwatch':unwatch(ws);break;
   }
 }
 function cleanup(ws){
   if(ws._clean)return;ws._clean=true;
-  if(ws.queue)unqueue(ws);if(ws.party)partyLeave(ws);if(ws.room)leaveRoom(ws);if(ws.match)leaveMatch(ws,'연결 끊김');
+  unwatch(ws);if(ws.queue)unqueue(ws);if(ws.party)partyLeave(ws);if(ws.room)leaveRoom(ws);if(ws.match)leaveMatch(ws,'연결 끊김');
   if(ws.p&&online.get(ws.p.uid)===ws){online.delete(ws.p.uid);notifyFriends(ws.p);if(ws.p.guest)cache.delete(ws.p.uid);}
 }
 

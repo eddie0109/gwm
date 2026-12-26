@@ -64,11 +64,13 @@ function reconnect(){if(ws){const w=ws;ws=null;try{w.close();}catch(e){}}retry=0
 function onMsg(o){
   switch(o.t){
     case 'snap':if(GM.G&&GM.G.net&&GM.G.net.role==='guest')GM.applySnap(o.s);return;
+    case 'watchStart':GM.watchStart(o);return;
+    case 'watchEnd':GM.watchEnd(o.msg);return;
     case 'in':GM.hostInput(o);return;
     case 'init':GM.netInit(o);return;
-    case 'end':GM.guestEnd(o);return;
+    case 'end':if(GM.G&&GM.G.net&&GM.G.net.spec){GM.watchEnd('경기가 끝났어요');return;}GM.guestEnd(o);return;
     case 'left':GM.hostPlayerLeft(o.uid);return;
-    case 'hostLeft':GM.hostGone();return;
+    case 'hostLeft':if(GM.G&&GM.G.net&&GM.G.net.spec)return;GM.hostGone();return;
     case 'welcome':return;
     case 'hello':me=o.me;lastBr='';setState('ready');syncSave(o.save);creator();refreshAccount();renderMates();return;
     case 'me':me=o.me;refreshAccount();GM.toast('닉네임: '+me.nick);return;
@@ -149,13 +151,14 @@ function refreshFriends(){
   $('frReq').innerHTML=friends.reqIn.map(f=>frRow(f,'<button class="mini" data-a="friendAccept" data-u="'+f.uid+'">수락</button><button class="mini gray" data-a="friendDecline" data-u="'+f.uid+'">거절</button>')).join('');
   $('frOut').innerHTML=friends.reqOut.map(f=>frRow(f,'<button class="mini gray" data-a="friendDecline" data-u="'+f.uid+'">취소</button>')).join('');
   const sorted=friends.friends.slice().sort((a,b)=>(a.st==='off')-(b.st==='off')||b.tro-a.tro);
-  list.innerHTML=sorted.length?sorted.map(f=>frRow(f,(f.room&&f.st==='room'?'<button class="mini" data-join="'+f.room+'">방 참가</button>':'')+(room&&f.st!=='off'?'<button class="mini" data-inv="'+f.uid+'">초대</button>':'')+'<button class="mini gray" data-a="friendRemove" data-u="'+f.uid+'" data-n="'+esc(f.nick)+'">삭제</button>')).join(''):'<p class="note">아직 친구가 없어요. 친구 코드를 주고받아 보세요!</p>';
+  list.innerHTML=sorted.length?sorted.map(f=>frRow(f,(f.room&&f.st==='room'?'<button class="mini" data-join="'+f.room+'">방 참가</button>':'')+(f.st==='game'?'<button class="mini" data-watch="'+f.uid+'">👁 관전</button>':'')+(room&&f.st!=='off'?'<button class="mini" data-inv="'+f.uid+'">초대</button>':'')+'<button class="mini gray" data-a="friendRemove" data-u="'+f.uid+'" data-n="'+esc(f.nick)+'">삭제</button>')).join(''):'<p class="note">아직 친구가 없어요. 친구 코드를 주고받아 보세요!</p>';
   $('frCount').textContent=friends.friends.length+'명';
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a){if(b.dataset.a==='friendRemove'&&!confirm(b.dataset.n+' 님을 친구에서 삭제할까요?'))return;send({t:b.dataset.a,uid:b.dataset.u});}
   if(b.dataset.inv)send({t:'roomInvite',uid:b.dataset.inv});
+  if(b.dataset.watch){GM.toast('👁 관전 연결 중…');send({t:'watch',uid:b.dataset.watch});}
   if(b.dataset.join){send({t:'roomJoin',code:b.dataset.join,...myBr()});}
 });
 $('frAdd').onclick=()=>{if(!me||me.guest){$('frMsg').textContent='친구 추가는 로그인해야 쓸 수 있어요 (👤 계정)';return;}const c=$('frCode').value.trim();if(!c)return;$('frMsg').textContent='';send({t:'friendAdd',code:c});$('frCode').value='';};
