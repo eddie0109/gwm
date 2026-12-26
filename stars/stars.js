@@ -259,7 +259,7 @@ const BR=[
  {id:'fist',name:'격투가 강철',rar:'epic',role:'근거리 딜러',grid:'FIGHT',px:3.6,col:'#d89a68',acc:'#e0402a',hp:5200,spd:192,charge:0.26,
   desc:'빠른 잽을 날리고, 세 번째 주먹마다 강하게 날려 버리는 격투가.',
   atk:{type:'jab',range:100,arc:1.2,dmg:560,reload:0.6,col:'#ffd0a0'},
-  sup:{type:'flurry',dist:170,t:1,rate:0.12,dmg:360,range:110,name:'백열 연타',d:'앞으로 뛰어들며 1초 동안 주먹을 쉴 새 없이 날려요. 마지막 한 방은 적을 날려 버려요.'},
+  sup:{type:'flurry',t:2,rate:0.12,dmg:300,range:110,seek:260,guard:0.4,name:'백열 연타',d:'2초 동안 가장 가까운 적 쪽으로 몸을 틀며 주먹을 쉴 새 없이 날려요. 그동안 받는 피해가 40% 줄고 자유롭게 움직일 수 있어요. 마지막 한 방은 적을 날려 버려요.'},
   gad:{type:'powerup',n:3,v:0.5,name:'투지 충전',d:'다음 공격 3번의 피해가 50% 늘어나요.'},
   star:{k:'grit',v:0.04,name:'강철 근성',d:'맞을 때마다 필살기 게이지가 4%씩 차요.'}},
  {id:'cornbar',name:'옥수수익어가는바',rar:'myth',role:'투척수',grid:'CORN',px:3,col:'#f0c837',acc:'#fff4a8',pal:{Y:'#f3c52e',W:'#6f9e35',C:'#fff1a0'},hp:3200,spd:170,charge:0.25,
@@ -514,7 +514,7 @@ function fire(u,ang,isSup,frac){
   else if(a.type==='wave'){wave(u,ang,a);}
   else if(a.type==='spin'){u.spinT=a.t;u.spinTick=0;}
   else if(a.type==='barrage'){u.barrageT=a.t;u.barTick=0;}
-  else if(a.type==='flurry'){u.lunge={t:0.18,vx:ca*a.dist/0.18,vy:sa*a.dist/0.18};u.flurryT=a.t;u.flTick=0.18;u.flAng=ang;}
+  else if(a.type==='flurry'){u.flurryT=a.t;u.flTick=0;u.flAng=ang;addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🥊 백열 연타!',col:'#ff6a3a'});}
   else if(a.type==='popstorm'){const d=a.range*frac;G.zones.push({kind:'pop',x:u.x+ca*d,y:u.y+sa*d,team:u.team,rad:a.rad,t:a.t,max:a.t,owner:u,tick:0});}
   else if(a.type==='megabite'){u.biteT=a.delay;u.biteAng=ang;addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'아~앙!',col:'#ffffff'});}
   else if(a.type==='lance'){u.dash={t:0,time:a.time,vx:ca*a.dist/a.time,vy:sa*a.dist/a.time,hit:new Set(),a:{dmg:a.dmg,kb:30,look:'slash'},back:{x:u.x,y:u.y}};G.shake=0.2;}
@@ -585,6 +585,7 @@ function damage(src,o,base,isSup){
   if(o.markT>0)mult*=1.25;
   if(o.parryT>0&&src!==o){o.parryT=0;if(alive(src)&&src.anchorT<=0)src.stun=Math.max(src.stun,o.c.gad.stun||0.9);addFx({k:'txt',x:o.x,y:o.y-96,t:0,s:'받아치기!',col:'#e8f4ff'});addFx({k:'slash',x:o.x,y:o.y-14,ang:Math.atan2(src.y-o.y,src.x-o.x),t:0,range:60,arc:2,col:'#e8f4ff'});return 0;}
   if(src.warT>0)mult*=1.3;
+  if(o.flurryT>0&&o.c.sup.guard)mult*=1-o.c.sup.guard;
   if(src.powerN>0&&!isSup){mult*=1+src.c.gad.v;src.powerN--;}
   if(src.star&&src.star.k==='lancer'&&o.hp>o.max*0.7)mult*=1+src.star.v;
   if(src.star&&src.star.k==='combo'&&!isSup){if(src.comboT===o&&G.t-src.comboAt<2.5)src.comboN=Math.min(4,(src.comboN||0)+1);else src.comboN=0;src.comboT=o;src.comboAt=G.t;mult*=1+src.star.v*src.comboN;}
@@ -938,7 +939,7 @@ function update(dt){
       if(b.n<=0)u.burst=null;}
     if(u.lunge){u.lunge.t-=dt;moveUnit(u,u.lunge.vx*dt,u.lunge.vy*dt);if(u.lunge.t<=0)u.lunge=null;}
     if(u.snip){u.snip.t-=dt;if(u.snip.t<=0){const sn=u.snip;u.snip=null;if(alive(u))melee(u,sn.ang,u.c.atk);}}
-    if(u.flurryT>0){const a=u.c.sup;u.flurryT-=dt;u.flTick-=dt;if(u.flTick<=0){u.flTick=a.rate;const last=u.flurryT<=a.rate;melee(u,u.flAng,{range:a.range,arc:1.3,dmg:last?a.dmg*2:a.dmg,col:last?'#ff6a3a':'#ffd0a0'});
+    if(u.flurryT>0){const a=u.c.sup;u.flurryT-=dt;u.flTick-=dt;if(u.flTick<=0){u.flTick=a.rate;const last=u.flurryT<=a.rate;let nf=null,nd=a.seek;for(const o of G.units)if(foe(u,o)&&alive(o)&&visibleToTeam(o,u.team)){const d=dist(o,u);if(d<nd){nd=d;nf=o;}}u.flAng=nf?Math.atan2(nf.y-u.y,nf.x-u.x):(u.aim!=null?u.aim:u.flAng);u.aim=u.flAng;melee(u,u.flAng,{range:a.range,arc:1.3,dmg:last?a.dmg*2:a.dmg,col:last?'#ff6a3a':'#ffd0a0'});
         if(last){for(const o of G.units)if(foe(u,o)&&alive(o)&&dist(o,u)<=a.range+o.r)knock(o,u,220);G.shake=0.3;}}}
     if(u.biteT>0){u.biteT-=dt;if(u.biteT<=0){const a=u.c.sup;for(const o of G.units){if(!foe(u,o)||!alive(o))continue;if(dist(o,u)<=a.range+o.r&&Math.abs(angDiff(Math.atan2(o.y-u.y,o.x-u.x),u.biteAng))<=a.arc/2+0.2){damage(u,o,a.dmg,true);if(o.anchorT<=0)o.stun=Math.max(o.stun,a.stun);}}
         addFx({k:'bite',x:u.x+Math.cos(u.biteAng)*a.range*0.55,y:u.y-14+Math.sin(u.biteAng)*a.range*0.55,t:0,rad:a.range*0.5});aoeTiles(u.x+Math.cos(u.biteAng)*a.range*0.5,u.y+Math.sin(u.biteAng)*a.range*0.5,a.range*0.4,a.dmg,u,false);G.shake=0.4;}}
