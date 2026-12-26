@@ -106,7 +106,7 @@ const BR=[
  {id:'gtong',name:'건우통',rar:'basic',role:'탱커',grid:'CAN',px:5,hp:6400,spd:170,charge:0.06,
   desc:'든든한 휴지통. 가까이서 쓰레기를 한 움큼 뿌려요.',
   atk:{type:'spread',n:5,arc:0.62,range:260,spd:780,dmg:340,r:8,reload:1.45,falloff:true,col:'#9aa7b4',look:'trash'},
-  sup:{type:'dash',dist:400,time:0.42,dmg:1500,kb:220,breaks:true,look:'roll',name:'건우통 굴리기',d:'굴러가며 부딪힌 적을 날리고 벽을 부숴요.'},
+  sup:{type:'dash',dist:400,time:0.42,dmg:1500,kb:220,breaks:true,look:'roll',name:'건우통 굴리기',d:'굴러가며 부딪힌 적을 날리고 벽을 부숴요. 적을 쓰러뜨리면 필살기가 바로 꽉 차요.'},
   gad:{type:'shield',t:2.5,v:0.6,name:'뚜껑 닫기',d:'2.5초 동안 받는 피해 60% 감소.'},
   star:{k:'lifesteal',v:0.25,name:'재활용',d:'준 피해의 25%만큼 회복해요.'}},
  {id:'hanchi',name:'한치',rar:'rare',role:'투척수',grid:'SQUID',px:4.2,col:'#f2a8a0',acc:'#d96a6a',hp:3100,spd:165,charge:0.25,
@@ -644,7 +644,7 @@ function damage(src,o,base,isSup){
 function kill(o,src){
   o.hp=0;o.dash=o.jump=o.burst=null;o.deaths++;sfx('die');o.killer=src&&src!==o?src:null;
   if(src&&src!==o)src.kills++;
-  if(src&&src!==o&&src.dash&&src.dash.steer){src.sup=1;addFx({k:'txt',x:src.x,y:src.y-110,t:0,s:'🚂 필살기 충전!',col:'#ffd23a'});}
+  if(src&&src!==o&&((src.dash&&src.dash.steer)||src.id==='gtong')){src.sup=1;addFx({k:'txt',x:src.x,y:src.y-110,t:0,s:(src.id==='gtong'?'🗑':'🚂')+' 필살기 충전!',col:'#ffd23a'});}
   // 들고 있던 에너지원·큐브를 흩뿌려요
   const drop=(k,n)=>{for(let i=0;i<n;i++){const an=Math.random()*Math.PI*2;G.items.push({k,x:o.x,y:o.y,vx:Math.cos(an)*rnd(80,200),vy:Math.sin(an)*rnd(80,200),t:0});}};
   if(G.mode==='gem')drop('gem',o.gems);o.gems=0;
