@@ -86,7 +86,7 @@ const RAR={basic:{n:'기본',c:'#b9cad8'},rare:{n:'희귀',c:'#5ad06a'},sup:{n:'
 const BR=[
  {id:'junchi',name:'준치',rar:'basic',role:'슈터',grid:'FISH',px:3.1,hp:3400,spd:182,charge:0.25,
   desc:'썩어도 준치! 옆으로 넓은 파도를 앞으로 밀어 보내요.',
-  atk:{type:'shot',range:400,spd:760,dmg:760,r:34,reload:1.3,pierce:true,col:'#5ac8ff',look:'surf'},
+  atk:{type:'shot',range:340,spd:720,dmg:760,r:34,reload:1.3,pierce:true,col:'#5ac8ff',look:'surf'},
   sup:{type:'surf',time:1.3,mult:2.3,dmg:1100,kb:150,col:'#5ac8ff',name:'파도타기',d:'1.3초 동안 파도를 타고 빠르게 달리며 부딪힌 적에게 피해를 주고 밀쳐 내요.'},
   gad:{type:'geyser',rad:420,delay:1,boom:80,dmg:750,t:3,n:2,name:'물기둥',d:'주변 적 발밑과 무작위 위치 2곳에 물기둥이 1초 뒤 터져요. 3초 동안 1초마다 무작위 물기둥 2개가 더 솟아요.'},
   star:{k:'armor',v:0.12,name:'은빛 비늘',d:'받는 피해가 12% 줄어요.'}},
