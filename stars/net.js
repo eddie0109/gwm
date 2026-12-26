@@ -5,7 +5,9 @@ const $=id=>document.getElementById(id);
 const GM=window.GWGAME;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qs=new URLSearchParams(location.search);
-const SERVER=qs.get('server')||window.GWSTARS_SERVER||'';
+const SERVERS=qs.get('server')?[qs.get('server')]:(window.GWSTARS_SERVERS||[window.GWSTARS_SERVER]).filter(Boolean);
+let si=0; // 언제나 첫 번째(싱가포르)부터 시도해요 → 모두 같은 서버에 모여요
+let SERVER=SERVERS[si]||'';
 const MODE_NAMES=()=>Object.fromEntries(Object.entries(GM.MODES).map(([k,m])=>[k,m.icon+' '+m.name]));
 
 // ═════════ 로그인 (Firebase REST · 건우 대전쟁과 같은 저장 키) ═════════
@@ -42,13 +44,14 @@ function connect(){
   if(!SERVER){setState('none');return;}
   if(ws&&(ws.readyState===0||ws.readyState===1))return;
   setState('conn',retry>0?'(처음엔 최대 1분)':'');
-  try{ws=new WebSocket(SERVER);}catch(e){return scheduleRetry();}
+  SERVER=SERVERS[si]||'';let opened=false;
+  try{ws=new WebSocket(SERVER);}catch(e){si=(si+1)%SERVERS.length;return scheduleRetry();}
   const my=ws;
-  my.onopen=async()=>{retry=0;
+  my.onopen=async()=>{retry=0;opened=true;
     try{const tk=await token(true).catch(()=>token());if(tk)send({t:'auth',token:tk});else send({t:'guest',nick:GM.P.nick||''});}
     catch(e){send({t:'guest',nick:GM.P.nick||''});}};
   my.onmessage=e=>{let o;try{o=JSON.parse(e.data);}catch(x){return;}onMsg(o);};
-  my.onclose=()=>{if(ws!==my)return;ws=null;const was=state;setState('off');me=me&&Object.assign(me,{});
+  my.onclose=()=>{if(!opened&&SERVERS.length>1)si=(si+1)%SERVERS.length;if(ws!==my)return;ws=null;const was=state;setState('off');me=me&&Object.assign(me,{});
     if(room){room=null;if(GM.cur==='room')GM.show('lobby');}
     if(queueInfo){queueInfo=null;if(GM.cur==='queue')GM.show('lobby');}
     if(GM.G&&GM.G.net&&!GM.G.done){if(GM.G.net.role==='guest')GM.hostGone();}
