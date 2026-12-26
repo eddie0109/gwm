@@ -9,7 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>건우스타즈</title>
-<link rel="stylesheet" href="stars.css?v=7">
+<link rel="stylesheet" href="stars.css?v=9">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -24,6 +24,7 @@
 <div id="matePick" class="hide"><div class="mp-box"><b>🤝 팀에 초대할 친구</b><small>같이 플레이를 누르면 같은 팀으로 매칭돼요 (최대 3명)</small><div id="mpList"></div><button class="mini gray" id="mpClose">닫기</button></div></div>
 <!-- 등장 컷씬 -->
 <div id="cutscene" class="hide"><canvas id="cutCv"></canvas>
+  <div id="cutHint"></div><div class="cut-skip">눌러서 건너뛰기</div>
   <div class="cut-txt"><div id="cutTag"></div><div class="cut-name"><b id="cutName"></b><span id="cutRar"></span></div><div id="cutRole"></div><div id="cutLine"></div><small>눌러서 계속</small></div>
 </div>
 <section id="lobby" class="scr">
@@ -225,7 +226,7 @@
 
 <div id="toast"></div>
 <div id="invite" class="hide"><p id="invText"></p><div class="row"><button id="invYes">수락</button><button id="invNo" class="gray">거절</button></div></div>
-<script src="stars.js?v=7"></script>
+<script src="stars.js?v=8"></script>
 <script src="net.js?v=8"></script>
 </body>
 </html>
