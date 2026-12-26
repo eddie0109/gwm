@@ -12,7 +12,7 @@ const PROJECT=process.env.FIREBASE_PROJECT_ID||'gunwoo-war';
 const ORIGINS=(process.env.ALLOWED_ORIGINS||'https://eddie0109.github.io').split(',').map(s=>s.trim()).filter(Boolean);
 const DEV_FAKE_AUTH=process.env.DEV_FAKE_AUTH==='1'; // 개발 테스트 전용: 'dev:<uid>' 토큰 허용. 실제 서버에서는 절대 켜지 마세요.
 const QUEUE_WAIT=+process.env.QUEUE_WAIT_MS||10000;   // 매칭 최대 대기 시간
-const MODES={gem:6,bounty:6,ko:6,sd:8};                // 모드별 인원
+const MODES={gem:6,bounty:6,ko:6,sd:8,zone:6,wipe:6,duo:8};                // 모드별 인원
 const log=(...a)=>console.log(new Date().toISOString().slice(11,19),...a);
 
 // ═════════ 저장소: Firestore(서비스 계정이 있으면) 또는 메모리+파일 ═════════
@@ -120,7 +120,7 @@ function setLobby(ws,o){if(o&&o.br)ws.lobby={br:String(o.br).slice(0,20),pow:cla
 const clampInt=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
 
 // ═════════ 매칭 ═════════
-const queues={gem:[],bounty:[],ko:[],sd:[]};
+const queues={gem:[],bounty:[],ko:[],sd:[],zone:[],wipe:[],duo:[]};
 // 매칭 표 1장 = 혼자 또는 팀(파티) 전체. 팀은 같은 편으로 들어가요.
 function unqueue(ws){
   const tk=ws.queue;if(!tk)return send(ws,{t:'queueOff'});
@@ -135,8 +135,10 @@ setInterval(()=>{
     if(!q.length)continue;
     const cap=MODES[mode],team=cap===6,first=Math.min(...q.map(t=>t.t0)),timeUp=now-first>=QUEUE_WAIT;
     // 먼저 온 표부터 담아요. 팀 모드는 한 팀에 3명까지.
-    const sides=[[],[]],pick=[];let n=0;
+    const sides=[[],[]],pick=[],duo=mode==='duo',pairs=[[],[],[],[]];let n=0;
     for(const tk of q){const k=tk.ws.length;if(n+k>cap)continue;
+      // 듀오: 같이 온 두 명은 같은 팀(2칸)에 넣어요
+      if(duo){if(k>2)continue;const pi=k===2?pairs.findIndex(p=>!p.length):(pairs.findIndex(p=>p.length===1)>=0?pairs.findIndex(p=>p.length===1):pairs.findIndex(p=>!p.length));if(pi<0)continue;pairs[pi].push(...tk.ws);}
       if(team){const sd=sides[0].length+k<=3&&(sides[0].length<=sides[1].length||sides[1].length+k>3)?0:sides[1].length+k<=3?1:-1;if(sd<0)continue;sides[sd].push(...tk.ws);}
       pick.push(tk);n+=k;if(n>=cap)break;}
     const people=q.reduce((a,t)=>a+t.ws.length,0);
@@ -144,6 +146,7 @@ setInterval(()=>{
       for(const tk of pick)q.splice(q.indexOf(tk),1);
       const slots=Array(cap).fill(null);
       if(team){sides[0].forEach((w,k)=>slots[k]=w);sides[1].forEach((w,k)=>slots[3+k]=w);}
+      else if(duo)pairs.forEach((p,i)=>p.forEach((w,j)=>slots[i*2+j]=w));
       else pick.flatMap(t=>t.ws).forEach((w,k)=>slots[k]=w);
       startMatch(mode,slots.map(w=>w?tkInfo(w):{bot:true}),false);
     }else for(const tk of q)for(const w of tk.ws)send(w,{t:'queue',mode,n:Math.min(people,cap),cap,left:Math.max(0,Math.ceil((QUEUE_WAIT-(now-first))/1000))});
