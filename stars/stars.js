@@ -46,6 +46,9 @@ const SHEETS={
 const GRIDS={};try{Object.assign(GRIDS,{FISH,CAN,SQUID,DORA,ORB,MACK,SHARK,FROG});}catch(e){}
 try{GRIDS.OCTO=OCTO;}catch(e){}try{GRIDS.CRAB=CRAB;GRIDS.PUFF=PUFF;GRIDS.EEL=EEL;}catch(e){}
 // 건우 대전쟁 04-units.js의 그림 격자를 그대로 옮겨 왔어요
+GRIDS.ANGLER=["..........KAAK","........KK.KK.","....KKKKK.K...","..KKCCCCCKK...",".KHCCCCCCCCK..","KHCCCCCCEPCCK.","KCCCCCCCCCCWWK","KCCCCCCCCCKWK.","KDCCCCCCCCWWWK",".KDDDCCCCCCCK.","..KKDDDDDDKK..","....KKKKKK...."];
+GRIDS.OTTER=["...KK....KK...","..KCCKKKKCCK..",".KCCCCCCCCCCK.",".KCEPCCCCEPCK.",".KCCCCWWCCCCK.","..KCCWWWWCCK..","..KDCCCCCCDK..",".KCCKAAAAKCCK.","KCCK.KAAK.KCCK",".KK.KCCCCK.KK.","...KCCKKCCK...","...KKK..KKK..."];
+GRIDS.GULL=["......KKK.....",".....KWWWK....","....KWWEPKAAK.","....KWWWWKAAAK","KK..KWWWWKKK..","KCKKWWWWWWK...","KCCCWWWWWWWK..",".KCCCCWWWWWK..","..KKCCCCWWK...","....KKKKKK....",".....KA.KA....","....KAA.KAA..."];
 try{GRIDS.FIGHT=FIGHT;}catch(e){}
 GRIDS.CORN=['......KKKKKK......','.....KYYYYYYK.....','....KYOYYOYYK.....','...KYYOYYOYYOK....','..KYOYYOYYOYYOK...','.KYYOYYOYYOYYOK...','KWWYOYYOYYOYYOWWK.','KWKYYKYYOYYKYYKWK.','KWWYYPYYOYYPYYWWK.','.KWYYOYYYYOYYWWK..','..KWYYOYPYOYYWK...','...KWYOYYYOOYWK....','....KWYYOYYYWK.....','.....KWYYYYWK......','......KWWWWK.......','.....KWW..WWK......','....KWW....WWK.....','...KKK......KKK....'];
 GRIDS.TOOTH=['..................K.............','.................KWK............','................KWWWK...........','...........KKKKKWWWWWKK.........','.......KKKWWWWWWWWWWWWWWKK......','....KKKWWWWWWWWWWWWWWWWWWWKK...','..KKWWWWWWWHHHHWWWWWWWWWWWWKK.','.KWWWWWWWWWWWWWWWWWWWWWWWWWWWWK','KWWWWWWWWWWWWWWWWWWWWWWWKPWKWWWK','KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWK','.KWWWWWWWWWWWWWWWWWWWKKKKKKKKKK.','..KKWWWWWWWWWWWWWWWWWWWWWWWWKK..','....KKWWWWWWWWWWWWWWWWWWWWKK....','......KKKKKKKKKKKKKKKKKKKK......','.........KAAAAAAAAAAAAK.........','...........KAAAAAAAAK...........','.............KKKKKK.............'];
@@ -294,13 +297,31 @@ const BR=[
   atk:{type:'lob',range:320,dmg:420,rad:62,reload:1.4,col:'#9aff6a',look:'acid',puddle:1.8,pdps:420},
   sup:{type:'lob',big:true,range:380,dmg:600,rad:150,puddle:4,pdps:700,col:'#7aff5a',look:'acid',name:'황산 대홍수',d:'거대한 시험관을 던져 4초 동안 넓은 황산 바다를 만들어요.'},
   gad:{type:'corrode',n:3,t:3,name:'부식 코팅',d:'다음 기본 공격 3번에 맞은 적이 3초 동안 부식돼 받는 피해가 25% 늘어나요.'},
-  star:{k:'melt',v:0,name:'녹아내리는 바닥',d:'황산 웅덩이 위의 적이 느려져요.'}}
+  star:{k:'melt',v:0,name:'녹아내리는 바닥',d:'황산 웅덩이 위의 적이 느려져요.'}},
+ {id:'angler',name:'아귀 등불술사',rar:'myth',role:'조종가',grid:'ANGLER',px:3.6,col:'#3a2a5a',acc:'#ffe27a',hp:3600,spd:176,charge:0.24,
+  desc:'깊은 바다의 아귀. 등불 구슬로 적을 끌어당기고, 커다란 입으로 한꺼번에 삼켜요.',
+  atk:{type:'shot',range:330,spd:760,dmg:700,r:12,reload:1.25,col:'#ffe27a',look:'lure',pull:70},
+  sup:{type:'swallow',rad:270,t:1.1,pull:300,dmg:1900,brad:150,name:'심해의 입',d:'1.1초 동안 주변 적을 등불 쪽으로 끌어당긴 뒤, 커다란 입으로 한꺼번에 덥석 물어요.'},
+  gad:{type:'deepdive',t:1,heal:900,name:'심해 잠수',d:'1초 동안 깊이 잠수해 모든 탄을 피하고 체력을 900 회복해요.'},
+  star:{k:'bite',v:0.3,name:'날카로운 이빨',d:'가까이(150 안) 있는 적에게 주는 피해가 30% 늘어나요.'}},
+ {id:'otter',name:'해달 바위꾼',rar:'epic',role:'투척수',grid:'OTTER',px:3.6,col:'#8a5a3a',acc:'#9aa0aa',hp:4600,spd:182,charge:0.25,
+  desc:'배 위에 바위를 올려 두고 다니는 해달. 돌을 던지고, 커다란 바위를 굴려 벽째 밀어 버려요.',
+  atk:{type:'lob',range:280,dmg:880,rad:52,reload:1.2,col:'#9aa0aa',look:'rock',kb:70},
+  sup:{type:'boulder',range:520,spd:420,dmg:1700,r:34,rad:110,col:'#8a8f98',name:'바위 굴리기',d:'벽을 부수며 굴러가는 커다란 바위를 보내요. 끝에서 부서지며 주변에 피해를 줘요.'},
+  gad:{type:'snack',heal:0.3,n:2,name:'조개 까먹기',d:'조개를 까먹어 체력을 30% 회복하고, 다음 공격 2번의 피해가 50% 늘어나요.'},
+  star:{k:'fur',v:0.5,name:'두꺼운 털',d:'밀려나는 거리가 절반으로 줄어요.'}},
+ {id:'seagull',name:'갈매기 폭격대장',rar:'sup',role:'슈터',grid:'GULL',px:3.6,col:'#9aa8b8',acc:'#ffa63a',hp:3100,spd:198,charge:0.23,
+  desc:'바닷가 하늘을 지배하는 갈매기. 깃털을 날리고, 필살기로 일직선 폭격을 퍼부어요.',
+  atk:{type:'spread',n:2,arc:0.16,range:370,spd:950,dmg:430,r:8,reload:1.05,col:'#e8eef8',look:'feather'},
+  sup:{type:'airstrike',n:6,gap:85,start:90,dmg:900,rad:70,range:600,name:'일직선 폭격',d:'조준한 방향으로 길게 폭탄 6개를 차례로 떨어뜨려요.'},
+  gad:{type:'snatch',rad:300,t:1.5,name:'새우깡 강탈',d:'가까운 적의 탄 1개를 빼앗아 내 탄으로 만들고, 1.5초 동안 빨라져요.'},
+  star:{k:'scavenge',v:1000,name:'청소부',d:'적을 쓰러뜨리면 체력을 1000 회복해요.'}}
 ];
 // 등장 컷씬 대사
 const CUT={junchi:'썩어도 준치! 가시 맛 좀 볼래?',gtong:'쓰레기는 내가 다 치운다!',hanchi:'먹물 맛이 어떠냐!',dorag:'바삭하게 구워 주지!',energy:'충전 완료. 번쩍!',mack:'내 칼보다 빠른 건 없다.',
   shark:'바다의 기사가 왔다!',frog:'개굴! 한 방에 뛰어간다!',hamchan:'해바라기씨 힘으로 돌진!',yujun:'다 같이 힘내자!',eunha:'별이 쏟아진다!',president:'건우건우 대통령 등장!',
   octo:'여덟 다리의 마법을 보아라!',puffer:'건드리면… 펑!',crab:'집게 맛 좀 봐라!',eel:'찌릿찌릿, 감전 주의!',
-  ray:'하늘도 바다도 내 무대!',jelly:'찌릿! 내 번개 맛 좀 볼래?',starfish:'별 표창, 받아라!',fist:'주먹이 운다!',kimgun:'탕탕탕! 김 맛 좀 봐라!',steamtrain:'칙칙폭폭! 비켜라~!',acidtube:'부글부글… 녹여 주마!',cornbar:'팝콘처럼 터뜨려 주지!',healthytooth:'이 튼튼한 이빨을 봐라!',swordfish:'내 창보다 빠른 건 없다!',lobster:'전군, 돌격하라!',urchin:'가시 방패는 뚫리지 않는다!',whale:'물대포, 발사 준비!',shrimp:'불꽃처럼 뜨겁게!',seahorse:'표적 확인. 발사!',clam:'한번 물면 안 놔!',turtle:'천년을 지켜 온 등껍질이다!'};
+  ray:'하늘도 바다도 내 무대!',jelly:'찌릿! 내 번개 맛 좀 볼래?',starfish:'별 표창, 받아라!',fist:'주먹이 운다!',angler:'빛을 따라와… 덥석!',otter:'이 바위 맛 좀 볼래?',seagull:'끼룩! 새우깡 내놔!',kimgun:'탕탕탕! 김 맛 좀 봐라!',steamtrain:'칙칙폭폭! 비켜라~!',acidtube:'부글부글… 녹여 주마!',cornbar:'팝콘처럼 터뜨려 주지!',healthytooth:'이 튼튼한 이빨을 봐라!',swordfish:'내 창보다 빠른 건 없다!',lobster:'전군, 돌격하라!',urchin:'가시 방패는 뚫리지 않는다!',whale:'물대포, 발사 준비!',shrimp:'불꽃처럼 뜨겁게!',seahorse:'표적 확인. 발사!',clam:'한번 물면 안 놔!',turtle:'천년을 지켜 온 등껍질이다!'};
 const BRM=Object.fromEntries(BR.map(b=>[b.id,b]));
 const POW_MAX=9,GAD_POW=4,STAR_POW=6,HYP_POW=8;
 const UP_PP=[20,35,60,100,160,250,380,550],UP_COIN=[20,40,80,150,260,420,650,950];
@@ -327,7 +348,7 @@ const THEME={
 };
 // 트로피 로드
 const ROAD=[{t:10,b:'hanchi'},{t:25,coins:100},{t:40,b:'dorag'},{t:60,pp:80},{t:80,b:'energy'},{t:110,box:2},{t:150,b:'mack'},{t:190,coins:200},{t:220,b:'shark'},{t:270,pp:150},
- {t:320,b:'frog'},{t:380,box:3},{t:450,b:'hamchan'},{t:520,coins:400},{t:600,b:'yujun'},{t:700,pp:300},{t:800,b:'eunha'},{t:900,box:5},{t:1000,b:'president'},{t:1200,coins:1000},{t:1500,box:10},{t:1800,b:'puffer'},{t:2000,b:'ray'},{t:2200,coins:1500},{t:2500,b:'shrimp'},{t:2800,b:'jelly'},{t:3000,box:10},{t:3300,b:'starfish'},{t:3600,b:'fist'},{t:4000,b:'kimgun'}];
+ {t:320,b:'frog'},{t:380,box:3},{t:450,b:'hamchan'},{t:520,coins:400},{t:600,b:'yujun'},{t:700,pp:300},{t:800,b:'eunha'},{t:900,box:5},{t:1000,b:'president'},{t:1200,coins:1000},{t:1500,box:10},{t:1800,b:'puffer'},{t:2000,b:'ray'},{t:2200,coins:1500},{t:2500,b:'shrimp'},{t:2800,b:'jelly'},{t:3000,box:10},{t:3300,b:'starfish'},{t:3600,b:'fist'},{t:4000,b:'kimgun'},{t:4400,b:'seagull'}];
 
 // ═════════ 소리 ═════════
 let AC=null;
@@ -473,7 +494,7 @@ function makeUnit(id,team,slot,pow){
   const cc=star&&star.k==='reach'?Object.assign({},c,{atk:Object.assign({},c.atk,{range:Math.round(c.atk.range*(1+star.v))})}):star&&star.k==='blast'?Object.assign({},c,{atk:Object.assign({},c.atk,{rad:Math.round(c.atk.rad*(1+star.v))})}):c;
   return {id,c:cc,team,slot,pow,star,gadOn:pow>=GAD_POW,hypOn:pow>=HYP_POW,x:sp.x,y:sp.y,r:22,hp:max,max,base:max,ammo:3,reload:0,fireCd:0,sup:0,hyp:0,hyperT:0,
     aim:G.spawns.length>6?0:(team===0?-Math.PI/2:Math.PI/2),gems:0,cubes:0,bounty:2,dead:0,out:false,lastHit:-9,lastShot:-9,
-    slow:0,stun:0,shieldT:0,shieldV:0,speedT:0,speedV:0,invisT:0,spawnT:0,spinT:0,spinTick:0,rageT:0,inflT:0,vampT:0,glideT:0,surfT:0,dodgeT:0,beamT:0,reflectT:0,barrageT:0,gatT:0,gatTick:0,rollN:0,corrN:0,flurryT:0,flTick:0,jabN:0,powerN:0,barTick:0,regrowT:0,parryT:0,warT:0,bubbleHp:0,bubbleT:0,moveT:0,markT:0,rootT:0,anchorT:0,nacreCd:0,lsUsed:false,burn:null,dash:null,jump:null,burst:null,
+    slow:0,stun:0,shieldT:0,shieldV:0,speedT:0,speedV:0,invisT:0,spawnT:0,spinT:0,spinTick:0,rageT:0,inflT:0,vampT:0,glideT:0,surfT:0,dodgeT:0,beamT:0,reflectT:0,barrageT:0,swallowT:0,gatT:0,gatTick:0,rollN:0,corrN:0,flurryT:0,flTick:0,jabN:0,powerN:0,barTick:0,regrowT:0,parryT:0,warT:0,bubbleHp:0,bubbleT:0,moveT:0,markT:0,rootT:0,anchorT:0,nacreCd:0,lsUsed:false,burn:null,dash:null,jump:null,burst:null,
     gadLeft:3,gadCd:0,anim:Math.random()*3,atkT:0,moving:false,face:1,vx:0,vy:0,hitFlash:0,kills:0,deaths:0,dealt:0,
     ai:{t:0,path:[],goal:null,strafe:Math.random()<0.5?1:-1,err:0,skill:0.5,mode:'roam'}};
 }
@@ -519,7 +540,7 @@ function fire(u,ang,isSup,frac){
   frac=clamp(frac==null?1:frac,0.12,1);
   const ca=Math.cos(ang),sa=Math.sin(ang),ox=u.x+ca*u.r,oy=u.y-14+sa*u.r;
   const mk=(an,o)=>G.shots.push(Object.assign({x:ox,y:oy,vx:Math.cos(an)*o.spd,vy:Math.sin(an)*o.spd,left:o.range,range:o.range,owner:u,team:u.team,hit:new Set(),sup:isSup,t:0},o));
-  if(a.type==='shot')mk(ang,{spd:a.spd,range:a.range,dmg:a.dmg,r:a.r,col:a.col,pierce:!!a.pierce||!!a.ret,look:a.look,ret:!!a.ret,bounce:a.bounce||0,homing:a.homing||0,kbs:a.kbs||0,split:a.split||0});
+  if(a.type==='shot')mk(ang,{spd:a.spd,range:a.range,dmg:a.dmg,r:a.r,col:a.col,pierce:!!a.pierce||!!a.ret,look:a.look,ret:!!a.ret,bounce:a.bounce||0,homing:a.homing||0,kbs:a.kbs||0,split:a.split||0,pull:a.pull||0});
   else if(a.type==='spread'||a.type==='fan'){for(let i=0;i<a.n;i++){const an=ang+(i-(a.n-1)/2)*(a.arc/(a.n-1));mk(an,{spd:a.spd,range:a.range,dmg:a.dmg,r:a.r,col:a.col,pierce:!!a.pierce,falloff:a.falloff,look:a.look});}}
   else if(a.type==='flame'){for(let i=0;i<a.n;i++){const an=ang+(i-(a.n-1)/2)*(a.arc/(a.n-1))+rnd(-0.06,0.06);mk(an,{spd:a.spd*rnd(0.85,1.15),range:a.range,dmg:a.dmg,r:a.r,col:a.col,pierce:true,look:'flame'});}}
   else if(a.type==='burst'){u.burst={n:a.n+(u.rollN||0),t:0,ang,steady:!u.moving};u.rollN=0;}
@@ -532,7 +553,7 @@ function fire(u,ang,isSup,frac){
   else if(a.type==='jab'){u.jabN=(u.jabN||0)+1;const big=u.jabN%3===0;melee(u,ang,big?Object.assign({},a,{dmg:a.dmg*1.6,range:a.range+15,col:'#ff6a3a'}):a);
     if(big){for(const o of G.units)if(foe(u,o)&&alive(o)&&dist(o,u)<=a.range+15+o.r&&Math.abs(angDiff(Math.atan2(o.y-u.y,o.x-u.x),ang))<=a.arc/2+0.25)knock(o,u,150);G.shake=0.15;}}
   else if(a.type==='chomp'){const before=u.dealt;melee(u,ang,a);const got=u.dealt-before;if(got>0){u.hp=Math.min(u.max,u.hp+got*a.heal);addFx({k:'heal',x:u.x,y:u.y,t:0});}}
-  else if(a.type==='lob'){const d=a.range*frac,tx=u.x+ca*d,ty=u.y+sa*d;G.shots.push({kind:'lob',x0:u.x,y0:u.y-20,tx,ty,t:0,dur:a.big?0.75:0.6,dmg:a.dmg,rad:a.rad,slow:a.slow||0,breaks:!!a.breaks,col:a.col,look:a.look,big:!!a.big,owner:u,team:u.team,sup:isSup,scatter:a.scatter||0,puddle:a.puddle||0,pdps:a.pdps||0,corr:!isSup&&u.corrN>0?(u.corrN--,u.c.gad.t||3):0});}
+  else if(a.type==='lob'){const d=a.range*frac,tx=u.x+ca*d,ty=u.y+sa*d;G.shots.push({kind:'lob',x0:u.x,y0:u.y-20,tx,ty,t:0,dur:a.big?0.75:0.6,dmg:a.dmg,rad:a.rad,slow:a.slow||0,breaks:!!a.breaks,col:a.col,look:a.look,big:!!a.big,owner:u,team:u.team,sup:isSup,lkb:a.kb||0,scatter:a.scatter||0,puddle:a.puddle||0,pdps:a.pdps||0,corr:!isSup&&u.corrN>0?(u.corrN--,u.c.gad.t||3):0});}
   else if(a.type==='dash'){u.dash={t:0,time:a.time,vx:ca*a.dist/a.time,vy:sa*a.dist/a.time,hit:new Set(),a};}
   else if(a.type==='jump'){const d=a.range*frac,p=nearestStand(clamp(u.x+ca*d,TILE*1.5,G.WW-TILE*1.5),clamp(u.y+sa*d,TILE*1.5,G.WH-TILE*1.5),u.r);u.jump={x0:u.x,y0:u.y,tx:p.x,ty:p.y,t:0,dur:0.6,a};}
   else if(a.type==='blink'){let d=a.range*frac,p=null;for(;d>20;d-=12){const nx=u.x+ca*d,ny=u.y+sa*d;if(canStand(nx,ny,u.r)){p={x:nx,y:ny};break;}}
@@ -542,6 +563,9 @@ function fire(u,ang,isSup,frac){
   else if(a.type==='wave'){wave(u,ang,a);}
   else if(a.type==='spin'){u.spinT=a.t;u.spinTick=0;}
   else if(a.type==='barrage'){u.barrageT=a.t;u.barTick=0;}
+  else if(a.type==='swallow'){u.swallowT=a.t;addFx({k:'ring',x:u.x,y:u.y,t:0,rad:a.rad,col:'#ffe27a'});addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🏮 이리 와…',col:'#ffe27a'});}
+  else if(a.type==='boulder'){mk(ang,{spd:a.spd,range:a.range,dmg:a.dmg,r:a.r,col:a.col,pierce:true,look:'rock',genki:true,rad:a.rad});G.shake=0.25;}
+  else if(a.type==='airstrike'){for(let i=0;i<a.n;i++){const d=a.start+i*a.gap,tx=u.x+ca*d,ty=u.y+sa*d;G.shots.push({kind:'lob',x0:u.x,y0:u.y-140,tx,ty,t:-i*0.12,dur:0.5,dmg:a.dmg,rad:a.rad,slow:0,breaks:true,col:'#ff8a3a',look:'bomb',big:false,owner:u,team:u.team,sup:true});}addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'✈ 폭격 개시!',col:'#ffa63a'});}
   else if(a.type==='gatling'){u.gatT=a.t;u.gatTick=0;addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🔫 김 개틀링!',col:'#ffd84a'});}
   else if(a.type==='express'){u.dash={t:0,time:a.t,vx:ca*a.spd,vy:sa*a.spd,hit:new Set(),a:{dmg:a.dmg,kb:170,breaks:true,look:'train'},steer:true};G.shake=0.3;addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🚂 칙칙폭폭!',col:'#ffd23a'});}
   else if(a.type==='flurry'){u.flurryT=a.t;u.flTick=0;u.flAng=ang;addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🥊 백열 연타!',col:'#ff6a3a'});}
@@ -597,9 +621,9 @@ function aoe(src,x,y,rad,dmg,isSup,o2){
   for(const o of G.units)if(foe(src,o)&&alive(o)&&Math.hypot(o.x-x,o.y-y)<=rad+o.r){damage(src,o,dmg,isSup);if(o2.kb)knock(o,{x,y},o2.kb);if(o2.slow)o.slow=Math.max(o.slow,o2.slow);}
   aoeTiles(x,y,rad,dmg,src,o2.breaks);
 }
-function genkiBoom(s){aoe(s.owner,s.x,s.y+14,s.rad,s.dmg*0.5,true,{kb:160,breaks:true});addFx({k:'boom',x:s.x,y:s.y,t:0,col:'#7fd0ff',rad:s.rad});addFx({k:'ring',x:s.x,y:s.y+14,t:0,rad:s.rad*1.2,col:'#e8fbff'});G.shake=0.6;sfx('die');}
+function genkiBoom(s){aoe(s.owner,s.x,s.y+14,s.rad,s.dmg*0.5,true,{kb:160,breaks:true});addFx({k:'boom',x:s.x,y:s.y,t:0,col:s.look==='rock'?'#c8b8a0':'#7fd0ff',rad:s.rad});addFx({k:'ring',x:s.x,y:s.y+14,t:0,rad:s.rad*1.2,col:'#e8fbff'});G.shake=0.6;sfx('die');}
 function pullTo(o,to,gap){if(o.anchorT>0)return;const dx=to.x-o.x,dy=to.y-o.y,l=Math.hypot(dx,dy);if(l<=gap+4)return;const k=(l-gap)/l;o.kb={vx:dx*k/0.28,vy:dy*k/0.28,t:0.28,nd:true};o.dash=null;addFx({k:'trail',x:o.x,y:o.y-14,t:0,col:'#ff7a9a'});}
-function knock(o,from,pow){if(!pow||!alive(o)||o.anchorT>0)return;const an=Math.atan2(o.y-from.y,o.x-from.x);o.kb={vx:Math.cos(an)*pow*4,vy:Math.sin(an)*pow*4,t:0.25};}
+function knock(o,from,pow){if(!pow||!alive(o)||o.anchorT>0)return;if(o.star&&o.star.k==='fur'&&pow>0)pow*=o.star.v;const an=Math.atan2(o.y-from.y,o.x-from.x);o.kb={vx:Math.cos(an)*pow*4,vy:Math.sin(an)*pow*4,t:0.25};}
 const DMG_SCALE=0.85; // 모두의 공격력 15% 낮춤
 function damage(src,o,base,isSup){
   if(!alive(o))return 0;
@@ -615,9 +639,10 @@ function damage(src,o,base,isSup){
   if(o.markT>0)mult*=1.25;
   if(o.parryT>0&&src!==o){o.parryT=0;if(alive(src)&&src.anchorT<=0)src.stun=Math.max(src.stun,o.c.gad.stun||0.9);addFx({k:'txt',x:o.x,y:o.y-96,t:0,s:'받아치기!',col:'#e8f4ff'});addFx({k:'slash',x:o.x,y:o.y-14,ang:Math.atan2(src.y-o.y,src.x-o.x),t:0,range:60,arc:2,col:'#e8f4ff'});return 0;}
   if(src.warT>0)mult*=1.3;
+  if(src.star&&src.star.k==='bite'&&dist(src,o)<150)mult*=1+src.star.v;
   if(o.star&&o.star.k==='boiler'&&o.moving)mult*=1-o.star.v;
   if(o.flurryT>0&&o.c.sup.guard)mult*=1-o.c.sup.guard;
-  if(src.powerN>0&&!isSup){mult*=1+src.c.gad.v;src.powerN--;}
+  if(src.powerN>0&&!isSup){mult*=1+(src.c.gad.v||0.5);src.powerN--;}
   if(src.star&&src.star.k==='lancer'&&o.hp>o.max*0.7)mult*=1+src.star.v;
   if(src.star&&src.star.k==='combo'&&!isSup){if(src.comboT===o&&G.t-src.comboAt<2.5)src.comboN=Math.min(4,(src.comboN||0)+1);else src.comboN=0;src.comboT=o;src.comboAt=G.t;mult*=1+src.star.v*src.comboN;}
   if(G.units.some(a=>a!==o&&!foe(a,o)&&alive(a)&&a.star&&a.star.k==='aura'&&dist(a,o)<260))mult*=0.85;
@@ -644,6 +669,7 @@ function damage(src,o,base,isSup){
 function kill(o,src){
   o.hp=0;o.dash=o.jump=o.burst=null;o.deaths++;sfx('die');o.killer=src&&src!==o?src:null;
   if(src&&src!==o)src.kills++;
+  if(src&&src!==o&&src.star&&src.star.k==='scavenge'&&alive(src)){src.hp=Math.min(src.max,src.hp+src.star.v);addFx({k:'heal',x:src.x,y:src.y,t:0});}
   if(src&&src!==o&&((src.dash&&src.dash.steer)||src.id==='gtong')){src.sup=1;addFx({k:'txt',x:src.x,y:src.y-110,t:0,s:(src.id==='gtong'?'🗑':'🚂')+' 필살기 충전!',col:'#ffd23a'});}
   // 들고 있던 에너지원·큐브를 흩뿌려요
   const drop=(k,n)=>{for(let i=0;i<n;i++){const an=Math.random()*Math.PI*2;G.items.push({k,x:o.x,y:o.y,vx:Math.cos(an)*rnd(80,200),vy:Math.sin(an)*rnd(80,200),t:0});}};
@@ -671,6 +697,9 @@ function useGadget(u){
   else if(gd.type==='leap'){const an=u.moving?Math.atan2(u.vy,u.vx):u.aim,p=nearestStand(clamp(u.x+Math.cos(an)*gd.dist,TILE*1.5,G.WW-TILE*1.5),clamp(u.y+Math.sin(an)*gd.dist,TILE*1.5,G.WH-TILE*1.5),u.r);u.jump={x0:u.x,y0:u.y,tx:p.x,ty:p.y,t:0,dur:0.35,a:null};}
   else if(gd.type==='teamheal'){for(const o of G.units)if(!foe(o,u)&&alive(o)&&dist(o,u)<=gd.rad){o.hp=Math.min(o.max,o.hp+gd.amt);addFx({k:'heal',x:o.x,y:o.y,t:0});}addFx({k:'ring',x:u.x,y:u.y,t:0,rad:gd.rad,col:'#7be07b'});}
   else if(gd.type==='regrow'){u.regrowT=gd.t;}
+  else if(gd.type==='deepdive'){u.dodgeT=Math.max(u.dodgeT,gd.t);u.hp=Math.min(u.max,u.hp+gd.heal);addFx({k:'heal',x:u.x,y:u.y,t:0});addFx({k:'ring',x:u.x,y:u.y,t:0,rad:60,col:'#3a6aa8'});}
+  else if(gd.type==='snack'){u.hp=Math.min(u.max,u.hp+u.max*gd.heal);u.powerN=gd.n;addFx({k:'heal',x:u.x,y:u.y,t:0});addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🐚 냠냠',col:'#ffd0a0'});}
+  else if(gd.type==='snatch'){const o=G.units.filter(o=>foe(o,u)&&alive(o)&&dist(o,u)<=gd.rad).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(o&&o.ammo>=1){o.ammo-=1;u.ammo=Math.min(3,u.ammo+1);addFx({k:'txt',x:o.x,y:o.y-100,t:0,s:'탄 강탈!',col:'#ffa63a'});}u.speedT=gd.t;u.speedV=0.35;addFx({k:'ring',x:u.x,y:u.y,t:0,rad:50,col:'#ffa63a'});}
   else if(gd.type==='roll'){const mv=Math.hypot(u.vx||0,u.vy||0)>5,an=mv?Math.atan2(u.vy,u.vx):u.aim;u.lunge={t:0.16,vx:Math.cos(an)*gd.dist/0.16,vy:Math.sin(an)*gd.dist/0.16};u.dodgeT=Math.max(u.dodgeT,0.3);u.rollN=gd.n;addFx({k:'ring',x:u.x,y:u.y,t:0,rad:40,col:'#ffd84a'});}
   else if(gd.type==='whistle'){for(const o of G.units)if(foe(o,u)&&alive(o)&&dist(o,u)<=gd.rad+o.r){knock(o,u,200);if(o.anchorT<=0)o.slow=Math.max(o.slow,gd.t);}addFx({k:'ring',x:u.x,y:u.y,t:0,rad:gd.rad,col:'#e8e8f0'});addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'뿌우~!',col:'#ffffff'});G.shake=0.25;}
   else if(gd.type==='corrode'){u.corrN=gd.n;addFx({k:'txt',x:u.x,y:u.y-100,t:0,s:'🧪 부식 코팅',col:'#7aff5a'});}
@@ -767,7 +796,7 @@ function botThink(u,dt){
     const lead=(u.c.atk.spd?d/u.c.atk.spd:0.55)*ai.skill,fx=tgt.x+tgt.vx*lead,fy=tgt.y+tgt.vy*lead;
     const ang=Math.atan2(fy-u.y,fx-u.x)+ai.err,dd=Math.hypot(fx-u.x,fy-u.y);
     const sp=u.c.sup,supR=sp.range||sp.rad||sp.dist||200;
-    const selfSup=sp.type==='spin'||sp.type==='buff'||sp.type==='inflate'||sp.type==='guard'||sp.type==='reflect'||sp.type==='barrage'||sp.type==='warcry'||sp.type==='gatling',noLos=sp.type==='lob'||sp.type==='jump'||sp.type==='rain'||sp.type==='vortex'||sp.type==='clamp'||sp.type==='turret'||sp.type==='jfield'||sp.type==='popstorm'||sp.type==='genki'||sp.type==='tsunami'||sp.type==='glide'||sp.type==='surf'||selfSup;
+    const selfSup=sp.type==='spin'||sp.type==='buff'||sp.type==='inflate'||sp.type==='guard'||sp.type==='reflect'||sp.type==='barrage'||sp.type==='warcry'||sp.type==='gatling'||sp.type==='swallow',noLos=sp.type==='lob'||sp.type==='jump'||sp.type==='rain'||sp.type==='vortex'||sp.type==='clamp'||sp.type==='turret'||sp.type==='jfield'||sp.type==='popstorm'||sp.type==='genki'||sp.type==='tsunami'||sp.type==='glide'||sp.type==='surf'||selfSup;
     if(u.sup>=1&&sp.type!=='heal'&&d<=(selfSup?sp.rad*0.9:sp.type==='wall'?260:sp.type==='glide'||sp.type==='surf'?380:supR+20)&&(noLos||los(u,tgt))&&Math.random()<dt*3*(0.25+ai.skill))fire(u,ang,true,dd/(sp.range||supR));
     if(u.c.atk.type==='beam'){if(d<=range+tgt.r&&los(u,tgt)&&(u.beaming||u.ammo>=2.4&&Math.random()<dt*(1+ai.skill*3))){u.beaming=u.ammo>=u.c.atk.cost*2;fire(u,ang,false);}else u.beaming=false;}
     else if(d<=range+tgt.r&&(lob||los(u,tgt))&&u.ammo>=1&&Math.random()<dt*(0.8+ai.skill*4))fire(u,ang,false,dd/range);
@@ -784,6 +813,9 @@ function botThink(u,dt){
       else if(gt==='parry'&&d<220)useGadget(u);
       else if((gt==='powerup'||gt==='mines'||gt==='corrode')&&d<300)useGadget(u);
       else if(gt==='whistle'&&d<200)useGadget(u);
+      else if(gt==='deepdive'&&lowHp)useGadget(u);
+      else if(gt==='snack'&&(lowHp||d<250))useGadget(u);
+      else if(gt==='snatch'&&d<300)useGadget(u);
       else if(gt==='roll'&&(lowHp||d<160))useGadget(u);
       else if(gt==='flash'&&d<200)useGadget(u);
       else if((gt==='dodge'||gt==='anchor')&&(lowHp||u.stun>0||u.rootT>0||u.slow>0))useGadget(u);}
@@ -858,7 +890,7 @@ function autoTarget(u,range){
 }
 function aimPoint(u,t,a){
   const vx=t.moving===false?0:clamp(t.svx??t.vx??0,-400,400),vy=t.moving===false?0:clamp(t.svy??t.vy??0,-400,400),ty0=0;
-  if(a.type==='melee'||a.type==='snip'||a.type==='thrust'||a.type==='jab'||a.type==='chomp'||a.type==='megabite'||a.type==='flurry'||a.type==='ring'||a.type==='heal'||a.type==='spin'||a.type==='buff'||a.type==='inflate'||a.type==='guard'||a.type==='glide'||a.type==='surf'||a.type==='beam'||a.type==='reflect'||a.type==='barrage'||a.type==='warcry'||a.type==='gatling'||(!vx&&!vy))return {x:t.x,y:t.y+ty0};
+  if(a.type==='melee'||a.type==='snip'||a.type==='thrust'||a.type==='jab'||a.type==='chomp'||a.type==='megabite'||a.type==='flurry'||a.type==='ring'||a.type==='heal'||a.type==='spin'||a.type==='buff'||a.type==='inflate'||a.type==='guard'||a.type==='glide'||a.type==='surf'||a.type==='beam'||a.type==='reflect'||a.type==='barrage'||a.type==='warcry'||a.type==='gatling'||a.type==='swallow'||(!vx&&!vy))return {x:t.x,y:t.y+ty0};
   let time;
   if(a.type==='lob'||a.type==='jump'||a.type==='rain'||a.type==='vortex'||a.type==='clamp'||a.type==='jfield'||a.type==='popstorm')time=a.type==='lob'?(a.big?0.75:0.6):0.55;
   else if(a.type==='dash')time=(a.time||0.3)*Math.min(1,dist(t,u)/(a.dist||300));
@@ -987,6 +1019,8 @@ function update(dt){
         addFx({k:'bite',x:u.x+Math.cos(u.biteAng)*a.range*0.55,y:u.y-14+Math.sin(u.biteAng)*a.range*0.55,t:0,rad:a.range*0.5});aoeTiles(u.x+Math.cos(u.biteAng)*a.range*0.5,u.y+Math.sin(u.biteAng)*a.range*0.5,a.range*0.4,a.dmg,u,false);G.shake=0.4;}}
     if(u.gatT>0){const a=u.c.sup;u.gatT-=dt;u.gatTick-=dt;u.atkT=0.15;if(u.gatTick<=0){u.gatTick=a.rate;const an=u.aim+rnd(-0.13,0.13);
         G.shots.push({x:u.x+Math.cos(an)*u.r,y:u.y-14+Math.sin(an)*u.r,vx:Math.cos(an)*a.spd,vy:Math.sin(an)*a.spd,left:a.range,range:a.range,dmg:a.dmg,r:6,col:'#ffd84a',owner:u,team:u.team,hit:new Set(),look:'bullet',t:0,sup:true});if(u===G.me||dist(u,G.me)<500)sfx('shoot');}}
+    if(u.swallowT>0){const a=u.c.sup;u.swallowT-=dt;for(const o of G.units)if(foe(o,u)&&alive(o)&&o.anchorT<=0&&dist(o,u)<=a.rad){const an=Math.atan2(u.y-o.y,u.x-o.x),st=Math.min(a.pull*dt,Math.max(0,dist(o,u)-u.r-o.r-6));moveUnit(o,Math.cos(an)*st,Math.sin(an)*st);}
+      if(u.swallowT<=0){aoe(u,u.x,u.y,a.brad,a.dmg,true,{});addFx({k:'bite',x:u.x,y:u.y-14,t:0,rad:a.brad*0.7});G.shake=0.4;}}
     if(u.barrageT>0){u.barrageT-=dt;u.barTick-=dt;if(u.barTick<=0){const a=u.c.sup;u.barTick=a.rate;for(let k=0;k<2;k++){const an=G.t*7+k*Math.PI;G.shots.push({x:u.x+Math.cos(an)*u.r,y:u.y-14+Math.sin(an)*u.r,vx:Math.cos(an)*a.spd,vy:Math.sin(an)*a.spd,left:a.range,range:a.range,dmg:a.dmg,r:9,col:'#ffb04a',owner:u,team:u.team,hit:new Set(),look:'star',t:0,sup:true});}}}
     if(u.regrowT>0){const gd=u.c.gad;u.regrowT=Math.max(0,u.regrowT-dt);u.hp=Math.min(u.max,u.hp+u.max*gd.amt/gd.t*dt);if(Math.random()<dt*3)addFx({k:'heal',x:u.x,y:u.y,t:0});}
     if(u.kb){u.kb.t-=dt;moveUnit(u,u.kb.vx*dt,u.kb.vy*dt);if(!u.kb.nd){u.kb.vx*=0.85;u.kb.vy*=0.85;}if(u.kb.t<=0)u.kb=null;}
@@ -1071,7 +1105,7 @@ function updateShots(dt){
   for(const s of G.shots){
     s.t+=dt;
     if(s.kind==='lob'){if(s.t>=s.dur){s.done=true;addFx({k:'splash',x:s.tx,y:s.ty,t:0,rad:s.rad,col:s.col,look:s.look});
-        aoe(s.owner,s.tx,s.ty,s.rad,s.dmg,s.sup,{slow:(s.slow||0)*(s.owner.star&&s.owner.star.k==='slowlong'?s.owner.star.v:1),breaks:s.breaks});if(s.big)G.shake=0.35;
+        aoe(s.owner,s.tx,s.ty,s.rad,s.dmg,s.sup,{kb:s.lkb||0,slow:(s.slow||0)*(s.owner.star&&s.owner.star.k==='slowlong'?s.owner.star.v:1),breaks:s.breaks});if(s.big)G.shake=0.35;
         if(s.puddle)G.zones.push({kind:'acid',x:s.tx,y:s.ty,team:s.team,rad:s.rad*0.95,t:s.puddle,max:s.puddle,dps:s.pdps,owner:s.owner,tick:0});
         if(s.corr){for(const o of G.units)if(foe(o,s.owner)&&alive(o)&&Math.hypot(o.x-s.tx,o.y-s.ty)<=s.rad+o.r)o.markT=Math.max(o.markT,s.corr);}
         if(s.scatter){for(let k=0;k<s.scatter;k++){const an=k/s.scatter*Math.PI*2+Math.random()*0.5;G.shots.push({x:s.tx,y:s.ty-14,vx:Math.cos(an)*520,vy:Math.sin(an)*520,left:120,range:120,dmg:s.dmg*0.35,r:8,col:'#fff6c0',owner:s.owner,team:s.team,hit:new Set(),look:'pop',t:0});}}
@@ -1100,6 +1134,7 @@ function updateShots(dt){
           if(!s.sup&&s.owner.c.atk.cheer){const w=s.owner,a=w.c.atk;for(const m of G.units)if(m!==w&&!foe(m,w)&&alive(m)&&dist(m,w)<=a.cheerR&&m.hp<m.max){m.hp=Math.min(m.max,m.hp+a.cheer);addFx({k:'heal',x:m.x,y:m.y,t:0});addFx({k:'num',x:m.x,y:m.y-60,t:0,s:'+'+a.cheer,col:'#5aff8a'});}}
           if(s.hook&&alive(o))pullTo(o,s.owner,70);
           if(s.kbs&&alive(o))knock(o,{x:s.x-s.vx,y:s.y+14-s.vy},s.kbs);
+          if(s.pull&&alive(o)&&s.owner)knock(o,s.owner,-s.pull);
           addFx({k:'spark',x:s.x,y:s.y,t:0,col:s.col});if(!s.pierce){s.done=true;break;}}}
     }
   }
@@ -1359,7 +1394,7 @@ function drawAim(){
   const ty=a.type;let line=null;
   g.beginPath();
   if(ty==='lob'||ty==='jump'||ty==='blink'||ty==='rain'||ty==='vortex'||ty==='clamp'||ty==='jfield'||ty==='popstorm'){const d=a.range*frac,ex=Math.cos(ang)*d,ey=Math.sin(ang)*d+14;g.arc(ex,ey,a.rad,0,7);line=[ex,ey];}
-  else if(ty==='ring'||ty==='heal'||ty==='spin'||ty==='buff'||ty==='inflate'||ty==='guard'||ty==='glide'||ty==='turret'||ty==='surf'||ty==='reflect'||ty==='barrage'||ty==='warcry'||ty==='gatling'){g.arc(0,14,a.rad,0,7);}
+  else if(ty==='ring'||ty==='heal'||ty==='spin'||ty==='buff'||ty==='inflate'||ty==='guard'||ty==='glide'||ty==='turret'||ty==='surf'||ty==='reflect'||ty==='barrage'||ty==='warcry'||ty==='gatling'||ty==='swallow'){g.arc(0,14,a.rad,0,7);}
   else if(ty==='wall'){const c=Math.cos(ang),s2=Math.sin(ang),cx=c*a.range,cy=s2*a.range,hw=TILE*1.5,hd=TILE/2;g.moveTo(cx-s2*hw-c*hd,cy+c*hw-s2*hd);g.lineTo(cx+s2*hw-c*hd,cy-c*hw-s2*hd);g.lineTo(cx+s2*hw+c*hd,cy-c*hw+s2*hd);g.lineTo(cx-s2*hw+c*hd,cy+c*hw+s2*hd);g.closePath();}
   else if(ty==='melee'||ty==='snip'||ty==='jab'||ty==='chomp'||ty==='megabite'){g.moveTo(0,0);g.arc(0,0,a.range,ang-a.arc/2,ang+a.arc/2);g.closePath();}
   else if(ty==='spread'||ty==='fan'||ty==='flame'){g.moveTo(0,0);g.arc(0,0,a.range,ang-a.arc/2-0.05,ang+a.arc/2+0.05);g.closePath();}
@@ -1378,14 +1413,18 @@ function drawShots(){
       const friendly=!foe(s.owner,G.me);
       if(friendly||visibleToTeam(s.owner,G.me.team)){g.strokeStyle=friendly?'#ffffff88':'#ff4a4aaa';g.lineWidth=2;g.setLineDash([6,6]);g.beginPath();g.arc(s.tx,s.ty,s.rad,0,7);g.stroke();g.setLineDash([]);}
       if(!s.meteor){g.fillStyle='#00000033';g.beginPath();g.ellipse(s.x0+(s.tx-s.x0)*q,s.y0+20+(s.ty-s.y0)*q,10,4,0,0,7);g.fill();}
-      if(s.look==='acid'){g.save();g.translate(x,y);g.rotate(G.t*12);const L=s.big?34:18;g.fillStyle='#e8fff0';g.strokeStyle='#1b2430';g.lineWidth=2;g.fillRect(-L/4,-L/2,L/2,L);g.strokeRect(-L/4,-L/2,L/2,L);g.fillStyle='#7aff5a';g.fillRect(-L/4+1,0,L/2-2,L/2-1);g.restore();}
+      if(s.look==='rock'||s.look==='bomb'){if(s.t<0)continue;g.save();g.translate(x,y);g.rotate(G.t*9);g.fillStyle=s.look==='bomb'?'#2a2a32':'#9aa0aa';g.strokeStyle='#1b2430';g.lineWidth=2;g.beginPath();g.arc(0,0,s.look==='bomb'?10:12,0,7);g.fill();g.stroke();if(s.look==='bomb'){g.fillStyle='#ff8a3a';g.fillRect(-2,-14,4,5);}g.restore();}
+      else if(s.look==='acid'){g.save();g.translate(x,y);g.rotate(G.t*12);const L=s.big?34:18;g.fillStyle='#e8fff0';g.strokeStyle='#1b2430';g.lineWidth=2;g.fillRect(-L/4,-L/2,L/2,L);g.strokeRect(-L/4,-L/2,L/2,L);g.fillStyle='#7aff5a';g.fillRect(-L/4+1,0,L/2-2,L/2-1);g.restore();}
       else if(s.look==='corn'){g.save();g.translate(x,y);g.rotate(G.t*10);g.fillStyle='#f3c52e';g.strokeStyle='#8a6a10';g.lineWidth=2;g.beginPath();g.ellipse(0,0,10,7,0,0,7);g.fill();g.stroke();g.restore();}
       else if(s.look==='star'){g.save();g.translate(x,y);g.rotate(G.t*8);g.fillStyle=s.col;star5(g,0,0,s.big?22:13);g.restore();}
       else{g.fillStyle=s.col;g.beginPath();g.arc(x,y,s.big?18:11,0,7);g.fill();g.fillStyle='#ffffff55';g.beginPath();g.arc(x-4,y-4,4,0,7);g.fill();}
       continue;}
     if(s.look==='tongue'&&s.owner){g.save();g.strokeStyle='#ff7a9a';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(s.owner.x,s.owner.y-14);g.lineTo(s.x,s.y);g.stroke();g.strokeStyle='#ffb0c4';g.lineWidth=3;g.stroke();g.fillStyle='#ff4a7a';g.beginPath();g.arc(s.x,s.y,13,0,7);g.fill();g.restore();continue;}
     const an=Math.atan2(s.vy,s.vx);g.save();g.translate(s.x,s.y);g.rotate(an);
-    if(s.look==='bullet'){g.fillStyle='#fff6c0';g.fillRect(-9,-2,14,4);g.fillStyle=s.col;g.fillRect(-14,-1.5,6,3);}
+    if(s.look==='lure'){g.fillStyle='#ffe27a';g.shadowColor='#ffe27a';g.shadowBlur=16;g.beginPath();g.arc(0,0,s.r,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#fff';g.beginPath();g.arc(-2,-2,s.r*0.4,0,7);g.fill();}
+    else if(s.look==='rock'){g.rotate(G.t*8);g.fillStyle=s.col;g.strokeStyle='#3a3a44';g.lineWidth=3;g.beginPath();for(let i=0;i<7;i++){const a=i/7*Math.PI*2,rr=s.r*(0.85+0.15*Math.sin(i*2.3));g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}g.closePath();g.fill();g.stroke();g.fillStyle='#ffffff33';g.beginPath();g.arc(-s.r*0.3,-s.r*0.3,s.r*0.3,0,7);g.fill();}
+    else if(s.look==='feather'){g.fillStyle='#f4f8ff';g.beginPath();g.ellipse(0,0,13,4,0,0,7);g.fill();g.strokeStyle='#9aa8b8';g.lineWidth=1.5;g.beginPath();g.moveTo(-13,0);g.lineTo(13,0);g.stroke();}
+    else if(s.look==='bullet'){g.fillStyle='#fff6c0';g.fillRect(-9,-2,14,4);g.fillStyle=s.col;g.fillRect(-14,-1.5,6,3);}
     else if(s.look==='beam'){g.fillStyle=s.col;g.shadowColor=s.col;g.shadowBlur=10;g.fillRect(-26,-3,40,6);g.fillStyle='#fff';g.fillRect(-20,-1,30,2);}
     else if(s.look==='bone'){g.fillStyle=s.col;g.fillRect(-12,-2,24,4);g.fillRect(-4,-6,2,12);g.fillRect(2,-5,2,10);g.fillStyle='#8fc0ff';g.fillRect(8,-3,6,6);}
     else if(s.look==='trash'){g.rotate(s.t*14);g.fillStyle=s.col;g.fillRect(-6,-6,12,12);g.fillStyle='#5f7f99';g.fillRect(-6,-6,12,4);}
@@ -1584,6 +1623,7 @@ const TEASE={junchi:['rise','깊은 바다에서 가시가 반짝인다…','#7a
   octo:['tent','여덟 개의 그림자가 꿈틀거린다…','#b05ad8'],puffer:['swell','무언가 점점… 점점… 부풀어 오른다…','#c8e060'],
   crab:['claw','딱! 딱! 어디선가 집게 소리가…','#e0603a'],eel:['bolt','찌릿… 공기가 따끔거린다…','#ffe24a'],
   kimgun:['slash','어디선가 장전 소리가 철컥…','#ffd84a'],steamtrain:['claw','멀리서 기적 소리가 울린다… 뿌우~','#ffd23a'],acidtube:['ember','부글부글 무언가 끓어오른다…','#7aff5a'],
+  angler:['bolt','깊은 바다 아래에서 불빛 하나가 깜빡인다…','#ffe27a'],otter:['claw','어디선가 돌 부딪히는 소리가 딱딱…','#8a5a3a'],seagull:['fall','하늘 위에서 끼룩끼룩 소리가…','#9aa8b8'],
   fist:['slash','어딘가에서 샌드백 치는 소리가…','#e0402a'],cornbar:['ember','고소한 냄새와 함께 무언가 튄다…','#f0c837'],healthytooth:['fin','반짝! 새하얀 무언가가 빛난다…','#6ac6ef'],
   starfish:['fall','하늘에서 별 표창이 쏟아진다…','#ffb04a'],swordfish:['slash','물살을 가르는 창끝이 번뜩인다…','#8fc0ff'],lobster:['claw','진군의 북소리와 집게 소리가…','#d8402a'],
   jelly:['bolt','어둠 속에서 보랏빛 번개가 깜빡인다…','#b8a8f8'],urchin:['swell','가시들이 하나둘 곤두선다…','#ff8ad0'],whale:['ripple','바다 전체가 크게 출렁인다…','#3a6aa8'],
@@ -1826,7 +1866,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('btn');}
 
 // ═════════ 온라인 대전: 방장 ↔ 손님 동기화 ═════════
 // 방장 브라우저가 계산하고 0.05초마다 상태(snap)를 보내요. 손님은 이동·조준(in)과 공격 명령을 보내요.
-const SYNC=['x','y','hp','max','ammo','reload','sup','hyp','hyperT','shieldT','invisT','slow','dead','out','gems','cubes','bounty','atkT','aim','face','moving','z','kills','deaths','dealt','gadLeft','gadCd','lastShot','lastHit','vx','vy','hitFlash','stun','speedT','speedV','spawnT','spinT','rageT','inflT','vampT','glideT','surfT','dodgeT','beamT','bubbleT','reflectT','barrageT','parryT','warT','flurryT','biteT','gatT','markT','rootT','anchorT'];
+const SYNC=['x','y','hp','max','ammo','reload','sup','hyp','hyperT','shieldT','invisT','slow','dead','out','gems','cubes','bounty','atkT','aim','face','moving','z','kills','deaths','dealt','gadLeft','gadCd','lastShot','lastHit','vx','vy','hitFlash','stun','speedT','speedV','spawnT','spinT','rageT','inflT','vampT','glideT','surfT','dodgeT','beamT','bubbleT','reflectT','barrageT','parryT','warT','flurryT','biteT','gatT','swallowT','markT','rootT','anchorT'];
 const r1=v=>typeof v==='number'?Math.round(v*100)/100:v;
 function buildSnap(){
   const s={t:r1(G.t),time:r1(G.time),score:G.score.map(r1),zo:G.zoneOwn,cd:G.cd,gas:G.gas,round:G.round,gem:r1(G.gemTimer),feed:G.feed,done:G.done,
