@@ -1060,7 +1060,7 @@ function update(dt){
   G.zones=G.zones.filter(z=>z.t>0);
   updateFx(dt);
   modeLogic(dt);
-  if(G.net&&G.net.role==='host'){G.snapT-=dt;if(G.snapT<=0){G.snapT=0.04;window.GWNET.send({t:'snap',s:buildSnap()});}}
+  if(G.net&&G.net.role==='host'){G.snapT-=dt;if(G.snapT<=0){G.snapT=G.net.server?0.032:0.04;window.GWNET.send({t:'snap',s:buildSnap()});}}
   // 카메라 (쓰러지면 다른 사람을 따라가요)
   const ct=camTarget(),dd=ct!==me;
   const tx=ct.x+(isTouch||dd?0:clamp((mouse.x-cv.clientWidth/2)*0.08,-60,60)),ty=ct.y-20+(isTouch||dd?0:clamp((mouse.y-cv.clientHeight/2)*0.08,-40,40));
@@ -1841,9 +1841,12 @@ function applySnap(s){
   if(!G)return;
   G.t=s.t;G.time=s.time;G.score=s.score;G.zoneOwn=s.zo;G.cd=s.cd;G.gas=s.gas;G.round=s.round;G.gemTimer=s.gem;G.feed=s.feed;
   s.u.forEach((a,i)=>{const u=G.units[i];if(!u)return;
-    const mine=u===G.me&&!G.net.spec;
+    const mine=u===G.me&&!G.net.spec,px=u.tx,py=u.ty,pt=u.snapAt,now=performance.now();
     SYNC.forEach((k,j)=>{let v=a[j];if(mine&&(k==='aim'||k==='face'||k==='moving'))return;if(k==='out'||k==='moving')v=!!v;if(k==='x'){u.tx=v;return;}if(k==='y'){u.ty=v;return;}u[k]=v;});
-    if(mine){u.lastSnap=performance.now();}
+    // 받은 위치 두 개로 속도를 어림해요 → 다음 위치가 올 때까지 그 속도로 부드럽게 이어 그려요
+    {const ddt=(now-(pt||0))/1000;if(px!=null&&ddt>0.008&&ddt<0.25){const vx=clamp((u.tx-px)/ddt,-1600,1600),vy=clamp((u.ty-py)/ddt,-1600,1600);
+      if(Math.hypot(u.tx-px,u.ty-py)>200){u.svx=0;u.svy=0;}else{u.svx=(u.svx||0)*0.4+vx*0.6;u.svy=(u.svy||0)*0.4+vy*0.6;}}else{u.svx=0;u.svy=0;}u.snapAt=now;}
+    if(mine){u.lastSnap=now;}
     else if(u.tx==null||Math.hypot(u.tx-u.x,u.ty-u.y)>160||u.dead>0){u.x=u.tx;u.y=u.ty;}
     const dl=a[SYNC.length];u.dash=dl?{a:{look:dl}}:null;u.burn=a[SYNC.length+1]?{t:1}:null;});
   G.shots=s.sh.map(x=>x.k==='l'?{kind:'lob',owner:G.units[x.o]||G.units[0],team:(G.units[x.o]||{}).team,x0:x.x0,y0:x.y0,tx:x.tx,ty:x.ty,t:x.t,dur:x.d,rad:x.rad,col:x.col,look:x.lk,big:!!x.b,meteor:!!x.m}
@@ -1857,7 +1860,10 @@ function guestUpdate(dt){
   if(G.intro>0){G.intro=Math.max(0,G.intro-dt);}
   G.t+=dt;G.shake=Math.max(0,G.shake-dt);
   const spec=G.net.spec;
-  for(const u of G.units){if(u.tx!=null&&(u!==G.me||spec)){const k=Math.min(1,dt*14);u.x+=(u.tx-u.x)*k;u.y+=(u.ty-u.y)*k;}u.anim+=dt;u.atkT=Math.max(0,u.atkT-dt);u.hitFlash=Math.max(0,u.hitFlash-dt);}
+  const nowMs=performance.now();
+  // 위치는 (받은 위치 + 속도 × 지난 시간)을 향해 부드럽게 따라가요. 받는 간격 사이에도 끊기지 않아요.
+  const follow=(u,k)=>{const age=Math.min(0.12,(nowMs-(u.snapAt||nowMs))/1000),ex=u.tx+(u.svx||0)*age,ey=u.ty+(u.svy||0)*age;u.x+=(ex-u.x)*k;u.y+=(ey-u.y)*k;};
+  for(const u of G.units){if(u.tx!=null&&(u!==G.me||spec))follow(u,Math.min(1,dt*16));u.anim+=dt;u.atkT=Math.max(0,u.atkT-dt);u.hitFlash=Math.max(0,u.hitFlash-dt);}
   for(const x of G.shots){x.t+=dt;if(x.kind!=='lob'){x.x+=x.vx*dt;x.y+=x.vy*dt;x.left-=Math.hypot(x.vx,x.vy)*dt;}}
   G.shots=G.shots.filter(x=>x.kind==='lob'?x.t<x.dur:x.left>0);
   updateFx(dt);
@@ -1869,7 +1875,8 @@ function guestUpdate(dt){
   if(me.tx!=null){
     const err=Math.hypot(me.tx-me.x,me.ty-me.y),special=me.dead>0||me.out||me.dash||(me.z||0)>1||me.stun>0||me.glideT>0||me.surfT>0||me.rootT>0;
     const l=Math.hypot(mx,my);
-    if(special||err>220){me.x=me.tx;me.y=me.ty;}
+    if(me.dead>0||me.out||err>260){me.x=me.tx;me.y=me.ty;}
+    else if(special)follow(me,Math.min(1,dt*20)); // 필살기·대시 중에는 서버 위치를 부드럽게 따라가요
     else{
       if(l>0&&G.intro<=0){const spd=me.c.spd*(me.star&&me.star.k==='speed'?1+me.star.v:1)*(me.slow>0?0.6:1)*(me.speedT>0?1+me.speedV:1)*(me.hyperT>0?1.25:1)*(me.rageT>0?1.35:1)*(me.spinT>0?1.3:1);
         const st=spd*dt*Math.min(1,l)/l,ox=me.x,oy=me.y;moveUnit(me,mx*st,my*st);if(Math.abs(mx)>0.1)me.face=mx<0?-1:1;me.moving=Math.hypot(me.x-ox,me.y-oy)>0.2;}
