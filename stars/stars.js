@@ -439,7 +439,7 @@ function newGame(net){
       const u=makeUnit(id,team,i,s.uid?clamp(s.pow||1,1,POW_MAX):clamp(avgPow+Math.floor(rnd(-1,2)),1,POW_MAX));
       u.uid=s.uid||null;u.name=s.uid?(s.nick||'플레이어'):botName(i);u.bot=!s.uid;if(s.uid&&s.uid!==net.you){u.remote=s.uid;u.bot=false;}
       G.units.push(u);});
-    G.me=G.units.find(u=>u.uid===net.you);
+    G.me=G.units.find(u=>u.uid===net.you)||G.units[0]; // 서버 계산이면 '나'가 없어서 아무나 기준으로 둬요
     const avgTro=people.reduce((a,s)=>a+(s.tro||0),0)/Math.max(1,people.length);
     for(const u of G.units)if(u.bot)botLevel(u,avgTro);
     window.GWNET.send({t:'init',init:{m:G.map,W:G.W,H:G.H,spawns:G.spawns,mine:G.mine,units:G.units.map(u=>({id:u.id,team:u.team,slot:u.slot,pow:u.pow,uid:u.uid,name:u.name}))}});
@@ -1149,6 +1149,7 @@ function nextRound(){
 function finish(win){
   if(G.done)return;G.done=true;
   if(G.net&&G.net.role==='host')window.GWNET.send({t:'end',win,s:buildSnap()});
+  if(G.net&&G.net.server)return; // 서버 계산: 결과 화면은 각자 브라우저가 띄워요
   if(!G.over)endGame(win);else refreshResultButtons();
 }
 function endGame(win,abort){
@@ -1932,19 +1933,25 @@ addEventListener('keydown',e=>{if(G&&!G.over&&!alive(G.me)&&!(G.net&&G.net.spec)
   else if(!['Tab','KeyM'].includes(c))e.stopImmediatePropagation();},true);
 function specLeave(){if(!G||!G.net||!G.net.spec)return;window.GWNET.send({t:'unwatch'});watchEnd('관전을 마쳤어요');}
 function specNext(d){if(!G||!G.net||!G.net.spec)return;const list=G.units.filter(u=>!u.out);if(!list.length)return;let i=list.indexOf(G.me);G.me=list[(i+d+list.length)%list.length];toast('👁 '+G.me.name+' ('+G.me.c.name+')');}
-function hostGone(){if(!G||!G.net)return;G.done=true;if(!G.over)endGame(null,'방장의 연결이 끊겼어요 (트로피 변화 없음)');}
+function hostGone(why){if(!G||!G.net)return;G.done=true;if(!G.over)endGame(null,why||(G.net.host==='@srv'?'서버 계산에 문제가 생겨 경기를 멈췄어요 (트로피 변화 없음)':'방장의 연결이 끊겼어요 (트로피 변화 없음)'));}
 // 시작 신호
 function netMatch(m,you){
-  const net={role:m.host===you?'host':'guest',mode:m.mode,friendly:m.friendly,you,slots:m.slots,id:m.id};
+  const net={role:m.host===you?'host':'guest',host:m.host,mode:m.mode,friendly:m.friendly,you,slots:m.slots,id:m.id};
   G=null;
   if(net.role==='host')newGame(net);
-  else{pendingNet=net;show('connecting');$('connMsg').textContent='방장이 경기장을 만드는 중이에요…';
-    clearTimeout(pendingT);pendingT=setTimeout(()=>{if(pendingNet===net){pendingNet=null;toast('방장 응답이 없어서 취소했어요');window.GWNET.send({t:'leaveMatch'});show('lobby');}},12000);}
+  else{pendingNet=net;show('connecting');$('connMsg').textContent=m.host==='@srv'?'서버가 경기장을 만드는 중이에요…':'방장이 경기장을 만드는 중이에요…';
+    clearTimeout(pendingT);pendingT=setTimeout(()=>{if(pendingNet===net){pendingNet=null;toast(net.host==='@srv'?'서버 응답이 없어서 취소했어요':'방장 응답이 없어서 취소했어요');window.GWNET.send({t:'leaveMatch'});show('lobby');}},12000);}
 }
 let pendingNet=null,pendingT=0;
 function netInit(o){if(!pendingNet)return;const n=pendingNet;pendingNet=null;clearTimeout(pendingT);n.init=o.init;newGame(n);}
 // 제작자 계정: 모든 캐릭터 · 최대 파워 (바뀐 게 있으면 true)
 function creatorUnlock(){let ch=false;for(const b of BR){if(!owns(b.id)){P.own.push(b.id);ch=true;}if(powOf(b.id)<POW_MAX){P.pow[b.id]=POW_MAX;ch=true;}}if(ch){save();refreshLobby();}return ch;}
+// 서버 계산(헤드리스): 서버가 이 코드를 화면 없이 돌려 방장 역할을 해요
+if(window.GW_HEADLESS){window.GWHEAD={
+  start(m){G=null;newGame({role:'host',server:true,mode:m.mode,friendly:m.friendly,you:null,slots:m.slots,id:m.id});},
+  tick(dt){if(G&&!G.done)update(dt);},
+  input(o){hostInput(o);},left(uid){hostPlayerLeft(uid);},
+  get done(){return !G||G.done;}};}
 window.GWGAME={watchStart,watchEnd,creatorUnlock,toggleFull,buildSnap,applySnap,hostInput,hostPlayerLeft,guestEnd,hostGone,netMatch,netInit,get G(){return G;},get cur(){return cur;},show,toast,sfx,
   P,BR,BRM,MODES,save,powOf,tro,totalTro,paintIcon,onImages,refreshLobby,startSolo,RAR,fire,useGadget,playCut,kill};
 
