@@ -1166,7 +1166,7 @@ function endGame(win,abort){
     dt=TR[rank-1]-(t0>300&&rank>4?1:0);coins=C[rank-1];pp=PPV[rank-1];
     G.over=rank<=4?'win':'lose';title=rank===1?'🏆 1등!':rank+'등';sub='서바이벌 '+G.units.length+'명 중 '+rank+'등';
   }else{
-    G.over=win===0?'win':win===1?'lose':'draw';
+    G.over=win===G.me.team?'win':(win===0||win===1)?'lose':'draw'; // win = 이긴 팀 번호 (0 파랑, 1 빨강)
     dt=G.over==='win'?(t0<300?8:t0<600?7:6):G.over==='lose'?-(t0<20?0:t0<100?2:t0<300?4:t0<600?5:6):0;
     coins=G.over==='win'?40:G.over==='draw'?25:15;pp=G.over==='win'?30:G.over==='draw'?18:12;
     title=G.over==='win'?'🏆 승리!':G.over==='lose'?'패배…':'무승부';
@@ -1462,11 +1462,11 @@ function drawHud(W,H){
   g.fillStyle='#0a1124cc';rr(g,W/2-180,8,360,58,14);g.fill();
   const tm=Math.max(0,Math.ceil(G.time));
   if(md==='gem'){hudText('💎 '+teamGems(0),W/2-110,46,26,blue);hudText(teamGems(1)+' 💎',W/2+110,46,26,red);hudText(Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0'),W/2,34,18);
-    if(G.cd.team>=0)hudText((G.cd.team===0?'우리 팀':'상대 팀')+' 승리까지 '+Math.ceil(G.cd.t)+'초!',W/2,96,24,G.cd.team===0?blue:red);else hudText('10개 모으고 15초 버티기',W/2,56,11);}
+    if(G.cd.team>=0)hudText((G.cd.team===G.me.team?'우리 팀':'상대 팀')+' 승리까지 '+Math.ceil(G.cd.t)+'초!',W/2,96,24,G.cd.team===0?blue:red);else hudText('10개 모으고 15초 버티기',W/2,56,11);}
   else if(md==='bounty'){hudText('⭐ '+G.score[0],W/2-110,46,26,blue);hudText(G.score[1]+' ⭐',W/2+110,46,26,red);hudText(Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0'),W/2,40,22);}
   else if(md==='wipe'){hudText('⚔ '+G.score[0],W/2-110,46,26,blue);hudText(G.score[1]+' ⚔',W/2+110,46,26,red);hudText(Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0'),W/2,34,18);hudText('15번 먼저 쓰러뜨리기',W/2,56,11);}
   else if(md==='zone'){const bw=110;for(let i=0;i<2;i++){const x=i?W/2+40:W/2-40-bw;g.fillStyle='#ffffff22';rr(g,x,30,bw,14,7);g.fill();g.fillStyle=i?red:blue;rr(g,i?x:x+bw*(1-G.score[i]/100),30,bw*G.score[i]/100,14,7);g.fill();hudText(Math.floor(G.score[i])+'%',i?x+bw/2:x+bw/2,26,14,i?red:blue);}
-    hudText(Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0'),W/2,42,16);hudText(G.zoneOwn===-2?'⚔ 구역 싸움 중!':G.zoneOwn===0?'우리 팀 점령 중':G.zoneOwn===1?'상대 팀 점령 중':'가운데 구역을 차지해요',W/2,60,11,G.zoneOwn===0?blue:G.zoneOwn===1?red:'#fff');}
+    hudText(Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0'),W/2,42,16);hudText(G.zoneOwn===-2?'⚔ 구역 싸움 중!':G.zoneOwn===G.me.team?'우리 팀 점령 중':G.zoneOwn>=0?'상대 팀 점령 중':'가운데 구역을 차지해요',W/2,60,11,G.zoneOwn===0?blue:G.zoneOwn===1?red:'#fff');}
   else if(md==='duo'){hudText('👥 남은 팀 '+aliveTeams(),W/2,36,20);hudText(G.gas.size?'☠ 독가스가 좁혀와요!':'독가스까지 '+Math.max(0,Math.ceil(25-G.t))+'초',W/2,56,12,G.gas.size?'#9aff6a':'#fff');}
   else if(md==='sd'){const left=G.units.filter(alive).length;hudText('💀 남은 사람 '+left,W/2,36,20);hudText(G.gas.size?'☠ 독가스가 좁혀와요!':'독가스까지 '+Math.max(0,Math.ceil(25-G.t))+'초',W/2,56,12,G.gas.size?'#9aff6a':'#fff');}
   else if(md==='ko'){for(let i=0;i<2;i++){g.fillStyle=G.round.wins[0]>i?blue:'#ffffff33';g.beginPath();g.arc(W/2-120+i*26,38,10,0,7);g.fill();g.fillStyle=G.round.wins[1]>i?red:'#ffffff33';g.beginPath();g.arc(W/2+94+i*26,38,10,0,7);g.fill();}
