@@ -1,10 +1,12 @@
 // 건우스타즈 서버
 // 하는 일: ① 건우 대전쟁과 같은 Firebase 로그인 확인 ② 닉네임 · 친구 코드 · 친구 추가 · 접속 상태 · 클라우드 저장
 //          ③ 친선전 방(초대 · 방 코드 · 팀 자리 · 봇 · 채팅) ④ 매칭(최대 10초 기다리고 빈자리는 AI) ⑤ 대전 데이터 중계
-// 대전 계산은 방장(호스트) 브라우저가 하고, 서버는 입력(in)과 화면 상태(snap)를 빠르게 주고받게 중계만 해요.
+// 대전 계산은 서버가 직접 해요(sim.js). 모두 서버하고만 주고받아서 핑이 똑같아요.
+// 게임 코드를 못 받았을 때만 예전처럼 방장(호스트) 브라우저가 계산하고 서버는 중계만 해요.
 'use strict';
 const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 const {WebSocketServer}=require('ws');
+const SIM=require('./sim');   // 서버 계산 (헤드리스 방장)
 
 const PORT=+process.env.PORT||10000;
 const PROJECT=process.env.FIREBASE_PROJECT_ID||'gunwoo-war';
@@ -171,15 +173,42 @@ function partyLeave(ws){
 const matches=new Map();let matchSeq=1;
 function startMatch(mode,slots,friendly){
   const players=slots.filter(s=>s&&s.uid);if(!players.length)return;
-  const id='m'+(matchSeq++),host=players[0].uid,m={id,mode,host,friendly,members:new Set(players.map(p=>p.uid)),t0:Date.now(),slots,watchers:new Set(),init:null,tiles:[]};
+  const id='m'+(matchSeq++),m={id,mode,host:players[0].uid,friendly,members:new Set(players.map(p=>p.uid)),t0:Date.now(),slots,watchers:new Set(),init:null,tiles:[],sim:null};
   matches.set(id,m);
+  // 서버 계산을 먼저 시도해요
+  if(SIM.ready&&process.env.SERVER_SIM!=='0')m.host='@srv';
+  const host=m.host;
   for(const p of players){const ws=online.get(p.uid);if(!ws){m.members.delete(p.uid);continue;}if(ws.queue){ws.queue=null;}ws.match=m;
     send(ws,{t:'match',id,mode,host,friendly,you:p.uid,slots});}
-  log('대전 시작',id,mode,friendly?'친선':'매칭',players.length+'명');
+  if(host==='@srv'){
+    try{m.sim=SIM.create(m,o=>simOut(m,o));}catch(e){log('서버 계산 시작 실패:',e.message);m.sim=null;}
+    if(!m.sim){m.host=players.find(p=>m.members.has(p.uid))?.uid||players[0].uid;for(const u of m.members)sendTo(u,{t:'match',id,mode,host:m.host,friendly,you:u,slots});}
+  }
+  log('대전 시작',id,mode,friendly?'친선':'매칭',players.length+'명',m.sim?'(서버 계산 '+m.sim.ver+')':'(방장 계산)');
   for(const p of players)notifyFriends(online.get(p.uid)&&online.get(p.uid).p);
+}
+// 서버 계산이 보낸 메시지를 경기 참가자와 관전자에게 나눠 줘요
+function relay(m,o){
+  const s=JSON.stringify(o);
+  for(const u of m.members){const w=online.get(u);if(w&&w.readyState===1&&w.match===m&&u!==m.host)w.send(s);}
+  if(o.t==='init')m.init=o.init;
+  if(o.t==='snap'&&o.s&&Array.isArray(o.s.tl)&&o.s.tl.length&&m.tiles.length<4000)m.tiles.push(...o.s.tl);
+  for(const w of m.watchers)if(w.readyState===1&&w.watch===m)w.send(s);
+  if(o.t==='end')closeMatch(m);
+}
+function closeMatch(m){
+  if(m.sim){m.sim.stop();}
+  for(const w of m.watchers)if(w.watch===m)w.watch=null;m.watchers.clear();
+  for(const u of m.members){const w=online.get(u);if(w&&w.match===m)w.match=null;}
+  matches.delete(m.id);for(const u of m.members)notifyFriends(online.get(u)&&online.get(u).p);
+}
+function simOut(m,o){
+  if(o.t==='simError'){for(const u of m.members){const w=online.get(u);if(w&&w.match===m){w.match=null;send(w,{t:'hostLeft'});}}endWatch(m,'경기가 끝났어요');m.sim=null;matches.delete(m.id);return;}
+  if(o.t==='init'||o.t==='snap'||o.t==='end'||o.t==='ev')relay(m,o);
 }
 function leaveMatch(ws,why){
   const m=ws.match;if(!m)return;ws.match=null;m.members.delete(ws.p.uid);
+  if(m.sim){m.sim.left(ws.p.uid);if(!m.members.size){m.sim.stop();endWatch(m,'경기가 끝났어요');matches.delete(m.id);}notifyFriends(ws.p);return;}
   if(m.host===ws.p.uid){for(const u of m.members){const w=online.get(u);if(w&&w.match===m){w.match=null;send(w,{t:'hostLeft'});}}endWatch(m,'경기가 끝났어요 (방장이 나갔어요)');matches.delete(m.id);}
   else sendTo(m.host,{t:'left',uid:ws.p.uid,why:why||''});
   if(!m.members.size){endWatch(m,'경기가 끝났어요');matches.delete(m.id);}
@@ -195,14 +224,10 @@ async function onMsg(ws,raw){
   // 대전 중계는 가장 자주 오니까 먼저
   if(t==='in'||t==='snap'||t==='init'||t==='end'||t==='ev'){
     const m=ws.match;if(!m)return;
-    if(t==='in'){if(ws.p.uid!==m.host){o.from=ws.p.uid;sendTo(m.host,o);}return;}
-    if(ws.p.uid!==m.host)return;
-    const s=JSON.stringify(o);for(const u of m.members)if(u!==m.host){const w=online.get(u);if(w&&w.readyState===1&&w.match===m)w.send(s);}
-    // 관전하는 사람에게도 똑같이 보내요 (늦게 들어온 관전자를 위해 경기장과 부서진 칸을 기억해요)
-    if(t==='init')m.init=o.init;
-    if(t==='snap'&&o.s&&Array.isArray(o.s.tl)&&o.s.tl.length&&m.tiles.length<4000)m.tiles.push(...o.s.tl);
-    for(const w of m.watchers)if(w.readyState===1&&w.watch===m)w.send(s);
-    if(t==='end'){for(const w of m.watchers)if(w.watch===m)w.watch=null;m.watchers.clear();for(const u of m.members){const w=online.get(u);if(w&&w.match===m)w.match=null;}matches.delete(m.id);for(const u of m.members)notifyFriends(online.get(u)&&online.get(u).p);}
+    if(t==='in'){o.from=ws.p.uid;if(m.sim)m.sim.input(o);else if(ws.p.uid!==m.host)sendTo(m.host,o);return;}
+    if(m.sim||ws.p.uid!==m.host)return;  // 서버 계산 중에는 플레이어가 보낸 화면 상태를 쓰지 않아요
+    // 방장 계산(예전 방식): 손님과 관전자에게 그대로 전해요
+    relay(m,o);
     return;
   }
   if(t==='ping')return send(ws,{t:'pong',c:o.c});
