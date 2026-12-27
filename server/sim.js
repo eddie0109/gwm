@@ -77,7 +77,7 @@ function create(m,out){
   const timer=setInterval(()=>{
     if(stopped)return;const now=Date.now(),dt=Math.min(0.05,(now-last)/1000);last=now;
     try{H.tick(dt);errs=0;}catch(e){if(++errs<=3)log(m.id,'계산 오류:',e.message);if(errs>20){api.stop();out({t:'simError'});}}
-  },20);
+  },16);
   const api={
     ver,
     input(o){if(stopped)return;try{H.input(o);}catch(e){}},
