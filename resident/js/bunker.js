@@ -1,8 +1,8 @@
 // GUNWOO IS RESIDENT 3D — 벙커 내부 (외계인 습격 뒤 대피하는 곳)
 // 바닥 x −8~8, z −5~5, 천장 높이 3.6. 철문은 북쪽 벽(z=−5) 가운데, 천장 해치로 들어와요.
 import * as THREE from 'three';
-import { V, cube, mat } from './voxel.js?v=2';
-import { makeItem } from './items.js?v=2';
+import { V, cube, mat } from './voxel.js?v=3';
+import { makeItem } from './items.js?v=3';
 
 function pixelTexture(base, speck, size = 32, lines = false) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -36,6 +36,7 @@ function bunkerDoor(parent, x, z, lamp = 'red') {
 }
 
 export const ROOM = { x0: -8, x1: 8, z0: -5, z1: 5, h: 3.6 };
+export const STASH_AREA = { x0: 1.8, x1: 5.8, z0: 0.8, z1: 3.4 }; // 여기로 던지면 보관함에 들어가요
 export function makeBunkerScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#2a2622'); scene.fog = new THREE.Fog('#2a2622', 14, 30);
@@ -135,6 +136,13 @@ export function makeBunkerScene() {
     spots.forEach((s, k) => { if (s.id === 'stash') spots.splice(k, 1); });
     if (list.length) spots.push({ id: 'stash', x: 2.2 + 1.4, z: 1.2 + n * 0.55 + 0.4, r: 1.6, label: `📦 보관함 열기 (${list.length}개)` });
   }
+  // 바닥에 놓인 물자 (주울 수 있어요) + 보관함 자리 표시
+  const floorG = new THREE.Group(); scene.add(floorG); let floorItems = [];
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(STASH_AREA.x1 - STASH_AREA.x0, STASH_AREA.z1 - STASH_AREA.z0), new THREE.MeshBasicMaterial({ color: '#ffc83d', transparent: true, opacity: 0.12, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set((STASH_AREA.x0 + STASH_AREA.x1) / 2, 0.012, (STASH_AREA.z0 + STASH_AREA.z1) / 2); scene.add(m);
+    for (const [a, b, c, d] of [[STASH_AREA.x0, STASH_AREA.z0, STASH_AREA.x1, STASH_AREA.z0 + 0.06], [STASH_AREA.x0, STASH_AREA.z1 - 0.06, STASH_AREA.x1, STASH_AREA.z1], [STASH_AREA.x0, STASH_AREA.z0, STASH_AREA.x0 + 0.06, STASH_AREA.z1], [STASH_AREA.x1 - 0.06, STASH_AREA.z0, STASH_AREA.x1, STASH_AREA.z1]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(c - a, 0.02, d - b), new THREE.MeshBasicMaterial({ color: '#ffc83d' })); e.position.set((a + c) / 2, 0.015, (b + d) / 2); scene.add(e); } }
+  function showFloor(list) {
+    floorG.clear(); floorItems = (list || []).map((f, i) => { const m = makeItem(f.id); m.position.set(f.x, 0.02, f.z); m.rotation.y = (i * 2.1) % 6.28; floorG.add(m); return { ...f, i, m }; });
+  }
   function blocked(x, z, r) {
     if (x < ROOM.x0 + r || x > ROOM.x1 - r || z < ROOM.z0 + 0.45 + r || z > ROOM.z1 - r) return true;
     for (const b of solids) { const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)); if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true; }
@@ -142,7 +150,7 @@ export function makeBunkerScene() {
   }
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 80);
   return {
-    scene, camera, solids, spots, door, lamps, genLamp, blocked, showItems,
+    scene, camera, solids, spots, door, lamps, genLamp, blocked, showItems, showFloor, get floorItems() { return floorItems; },
     dummy: { x: -2.6, z: -1.4 }, hitT: 0,
     setGarden(stage) { sprouts.forEach((sp, i) => { sp.visible = stage > 0; const k = [0, 0.35, 0.7, 1][stage] || 0; sp.scale.set(k, k, k); sp.children[3].visible = stage >= 3; }); },
     hitDummy() { this.hitT = 1; },

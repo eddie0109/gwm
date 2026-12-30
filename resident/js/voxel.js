@@ -18,10 +18,44 @@ export function mat(color, emissive, ei = 0.9) {
   return MATS.get(key);
 }
 const BOX = new THREE.BoxGeometry(1, 1, 1);
+// ── 블록(복셀) 질감: 캐릭터처럼 '작은 블록을 쌓아 만든' 느낌. 0.2m마다 블록 한 칸.
+//    텍스처 한 장 = 블록 4×4칸: 칸마다 색이 살짝 달라요 (칸 사이 테두리 선은 없어요)
+export const VOX = 0.2;
+const VTEX = new Map(), VMATS = new Map(), VGEO = new Map();
+function voxTex(seed) {
+  if (VTEX.has(seed)) return VTEX.get(seed);
+  const N = 8, c = document.createElement('canvas'); c.width = c.height = N * 4; const g = c.getContext('2d');
+  let s = seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) { // 4×4 블록짜리 타일 (블록마다 밝기가 조금씩 달라요)
+    const k = 0.92 + rnd() * 0.12, ox = bx * N, oy = by * N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let v = k * (0.985 + rnd() * 0.03);
+      const q = Math.max(0, Math.min(255, Math.round(v * 232)));
+      g.fillStyle = `rgb(${q},${q},${q})`; g.fillRect(ox + x, oy + y, 1, 1);
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; VTEX.set(seed, t); return t;
+}
+export function vmat(color, opts = {}) {
+  const key = color + '|' + JSON.stringify(opts);
+  if (!VMATS.has(key)) VMATS.set(key, new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(1.1), map: voxTex(1), roughness: 0.86, metalness: 0.02, flatShading: true, ...opts }));
+  return VMATS.get(key);
+}
+// 상자 크기에 맞춰 UV를 늘려서, 어떤 크기의 상자든 블록 한 칸이 같은 크기로 보여요 (4블록 = 텍스처 한 장)
+export function vgeo(w, h, d) {
+  const key = w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3);
+  if (VGEO.has(key)) return VGEO.get(key);
+  const geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv, T = VOX * 4;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x −x +y −y +z −z 면의 (가로, 세로)
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * dims[f][0] / T, uv.getY(i) * dims[f][1] / T); }
+  VGEO.set(key, geo); return geo;
+}
 // (x,y,z) = 상자의 최소 모서리(복셀 단위), w/h/d = 크기
 export function cube(parent, x, y, z, w, h, d, color, emissive) {
-  const m = new THREE.Mesh(BOX, mat(color, emissive));
-  m.scale.set(w * V, h * V, d * V);
+  const big = !emissive && Math.max(w, h, d) * V >= 0.6; // 큰 판·벽은 블록 질감
+  const m = new THREE.Mesh(big ? vgeo(w * V, h * V, d * V) : BOX, big ? vmat(color) : mat(color, emissive));
+  if (!big) m.scale.set(w * V, h * V, d * V);
   m.position.set((x + w / 2) * V, (y + h / 2) * V, (z + d / 2) * V);
   m.castShadow = true; m.receiveShadow = true;
   parent.add(m);

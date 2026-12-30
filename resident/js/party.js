@@ -1,7 +1,7 @@
 // GUNWOO IS RESIDENT 3D — 로비 파티 시스템 (서버에 연결하지 못했을 때 쓰는 연습용 버전 · 온라인은 net.js)
 // 파티 만들기 · 코드로 참가 · 공개 파티 찾기 · 준비/출발 · 강퇴 · 채팅.
 // 다른 플레이어는 연습용 봇이에요. 서버를 붙이면 이 모듈의 상태를 웹소켓 메시지로 바꾸면 됩니다.
-import { CHARS, charById } from './data.js?v=2';
+import { CHARS, charById } from './data.js?v=3';
 
 const $ = id => document.getElementById(id);
 const BOT_NAMES = ['민준', '서연', '하준', '지우', '도윤', '하은', '건우팬', '준치러버', '통통이', '과자왕', '에너지충전', '광장지기'];

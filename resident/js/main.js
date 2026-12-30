@@ -3,27 +3,31 @@
 // 온라인: Render 서버(net.js)에 연결되면 광장의 다른 사람이 보이고 진짜 파티로 함께 출발해요. 연결이 안 되면 연습용 봇 파티로 돌아가요.
 // 닉네임과 마지막 캐릭터는 이 브라우저(localStorage)에 기억해요.
 import * as THREE from 'three';
-import { CHARS, charById } from './data.js?v=2';
-import { buildCharacter } from './voxel.js?v=2';
-import { createParty } from './party.js?v=2';
-import { net, connect, createOnlineParty } from './net.js?v=2';
-import { makeStartScene, makeSelectScene, makeLobbyScene, PLAZA } from './scenes.js?v=2';
-import { makeHouseScene, HATCH } from './house.js?v=2';
-import { makeBunkerScene, ROOM } from './bunker.js?v=2';
-import { ITEMS, USE, makeItem } from './items.js?v=2';
-import { createSurvival } from './survival.js?v=2';
-import { makeOutsideScene, ZONES } from './outside.js?v=2';
-import { levelOf } from './house.js?v=2';
+import { CHARS, charById } from './data.js?v=3';
+import { buildCharacter } from './voxel.js?v=3';
+import { createParty } from './party.js?v=3';
+import { net, connect, createOnlineParty } from './net.js?v=3';
+import { makeStartScene, makeSelectScene, makeLobbyScene, PLAZA } from './scenes.js?v=3';
+import { makeHouseScene, HATCH } from './house.js?v=3';
+import { makeBunkerScene, ROOM, STASH_AREA } from './bunker.js?v=3';
+import { talk, PROLOGUE, dayStory, ending, ZONE_LINES, BOSS_LINES } from './story.js?v=3';
+import { ITEMS, USE, makeItem } from './items.js?v=3';
+import { createSurvival } from './survival.js?v=3';
+import { makeOutsideScene, ZONES } from './outside.js?v=3';
+import { levelOf } from './house.js?v=3';
 
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// ── 레벨 · 경험치 (이 브라우저에 기억해요). 레벨이 오르면 HP·마나·공격력이 조금씩 세져요.
+const XPN = lv => 100 + (lv - 1) * 70;
+const LV = { lv: Math.max(1, +store.get('gir_lv', 1) || 1), xp: Math.max(0, +store.get('gir_xp', 0) || 0) };
+function withLevel(d) { const k = LV.lv - 1; return { ...d, hp: Math.round(d.hp * (1 + 0.07 * k)), mana: d.mana + 5 * k, dmg: +(d.dmg * (1 + 0.04 * k)).toFixed(2), base: d }; }
 
 // ── 렌더러 (화면 하나를 세 장면이 번갈아 씀)
 const canvas = $('view');
-// 건우대전쟁처럼 도트 느낌: 화면을 세로 PIXEL_H 픽셀로 작게 그린 뒤 각지게 키워요 (CSS image-rendering: pixelated)
-const PIXEL_H = 320;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;
+// 화면은 선명하게(원래 해상도 · 안티에일리어싱 · 부드러운 그림자). 도트 느낌은 캐릭터·집·소품의 블록 질감으로 내요.
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scenes = { start: makeStartScene(), select: makeSelectScene(), lobby: makeLobbyScene(), house: makeHouseScene(), bunker: makeBunkerScene(), outside: makeOutsideScene() };
@@ -31,7 +35,7 @@ scenes.cut = scenes.house; scenes.cutover = scenes.house; // 컷씬은 집 장�
 const PLAY = ['lobby', 'house', 'cut', 'bunker', 'outside']; // 3D 안을 돌아다니는 화면들
 let cur = 'start';
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight; renderer.setPixelRatio(Math.min(1, PIXEL_H / h)); renderer.setSize(w, h, false);
+  const w = window.innerWidth, h = window.innerHeight; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, h > 900 ? 1.5 : 2)); renderer.setSize(w, h, false);
   for (const s of Object.values(scenes)) { s.camera.aspect = w / h; s.camera.updateProjectionMatrix(); }
 }
 addEventListener('resize', resize); resize();
@@ -50,6 +54,8 @@ function go(name) { // 화면 전환 (짧은 페이드) — 같은 전환이 여
     $('scr-lobby').dataset.mode = name;
     $('playTitle').textContent = { lobby: 'PLAZA · LOBBY', house: 'HOME · 60초 준비', cut: '', bunker: 'BUNKER', outside: 'OUTSIDE · ' + (ZONES[zoneSel]?.name || '탐사') }[name] || '';
     if (name === 'select') buildSelect();
+    if (name !== 'outside') { talkQ = []; talkT = 0; $('talk').classList.add('hide'); $('bossBar').classList.add('hide'); }
+    if (name === 'lobby') { $('bmClose').classList.remove('hide'); flying.splice(0).forEach(f => f.m.removeFromParent()); }
     if (name === 'lobby') enterLobby(prev === 'select');
     if (name === 'house') enterHouse();
     if (name === 'cut') enterCut();
@@ -155,9 +161,10 @@ function freeSpot() {
 // ════════ 로비 (분수 광장) ════════
 function enterLobby(keep) {
   const id = store.get('gir_char', 'junchi'), nick = store.get('gir_nick', '주민');
-  P.def = charById(id); setChar(P, id, nick); moveCharsTo(L); P.bag = []; P.weapon = null; showWeapon(); P.inBunker = false; P.dead = false;
+  P.def = withLevel(charById(id)); setChar(P, id, nick); moveCharsTo(L); P.bag = []; P.weapon = null; showWeapon(); P.inBunker = false; P.dead = false;
   if (!keep) { P.x = (Math.random() - 0.5) * 5; P.z = 6.5 + Math.random() * 1.5; P.face = Math.PI; cam.yaw = 0; cam.pitch = 0.38; cam.dist = 3.4; }
   P.y = 0; P.vy = 0; P.ct = 0; P.inv = []; P.hp = P.def.hp; P.mp = P.def.mana; P.resting = false;
+  if (!party.online && net.ok && net.ready2) { net.ready2 = false; party.reset(); party = createOnlineParty(partyOpts); $('verTag').textContent = 'VERSION 3D-2.0 · 🟢 온라인'; }
   if (party.online) net.send({ t: 'r_back' });
   party.refresh(); syncBots(party.state);
   for (const b of bots.values()) { [b.x, b.z] = freeSpot(); b.tx = b.x; b.tz = b.z; }
@@ -173,12 +180,20 @@ const partyOpts = {
 };
 let runSeed = null, runDeadline = 0, sharedS = null; // 온라인 파티 판: 같은 집 seed · 같은 마감 시각 · 받은 벙커 상태
 let party = createParty(partyOpts);
-$('verTag').textContent = 'VERSION 3D-1.0 · 🟡 서버 연결 중…';
+$('verTag').textContent = 'VERSION 3D-2.0 · 🟡 서버 연결 중…';
+// 서버에 처음 붙거나, 끊겼다가 다시 붙을 때마다 불려요 (Render 서버가 늦게 깨어나도 로비에 있으면 바로 온라인으로 바뀌어요)
+net.on('ready', () => {
+  $('verTag').textContent = 'VERSION 3D-2.0 · 🟢 온라인';
+  if (cur !== 'start') net.send({ t: 'r_me', ...myInfo() });
+  if (!party.online) {
+    if (cur !== 'lobby' && cur !== 'start' && cur !== 'select') { $('verTag').textContent = 'VERSION 3D-2.0 · 🟢 온라인 (로비로 가면 온라인 파티)'; net.ready2 = true; return; }
+    party.reset(); party = createOnlineParty(partyOpts); syncBots(null);
+  }
+  party.render(); if (cur === 'lobby') toast('🟢 온라인 광장에 연결됐어요!');
+});
+net.on('close', was => { if (was) { $('verTag').textContent = 'VERSION 3D-2.0 · 🟡 다시 연결하는 중…'; } party.onClose?.(was); });
 connect(myInfo).then(ok => {
-  if (!ok) { $('verTag').textContent = 'VERSION 3D-1.0 · ⚪ 오프라인 (연습용 봇 파티)'; if (cur === 'lobby') toast('서버에 연결하지 못해서 연습용 봇 파티로 놀아요'); return; }
-  const old = party; old.reset(); party = createOnlineParty(partyOpts); syncBots(null);
-  $('verTag').textContent = 'VERSION 3D-1.0 · 🟢 온라인';
-  if (cur === 'lobby') { net.send({ t: 'r_me', ...myInfo() }); party.render(); toast('🟢 온라인 광장에 연결됐어요!'); }
+  if (!ok) { $('verTag').textContent = 'VERSION 3D-2.0 · 🟡 서버를 깨우는 중… (그동안 연습용 봇 파티)'; if (cur === 'lobby') toast('서버가 깨어나는 중이에요. 연결되면 자동으로 온라인으로 바뀌어요 (최대 1분)'); }
 });
 $('chatIn').addEventListener('keydown', e => {
   if (e.key === 'Enter') { party.chat(e.target.value); e.target.value = ''; e.target.blur(); }
@@ -250,9 +265,39 @@ function updateBots(t, dt) {
     b.ch.animate(t + i * 1.7, b.moving ? 'walk' : 'idle');
   }
 }
+const HUDC = {};
 function updateHud() {
-  const set = (id, v, max, txt) => { $(id).querySelector('i').style.height = Math.max(0, Math.min(100, v / max * 100)) + '%'; $(id).querySelector('b').textContent = txt; };
-  set('gHp', P.hp, P.def.hp, Math.round(P.hp)); set('gMp', P.mp, P.def.mana, Math.floor(P.mp)); set('gCt', P.ct, 100, Math.round(P.ct) + '%');
+  const set = (id, v, max, txt) => { const k = Math.max(0, Math.min(100, v / max * 100)).toFixed(1); if (HUDC[id] === k + txt) return; HUDC[id] = k + txt; $(id).querySelector('i').style.width = k + '%'; $(id).querySelector('b').textContent = txt; };
+  set('gHp', P.hp, P.def.hp, Math.round(P.hp) + '/' + P.def.hp); set('gMp', P.mp, P.def.mana, Math.floor(P.mp) + '/' + P.def.mana); set('gCt', P.ct, 100, Math.round(P.ct) + '%');
+  set('gXp', LV.xp, XPN(LV.lv), LV.xp + '/' + XPN(LV.lv));
+  const face = { junchi: '🐟', gtong: '🗑', energy: '⚡', dorag: '🍪' }[P.def.id] || '🙂', lv = 'Lv.' + LV.lv, nm = store.get('gir_nick', '주민') + ' · ' + P.def.name;
+  if (HUDC.f !== face + lv + nm) { HUDC.f = face + lv + nm; $('hFace').textContent = face; $('hLv').textContent = lv; $('hName').textContent = nm; }
+  const q = (cur === 'bunker' || cur === 'outside') && surv.S.day ? surv.quest : null, qt = q ? `📜 ${surv.S.day}일차 임무: ${q.t}${q.done ? ' ✔' : ''}` : cur === 'house' ? '📜 60초 안에 물자를 챙겨 마당의 벙커 해치로!' : '';
+  if (HUDC.q !== qt) { HUDC.q = qt; $('hQuest').textContent = qt; $('hQuest').classList.toggle('hide', !qt); $('hQuest').classList.toggle('done', !!(q && q.done)); }
+  // 보스 체력 바
+  const B = cur === 'outside' && OS.boss && !OS.boss.dead && OS.boss.seen ? OS.boss : null;
+  $('bossBar').classList.toggle('hide', !B);
+  if (B) { const bk = B.F.name + B.hp; if (HUDC.b !== bk) { HUDC.b = bk; $('bossName').textContent = `${B.F.emoji} ${B.F.name}`; $('bossTitle').textContent = B.F.title || ''; $('bossHp').style.width = Math.max(0, B.hp / B.max * 100) + '%'; $('bossHpT').textContent = `${Math.max(0, Math.ceil(B.hp))} / ${B.max}`; $('bossBar').classList.toggle('rage', !!B.raged); } }
+}
+function gainXP(n, why) {
+  if (!n) return; LV.xp += Math.round(n); pop(`+${Math.round(n)} XP` + (why ? ' ' + why : ''));
+  while (LV.xp >= XPN(LV.lv)) {
+    LV.xp -= XPN(LV.lv); LV.lv++;
+    const base = P.def.base || charById(P.def.id), hpR = P.hp / P.def.hp; P.def = withLevel(base); P.hp = Math.min(P.def.hp, Math.max(P.hp, Math.round(P.def.hp * Math.max(hpR, 0.5)))); P.mp = P.def.mana;
+    const d = $('lvup'); d.innerHTML = `LEVEL UP! Lv.${LV.lv}<small>HP ${P.def.hp} · 마나 ${P.def.mana} · 공격력 ×${P.def.dmg}</small>`; d.classList.remove('hide'); d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+    clearTimeout(gainXP.t); gainXP.t = setTimeout(() => d.classList.add('hide'), 1900);
+  }
+  store.set('gir_lv', LV.lv); store.set('gir_xp', LV.xp);
+}
+// ── 대사 말풍선 (차례대로 보여 줘요)
+const TALKW = { junchi: ['🐟', '준치', '#8fb3d1'], gtong: ['🗑', '건우통', '#c5d3de'], energy: ['⚡', '에너지원', '#46a8ff'], dorag: ['🍪', '도라지 과자맨', '#e0562a'], radio: ['📻', '구조 본부', '#7dff5a'], hippo: ['🦛', 'Hippoe', '#e89bb0'], pig: ['🐷', 'Pigge', '#d66a8a'], doge: ['🐶', 'Doge 대장', '#e8e0c8'], news: ['📺', '앵커 준치', '#ffc83d'] };
+let talkQ = [], talkT = 0;
+function say(lines, now) { if (now) talkQ = []; talkQ.push(...lines); if (now || talkT <= 0) talkT = 0.001; }
+function updateTalk(dt) {
+  if (talkT <= 0) return; talkT -= dt; if (talkT > 0) return;
+  const l = talkQ.shift(); if (!l) { $('talk').classList.add('hide'); talkT = 0; return; }
+  const [e, n, c] = TALKW[l[0]] || ['💬', l[0], '#fff']; $('talkFace').textContent = e; $('talkFace').style.borderColor = c; $('talkWho').textContent = n; $('talkWho').style.color = c; $('talkText').textContent = l[1];
+  const el = $('talk'); el.classList.remove('hide'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; talkT = Math.min(5, 1.6 + l[1].length * 0.06);
 }
 
 // ════════ 우리 집: 60초 동안 아이템 챙겨 벙커 해치에 던져 넣기 ════════
@@ -451,9 +496,10 @@ function enterBunker(prev) {
   P.x = 0; P.z = 1.6; P.y = 0; P.vy = 0; P.face = Math.PI; cam.yaw = 0; cam.pitch = 0.35; cam.dist = 3.6;
   for (const b of bots.values()) { [b.x, b.z] = freeSpot(); b.tx = b.x; b.tz = b.z; b.y = 0; b.wait = 1; }
   P.ct = 18; // 밖의 오염이 조금 묻었어요
-  showSummary();
+  prologue = true; showSummary();
 }
 const surv = createSurvival({ toast, P, bunker: BK, crew: () => party.state ? party.state.members.length : 1, onWin: () => go('lobby'), onBag: () => { renderInv(); showWeapon(); },
+  onQuest: (q, xp) => gainXP(xp, q ? '임무' : ''), story: d => d === 'end' ? ending(surv.S.flags) : dayStory(d),
   onShare: s => { if (cur === 'bunker' || cur === 'outside') ev({ k: 'S', s, run: runSeed }); } });
 // ── 온라인 파티 공유: 같은 집(같은 seed) · 아이템 줍기/던져 넣기 · 벙커 보관함·생존 상태
 function shared() { return !!(party.online && party.state && runSeed); }
@@ -479,7 +525,11 @@ function showSummary() {
   $('sumNext').innerHTML = '이제 벙커에서 <b>7일</b>을 버텨야 해요. 보관함 📦·발전기 ⚡·제작대 🛠·침대 🛏를 <kbd>E</kbd>로 써 보세요.';
   $('summary').classList.remove('hide');
 }
-$('sumClose').onclick = () => $('summary').classList.add('hide');
+let prologue = false;
+$('sumClose').onclick = () => {
+  $('summary').classList.add('hide');
+  if (prologue && cur === 'bunker') { prologue = false; surv.modal('📖 프롤로그 — 7일의 시작', talk(PROLOGUE) + surv.questHtml() + '<button id="bmPro" class="primary">버텨 보자!</button>', () => $('bmPro').onclick = () => surv.close()); }
+};
 
 // ════════ 벙커 밖 탐사 (시간 제한 없음) ════════
 let exploreOver = false, hurtT = 0, exploreGot = 0;
@@ -490,7 +540,9 @@ function enterOutside() {
   let k = 0; for (const b of bots.values()) { k++; const a = k * 2.1; b.x = Math.cos(a) * 1.8; b.z = Math.sin(a) * 1.8; b.y = 0; b.inv = []; b.task = null; b.think = 0.6 + k * 0.3; b.ch.root.visible = true; }
   exploreOver = false; exploreGot = 0;
   $('timerLbl').textContent = ZONES[zoneSel].name + ' · 🎒 이번에 챙긴 것'; $('stashN').textContent = '0'; renderInv();
-  toast(`${ZONES[zoneSel].name}에 왔어요! 노란 빛기둥에 아이템이 있어요.` + (OS.boss ? ` ⚠ 보스 ${OS.boss.F.emoji} ${OS.boss.F.name}이(가) 있어요 — 보스에게 쓰러지면 그대로 죽어요!` : ' 다 챙겼으면 해치로 돌아와 E'));
+  toast(`${ZONES[zoneSel].name}에 왔어요! 노란 빛기둥에 아이템이 있어요. ⚠ 탐사 중에 쓰러지면 그대로 죽어요!` + (OS.boss ? ` 보스 ${OS.boss.F.emoji} ${OS.boss.F.name}이(가) 있어요` : ''));
+  $('bossBar').classList.add('hide'); if (OS.boss) OS.boss.kind = ZONES[zoneSel].boss;
+  const me = P.def.id; say((ZONE_LINES[zoneSel] || []).map(([w, t], i) => [i === 0 && TALKW[me] ? me : w, t]), true);
 }
 const lootCount = () => exploreGot + [...bots.values()].reduce((n, b) => n + b.inv.length, 0);
 function nearestLoot(x, z, r = 1.3) { let best = null, bd = r; for (const it of OS.loot) { if (it.state !== 'ground') continue; const d = Math.hypot(it.x - x, it.z - z); if (d < bd) { bd = d; best = it; } } return best; }
@@ -511,6 +563,7 @@ function finishExplore(why) { // home: 무사 귀환 · down: 쓰러짐
   const theirs = [...bots.values()].flatMap(b => b.inv.map(it => it.id));
   let lost = 0;
   if (why === 'down') { lost = P.bag.length; P.bag = []; P.hp = Math.round(P.def.hp * 0.3); }
+  if (why === 'home') { surv.flag('explore'); gainXP(15 + exploreGot * 3, '귀환'); } $('bossBar').classList.add('hide');
   for (const b of bots.values()) b.inv = [];
   surv.addLoot(theirs); go('bunker');
   const chips = list => { const c = {}; list.forEach(id => { c[id] = (c[id] || 0) + 1; }); return Object.entries(c).map(([id, n]) => `<span class="sitem">${ITEMS[id].emoji} ${ITEMS[id].name} <b>×${n}</b></span>`).join(''); };
@@ -520,21 +573,34 @@ function finishExplore(why) { // home: 무사 귀환 · down: 쓰러짐
     (theirs.length ? `<p class="fnote">🤝 동료들이 가져와 보관함에 넣은 것</p><div class="sumlist">${chips(theirs)}</div>` : '') +
     '<p class="fnote">📦 보관함에서 가방 ↔ 보관함으로 옮길 수 있어요. 오늘 밤 잘 버텨 봐요!</p>'), 400);
 }
-function bossDeath(a) { // 보스(Hippoe·Pigge)에게 당하면 동료가 데려올 수도 없이 그대로 끝
-  if (exploreOver) return; exploreOver = true; P.bag = []; P.weapon = null; showWeapon(); P.dead = true;
-  surv.modal('💀 사망', `<p><b>${a.F.emoji} ${a.F.name}에게 당했어요…</b></p><p class="fnote">보스에게 쓰러지면 동료가 데려올 수 없어요. 이번 판은 여기서 끝이에요.${shared() ? ' 파티원들은 계속 버텨요.' : ''}</p><button id="bmDead" class="primary">로비로 돌아가기</button>`,
-    () => $('bmDead').onclick = () => { surv.close(); go('lobby'); });
+function bossDeath(a) { // 탐사 중에 쓰러지면 아무도 데려올 수 없어요 — 그대로 죽음, 이번 판 끝
+  if (exploreOver) return; exploreOver = true; P.bag = []; P.weapon = null; showWeapon(); renderInv(); P.dead = true; $('bossBar').classList.add('hide');
+  if (P.ch) P.ch.root.rotation.z = Math.PI / 2;
+  const why = a ? `${a.F.emoji} ${a.F.name}에게 당했어요…` : '☣ 오염이 온몸에 퍼졌어요…';
+  setTimeout(() => surv.modal('💀 사망', `<p><b>${why}</b></p><p class="fnote">탐사 중에 쓰러지면 동료도 데려올 수 없어요. 가방과 무기를 모두 잃고 이번 판은 여기서 끝이에요.${shared() ? ' 파티원들은 계속 버텨요.' : ''}</p><p class="fnote">레벨 Lv.${LV.lv} 와 경험치는 그대로 남아요.</p><button id="bmDead" class="primary">로비로 돌아가기</button>`,
+    () => { $('bmClose').classList.add('hide'); $('bmDead').onclick = () => { $('bmClose').classList.remove('hide'); surv.close(); if (P.ch) P.ch.root.rotation.z = 0; go('lobby'); }; }), 700);
 }
 function hurt(dmg, a) {
   P.hp = Math.max(0, P.hp - dmg); pop('-' + Math.round(dmg) + ' ' + (a ? a.F.emoji : '💥'));
   $('hurt').classList.add('on'); clearTimeout(hurtT); hurtT = setTimeout(() => $('hurt').classList.remove('on'), 120);
-  if (P.hp <= 0) { if (a && a.F.boss) bossDeath(a); else finishExplore('down'); }
+  if (P.hp <= 0) bossDeath(a);
 }
-const onFoeKill = a => pop(`${a.F.emoji} ${a.F.name} 처치!`);
+const onFoeKill = a => {
+  if (!a || !a.F) return; pop(`${a.F.emoji} ${a.F.name} 처치!`); gainXP(a.F.xp || 5);
+  if (a.F.boss) {
+    const kind = a.kind || Object.keys(BOSS_LINES).find(k => a.F.name.toLowerCase().startsWith(k.slice(0, 3))); const L2 = BOSS_LINES[kind];
+    if (L2) say([[kind, L2.die], ['junchi', kind === 'hippo' ? '세뇌가 풀렸어! 공원 안테나가 꺼졌다!' : '마트 안테나도 꺼졌어! 이제 모선이 약해질 거야!']], true);
+    $('bossBar').classList.add('hide'); if (kind) surv.flag(kind); toast(`🏆 보스 ${a.F.emoji} ${a.F.name} 격파! 경험치 +${a.F.xp} · 전리품이 떨어졌어요`);
+  }
+};
+const bossHooks = {
+  bossSee: a => { const k = a.kind; if (BOSS_LINES[k]) say([[k, BOSS_LINES[k].see]], true); },
+  skill: (a, sk) => { const k = a.kind, L2 = BOSS_LINES[k]; if (!L2) return; if (sk === 'rage') { say([[k, L2.rage]], true); return; } if (L2[sk]) pop(`${a.F.emoji} ${L2[sk]}`); },
+};
 function updateOutside(dt) {
   if (exploreOver) return;
-  OS.tick(dt, P, (dmg, a) => hurt(dmg, a), [...bots.values()], onFoeKill);
-  P.ct = Math.min(100, P.ct + dt * 0.3); if (P.ct >= 100) { P.hp -= dt * 3; if (P.hp <= 0) finishExplore('down'); }
+  OS.tick(dt, P, (dmg, a) => hurt(dmg, a), [...bots.values()], onFoeKill, bossHooks);
+  P.ct = Math.min(100, P.ct + dt * 0.3); if (P.ct >= 100) { P.hp -= dt * 3; if (P.hp <= 0) bossDeath(null); }
 }
 function outsideBot(b, t, dt) { // 봇: 근처 아이템 줍기 → 가득 차면 플레이어 곁으로
   if (b.think > 0) { b.think -= dt; return; }
@@ -570,9 +636,10 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyE') interact();
     if (e.code === 'Space') { e.preventDefault(); jump(); }
     if (e.code === 'KeyQ' && cur === 'house') throwOne();
+    if (e.code === 'KeyQ' && cur === 'bunker') bunkerThrow();
     if (/^Digit[1-9]$/.test(e.code) && (cur === 'outside' || cur === 'bunker')) useSlot(+e.code.slice(5) - 1);
     if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); $('chatIn').focus(); }
-    if (e.code === 'Escape' && !$('bm').classList.contains('hide')) { surv.close(); return; }
+    if (e.code === 'Escape' && !$('bm').classList.contains('hide')) { if (!$('bmClose').classList.contains('hide')) surv.close(); return; }
     if (e.code === 'Escape' && !document.pointerLockElement) toggleMenu();
   }
 });
@@ -584,7 +651,40 @@ function jump() { if (P.y > P.gnd + 0.001 || P.inBunker) return; P.vy = P.def.id
 let dragging = false, ldown = null;
 const canLook = () => PLAY.includes(cur) && cur !== 'cut' && !introOn;
 const locked = () => document.pointerLockElement === canvas;
-const act = () => { if (cur === 'house') throwOne(); else swing(); };
+const act = () => {
+  if (cur === 'house') return throwOne();
+  if (cur === 'bunker' && P.bag.length && Math.hypot(BK.dummy.x - P.x, BK.dummy.z - P.z) > 2.2) return bunkerThrow();
+  swing();
+};
+// ── 벙커 안에서 물자 던지기 · 줍기: 노란 칸(보관함 자리)에 떨어지면 보관함으로, 아니면 바닥에 놓여요 (파티와 공유)
+const flying = [];
+function bunkerThrow() {
+  const id = P.bag.pop(); if (!id) { toast('던질 물자가 없어요'); return; }
+  const dx = Math.sin(P.face), dz = Math.cos(P.face), m = makeItem(id); m.scale.setScalar(0.9); BK.scene.add(m);
+  flying.push({ id, m, x: P.x + dx * 0.35, y: 0.9 + P.y, z: P.z + dz * 0.35, vx: dx * 4.4, vy: 3.2, vz: dz * 4.4, spin: 6 + Math.random() * 4 });
+  P.swing = 0.25; renderInv();
+}
+function updateFlying(dt) {
+  for (let i = flying.length - 1; i >= 0; i--) {
+    const f = flying[i]; f.vy -= 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.m.rotation.y += f.spin * dt; f.m.rotation.x += f.spin * 0.6 * dt;
+    if (f.x < ROOM.x0 + 0.25 || f.x > ROOM.x1 - 0.25) { f.vx *= -0.4; f.x = Math.max(ROOM.x0 + 0.25, Math.min(ROOM.x1 - 0.25, f.x)); }
+    if (f.z < ROOM.z0 + 0.55 || f.z > ROOM.z1 - 0.25) { f.vz *= -0.4; f.z = Math.max(ROOM.z0 + 0.55, Math.min(ROOM.z1 - 0.25, f.z)); }
+    f.m.position.set(f.x, Math.max(0.02, f.y), f.z);
+    if (f.y <= 0.02 && f.vy < 0) {
+      f.m.removeFromParent(); flying.splice(i, 1);
+      const inStash = f.x > STASH_AREA.x0 && f.x < STASH_AREA.x1 && f.z > STASH_AREA.z0 && f.z < STASH_AREA.z1;
+      let x = f.x, z = f.z; for (let k = 0; k < 12 && BK.blocked(x, z, 0.15); k++) { x += (0 - x) * 0.15; z += (0 - z) * 0.15; }
+      if (inStash) { surv.S.stash.push(f.id); pop('📦 +1 ' + ITEMS[f.id].emoji); } else (surv.S.floor ||= []).push({ id: f.id, x: +x.toFixed(2), z: +z.toFixed(2) });
+      surv.refresh();
+    }
+  }
+}
+function nearestFloor(r = 1.1) { let best = null, bd = r; for (const f of BK.floorItems || []) { const d = Math.hypot(f.x - P.x, f.z - P.z); if (d < bd) { bd = d; best = f; } } return best; }
+function bunkerPick(f) {
+  if (P.bag.length >= P.def.inv) { toast(`가방이 꽉 찼어요 (${P.def.inv}칸)`); return; }
+  const L2 = surv.S.floor || [], k = L2.findIndex(o => o.id === f.id && Math.abs(o.x - f.x) < 0.01 && Math.abs(o.z - f.z) < 0.01); if (k < 0) return;
+  L2.splice(k, 1); P.bag.push(f.id); pop('+1 ' + ITEMS[f.id].emoji); surv.refresh(); renderInv();
+}
 canvas.addEventListener('mousedown', e => {
   if (!canLook() || performance.now() - lastTouch < 900) return;
   if (e.button === 0) {
@@ -629,7 +729,7 @@ let lastTouch = 0; addEventListener('touchstart', () => { lastTouch = performanc
 }
 function updateTouchLabels() {
   if (!TOUCH) return; const a = $('tAct');
-  const lbl = cur === 'house' ? ['🎯', '던지기'] : ['⚔', '공격']; if (a.dataset.l !== lbl[1]) { a.dataset.l = lbl[1]; a.innerHTML = `${lbl[0]}<small>${lbl[1]}</small>`; }
+  const lbl = cur === 'house' || (cur === 'bunker' && P.bag.length && Math.hypot(BK.dummy.x - P.x, BK.dummy.z - P.z) > 2.2) ? ['🎯', '던지기'] : ['⚔', '공격']; if (a.dataset.l !== lbl[1]) { a.dataset.l = lbl[1]; a.innerHTML = `${lbl[0]}<small>${lbl[1]}</small>`; }
 }
 
 // 메뉴
@@ -657,8 +757,10 @@ const FORTUNE = ['오늘은 운이 좋아요! 🍀', '동전이 퐁당! 소원�
 function interact() {
   if (cur === 'house') return houseInteract();
   if (cur === 'outside') return outsideInteract();
-  const s = nearest(); if (!s) return;
+  const s = nearest(); if (!s && cur !== 'bunker') return;
   if (cur === 'bunker') {
+    if (!s && !nearestFloor()) return;
+    { const f = nearestFloor(); if (f && (!s || Math.hypot(f.x - P.x, f.z - P.z) < Math.hypot(s.x - P.x, s.z - P.z) + 0.3)) return bunkerPick(f); }
     if (s.id === 'stash') return surv.openStash();
     if (s.id === 'generator') return surv.openGenerator();
     if (s.id === 'workbench') return surv.openCraft();
@@ -738,7 +840,8 @@ function updatePlay(t, dt) {
   } else if (cur === 'outside') {
     if (Math.hypot(P.x, P.z) < 1.9) tip = `<kbd>E</kbd> 🕳 벙커로 돌아가기 <small>(가방 ${P.bag.length}/${P.def.inv})</small>`;
     else { const it = nearestLoot(P.x, P.z); if (it) tip = `<kbd>E</kbd> ${ITEMS[it.id].emoji} ${ITEMS[it.id].name} ${ITEMS[it.id].weapon ? '집어 들기 🗡' : '줍기'} <small>(${P.bag.length}/${P.def.inv})</small>`; }
-  } else { const s = nearest(); if (s) tip = `<kbd>E</kbd> ${s.label}`; }
+  } else if (cur === 'bunker' && nearestFloor()) { const f = nearestFloor(); tip = `<kbd>E</kbd> ${ITEMS[f.id].emoji} ${ITEMS[f.id].name} 줍기 <small>(${P.bag.length}/${P.def.inv})</small> · <kbd>Q</kbd> 던지기`; }
+  else { const s = nearest(); if (s) tip = `<kbd>E</kbd> ${s.label}`; else if (cur === 'bunker' && P.bag.length) tip = `<kbd>Q</kbd> 가방 물자 던지기 <small>(노란 칸에 떨어지면 보관함으로)</small>`; }
   $('prompt').classList.toggle('hide', !tip); if (tip) $('prompt').innerHTML = tip;
   $('status').classList.toggle('hide', !P.resting); if (P.resting) $('status').textContent = '💤 휴식 중 — 마나 회복 +' + (P.def.manaRegen + 15) + '/초';
   if (cur === 'house') {
@@ -746,7 +849,7 @@ function updatePlay(t, dt) {
     $('timerN').textContent = s; $('timer').classList.toggle('hurry', s <= 10);
     if (prepLeft <= 0) go('cut');
   }
-  if (cur !== 'lobby') updateHud();
+  updateHud(); updateTalk(dt); if (flying.length) updateFlying(dt);
   updateTouchLabels();
 }
 
@@ -762,4 +865,4 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__gir = { go, P, cam, scenes, get party() { return party; }, net, bots, surv, get cur() { return cur; }, setPrep(v) { prepLeft = v; if (runDeadline) runDeadline = performance.now() / 1000 + v; }, get runSeed() { return runSeed; }, hurt, OS, HS, explore(z) { zoneSel = z; go('outside'); }, get introOn() { return introOn; }, endIntro }; // 테스트·디버그용
+window.__gir = { go, P, cam, scenes, get party() { return party; }, net, bots, surv, get cur() { return cur; }, setPrep(v) { prepLeft = v; if (runDeadline) runDeadline = performance.now() / 1000 + v; }, get runSeed() { return runSeed; }, hurt, OS, HS, LV, gainXP, say, bunkerThrow, get flying() { return flying; }, explore(z) { zoneSel = z; go('outside'); }, get introOn() { return introOn; }, endIntro }; // 테스트·디버그용

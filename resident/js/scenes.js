@@ -1,8 +1,8 @@
 // GUNWOO IS RESIDENT 3D — 장면: 시작 화면 / 캐릭터 선택 / 로비(광장)
 // 로비는 가운데 분수가 있는 화사한 광장이에요. 서버·데이터베이스 없이 브라우저 안에서만 동작합니다.
 import * as THREE from 'three';
-import { V, cube, mat, buildCharacter } from './voxel.js?v=2';
-import { CHARS } from './data.js?v=2';
+import { V, cube, mat, buildCharacter } from './voxel.js?v=3';
+import { CHARS } from './data.js?v=3';
 
 // ── 공용: 도트 텍스처
 function pixelTexture(draw, size = 32) {
