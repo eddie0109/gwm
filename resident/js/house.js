@@ -1,8 +1,8 @@
 // GUNWOO IS RESIDENT 3D — 준비 단계: 우리 집 (60초 동안 아이템을 챙겨 마당의 벙커 해치에 던져 넣기)
 // 그 다음 외계인 습격 컷씬: 벙커에 넣은 것만 무사하고 나머지는 모두 터져요.
 import * as THREE from 'three';
-import { cube, buildEnemy } from './voxel.js?v=2';
-import { makeItem, ITEM_IDS } from './items.js?v=2';
+import { cube, buildEnemy, vmat, vgeo } from './voxel.js?v=3';
+import { makeItem, ITEM_IDS } from './items.js?v=3';
 
 export const FLOORS = [0, 2.8, 5.6]; // 1층·2층·3층 바닥 높이
 export const levelOf = y => y < 1.5 ? 0 : y < 4.3 ? 1 : 2;
@@ -19,7 +19,7 @@ export function makeHouseScene() {
   const sun = new THREE.DirectionalLight(0xfff1d6, 2.3); sun.position.set(10, 18, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; scene.add(sun);
   const lam = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true });
-  const boxMesh = (parent, x0, y0, z0, x1, y1, z1, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), lam(c)); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const boxMesh = (parent, x0, y0, z0, x1, y1, z1, c) => { const m = new THREE.Mesh(vgeo(x1 - x0, y1 - y0, z1 - z0), vmat(c)); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
 
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), lam('#86cf5e')); grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
   const solids = [], destroy = []; // 충돌 상자, 컷씬에서 터질 것들
@@ -162,7 +162,7 @@ export function makeHouseScene() {
   // ━━ 지붕 (박공): 밖에서 볼 때만
   const roof = new THREE.Group(); house.add(roof);
   { const eave = 8.2, ridge = 10.2, zr = -1.5, ang = Math.atan2(ridge - eave, 3.6 - zr), len = Math.hypot(ridge - eave, 3.6 - zr) + 0.15;
-    for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.22, len), lam(s > 0 ? '#d0503a' : '#b8432f')); m.position.set(0, (eave + ridge) / 2 + 0.1, zr + s * (3.6 - zr) / 2); m.rotation.x = s * ang; m.castShadow = m.receiveShadow = true; roof.add(m); destroy.push(m);
+    for (const s of [1, -1]) { const m = new THREE.Mesh(vgeo(15.4, 0.22, len), vmat(s > 0 ? '#d0503a' : '#b8432f')); m.position.set(0, (eave + ridge) / 2 + 0.1, zr + s * (3.6 - zr) / 2); m.rotation.x = s * ang; m.castShadow = m.receiveShadow = true; roof.add(m); destroy.push(m);
       for (let k = 1; k < 6; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.06, 0.08), lam('#8e2f20')); r.position.copy(m.position); r.rotation.x = m.rotation.x; r.translateZ((k / 6 - 0.5) * len); r.translateY(0.14); roof.add(r); destroy.push(r); } }
     const tri = new THREE.Shape([new THREE.Vector2(-6.06, 0), new THREE.Vector2(3.06, 0), new THREE.Vector2(zr, ridge - eave)]);
     for (const x of [-7.0, 7.0]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: EXT[2], side: THREE.DoubleSide, flatShading: true })); m.rotation.y = -Math.PI / 2; m.position.set(x, eave, 0); m.scale.x = -1; roof.add(m); destroy.push(m); }

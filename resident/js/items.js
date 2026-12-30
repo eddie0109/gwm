@@ -1,6 +1,6 @@
 // GUNWOO IS RESIDENT 3D — 생존 아이템 (집 안에서 챙겨 벙커에 던져 넣는 것들)
 import * as THREE from 'three';
-import { cube } from './voxel.js?v=2';
+import { cube } from './voxel.js?v=3';
 
 export const ITEMS = {
   can:     { name: '통조림',   emoji: '🥫', build: g => { cube(g, -1, 0, -1, 2, 3, 2, '#c0392b'); cube(g, -1.1, 1, -1.1, 2.2, 1, 2.2, '#f1c40f'); cube(g, -1, 3, -1, 2, 0.3, 2, '#bdc3c7'); } },

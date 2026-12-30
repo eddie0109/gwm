@@ -329,3 +329,53 @@ input{background:#08162a}
 .h{letter-spacing:.12em}
 .logo{-webkit-text-stroke:0;text-shadow:3px 3px 0 #3a2100,6px 6px 0 #8a5a00;letter-spacing:.04em}
 .gauge,.gauge i,.bar2,.bar2 i,.gauge2,.gauge2 i{border-radius:0!important}
+
+/* ═══ 3D 화면은 원래 해상도로 (도트 느낌은 모델·집의 블록 텍스처로) ═══ */
+#view{image-rendering:auto}
+/* ── 왼쪽 위 상태창: 레벨 · HP · 마나 · 경험치 · 오염도 · 오늘 임무 */
+#hud{position:fixed;left:14px;top:58px;bottom:auto;display:flex;flex-direction:column;gap:6px;align-items:stretch;width:min(270px,44vw);pointer-events:none;z-index:6}
+.hrow{display:flex;gap:8px;background:#132a48;border:3px solid #0b1424;box-shadow:inset 0 0 0 2px rgba(255,200,61,.35),4px 4px 0 rgba(0,0,0,.45);padding:6px}
+.hface{width:52px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1a2e;border:2px solid #ffc83d}
+.hface span{font-size:1.7rem;line-height:1.1}
+.hface b{font-size:.72rem;color:#ffc83d;text-shadow:1px 1px 0 #000}
+.hbars{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.hname{font-size:.75rem;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{position:relative;height:14px;background:#08121f;border:2px solid #0b1424;overflow:hidden}
+.hb i{position:absolute;left:0;top:0;bottom:0;width:50%;transition:width .15s}
+.hb span{position:absolute;left:4px;top:0;font-size:.6rem;line-height:10px;color:#fff;text-shadow:1px 1px 0 #000;z-index:1}
+.hb b{position:absolute;right:4px;top:0;font-size:.6rem;line-height:10px;color:#fff;text-shadow:1px 1px 0 #000;z-index:1}
+.hb.hp i{background:linear-gradient(#ff6b5a,#d0302a)} .hb.mp i{background:linear-gradient(#5ab0ff,#2a62d0)}
+.hb.xp i{background:linear-gradient(#ffe36a,#e0a010)} .hb.ct i{background:linear-gradient(#b6ff3a,#5a9a10)}
+.hb.xp{height:10px} .hb.xp span,.hb.xp b{line-height:6px;font-size:.55rem}
+#hQuest{background:rgba(19,42,72,.92);border:3px solid #0b1424;box-shadow:4px 4px 0 rgba(0,0,0,.45);padding:5px 8px;font-size:.72rem;color:#ffe9a8;line-height:1.35}
+#hQuest.done{color:#9dff7a}
+#scr-lobby[data-mode=lobby] #hud{display:flex}
+#scr-lobby[data-mode=lobby] .hb.ct{display:none}
+.gauge{display:none}
+body.touch #hud{top:50px;width:min(220px,40vw)}
+@media (max-height:440px){ #hud{top:46px;width:200px} .hface{width:40px} .hface span{font-size:1.2rem} #hQuest{display:none} }
+/* ── 보스 체력 바 (화면 위 가운데) */
+#bossBar{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(520px,60vw);z-index:6;pointer-events:none}
+#bossBar .bn{display:flex;justify-content:space-between;align-items:flex-end;color:#fff;text-shadow:2px 2px 0 #000;font-size:1rem}
+#bossBar .bn small{font-size:.7rem;color:#ffb0b0}
+#bossBar .bb{position:relative;height:18px;background:#1a0606;border:3px solid #0b1424;box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+#bossBar .bb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff5a4a,#a01818);transition:width .2s}
+#bossBar .bb em{position:absolute;inset:0;text-align:center;font-style:normal;font-size:.7rem;line-height:12px;color:#fff;text-shadow:1px 1px 0 #000}
+#bossBar.rage .bb i{background:linear-gradient(#ffb03a,#e03010);animation:rage .4s steps(2) infinite}
+@keyframes rage{50%{filter:brightness(1.5)}}
+/* ── 대사 말풍선 */
+#talk{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:min(620px,86vw);padding:8px 14px;background:#0f2038;border:3px solid #0b1424;box-shadow:inset 0 0 0 2px rgba(255,200,61,.45),4px 4px 0 rgba(0,0,0,.5);z-index:7;pointer-events:none;animation:talkIn .18s steps(3)}
+#talk .face,.story .face{flex:none;width:42px;height:42px;display:grid;place-items:center;font-size:1.6rem;background:#08162a;border:3px solid #ffc83d}
+#talk b{font-size:.8rem} #talk p{margin:2px 0 0;font-size:.88rem;color:#f2f4f0;line-height:1.4}
+@keyframes talkIn{from{transform:translate(-50%,10px);opacity:0}}
+.story{display:flex;flex-direction:column;gap:7px;margin:8px 0;max-height:46vh;overflow:auto}
+.story .line{display:flex;gap:9px;align-items:flex-start}
+.story .say{background:#0b1a2e;border:2px solid #24406a;padding:5px 9px;font-size:.84rem;line-height:1.45}
+.story .say b{display:block;font-size:.72rem;margin-bottom:1px}
+.bh{margin:10px 0 2px;color:#ffc83d;font-size:.9rem}
+.quest{margin-top:8px;padding:6px 9px;background:#2a2005;border:2px solid #ffc83d;font-size:.84rem}
+.quest .ok{color:#9dff7a}
+/* ── 레벨 업 */
+#lvup{position:fixed;left:50%;top:32%;transform:translateX(-50%);font-size:2.2rem;color:#ffc83d;text-shadow:3px 3px 0 #3a2100,6px 6px 0 #000;z-index:8;pointer-events:none;animation:lvup 1.8s steps(12) forwards;white-space:nowrap;text-align:center}
+#lvup small{display:block;font-size:.8rem;color:#fff;text-shadow:2px 2px 0 #000}
+@keyframes lvup{0%{transform:translate(-50%,20px) scale(.6);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-30px);opacity:0}}

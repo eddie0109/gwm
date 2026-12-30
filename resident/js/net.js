@@ -1,7 +1,7 @@
 // GUNWOO IS RESIDENT · 온라인 (Render 서버 · 건우스타즈와 같은 서버)
 // 서버 주소는 ../stars/config.js 의 GWSTARS_SERVERS 를 같이 써요. 주소 뒤에 ?server=ws://localhost:10000 을 붙이면 그 서버로 접속해요.
 // connect() → 연결되면 createOnlineParty()가 연습용 party.js 대신 진짜 파티를 맡아요.
-import { charById } from './data.js?v=2';
+import { charById } from './data.js?v=3';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -18,23 +18,24 @@ export function connect(me) { // me: () => ({nick, charId})
   hello = me;
   return new Promise(res => {
     let done = false; const finish = v => { if (!done) { done = true; res(v); } };
-    setTimeout(() => finish(false), 9000); // Render 무료 서버가 깨어나는 데 시간이 걸릴 수 있어요
+    setTimeout(() => finish(false), 12000); // Render 무료 서버가 깨어나는 데 시간이 걸려요 — 늦게 연결돼도 net.handlers.ready 로 온라인으로 바꿔요
     const tryAt = i => {
       if (i >= SERVERS.length) return finish(false);
       let ws; try { ws = new WebSocket(SERVERS[i]); } catch (e) { return tryAt(i + 1); }
-      let opened = false;
-      ws.onopen = () => { opened = true; net.ws = ws; net.ok = true; tries = 0; net.send({ t: 'r_hello', ...hello() }); };
+      let opened = false, welcomed = false;
+      ws.onopen = () => { opened = true; net.ws = ws; net.ok = true; net.send({ t: 'r_hello', ...hello() });
+        setTimeout(() => { if (!welcomed && ws.readyState === 1) { opened = false; net.ok = false; ws.close(); } }, 5000); }; // 거주자 기능이 없는 옛 서버면 다음 주소로
       ws.onmessage = e => {
         let o; try { o = JSON.parse(e.data); } catch (er) { return; }
-        if (o.t === 'r_welcome') { net.id = o.id; net.plaza = o.plaza; finish(true); }
+        if (o.t === 'r_welcome') { welcomed = true; tries = 0; net.id = o.id; net.plaza = o.plaza; finish(true); net.handlers.ready?.(); }
         if (o.t === 'r_peers') { if (net.online !== o.on || net.plaza !== o.pz) { const tag = document.getElementById('roomTag'); if (tag) tag.textContent = `🟢 온라인 · 광장 ${o.pz || 1}채널 · 접속 ${o.on}명`; } net.plaza = o.pz; net.online = o.on; if (o.n) net.names = o.n; net.peers = new Map(o.l.map(a => [a[0], { id: a[0], x: a[1], y: a[2], z: a[3], f: a[4], a: a[5], sc: a[6] }])); }
         net.handlers[o.t]?.(o);
       };
       ws.onclose = () => {
         const was = net.ok; net.ok = false; net.peers = new Map();
-        if (!opened) return tryAt(i + 1);
+        if (!opened) { if (i + 1 < SERVERS.length) return tryAt(i + 1); if (tries++ < 40) setTimeout(() => tryAt(0), Math.min(15000, 3000 + 1500 * tries)); return; } // 서버가 깨어날 때까지 계속 시도
         net.handlers.close?.(was);
-        if (tries++ < 20) setTimeout(() => tryAt(0), Math.min(15000, 1500 * tries)); // 다시 연결
+        if (tries++ < 40) setTimeout(() => tryAt(0), Math.min(15000, 1500 * tries)); // 다시 연결
       };
       ws.onerror = () => {};
     };
@@ -60,8 +61,7 @@ export function createOnlineParty({ me, onChange, toast, onDepart }) {
   net.on('r_err', o => toast(o.msg));
   net.on('r_depart', o => onDepart?.(o));
   net.on('r_plist', o => { finder = o.list; renderFinder(); });
-  net.on('close', was => { if (was) { toast('⚠ 서버 연결이 끊겼어요. 다시 연결하는 중…'); party = null; render(); onChange(null); } });
-  net.on('r_welcome', () => { render(); });
+  const onClose = was => { if (was) { toast('⚠ 서버 연결이 끊겼어요. 다시 연결하는 중…'); party = null; render(); onChange(null); } };
 
   const create = () => net.send({ t: 'r_pcreate' });
   const leave = () => net.send({ t: 'r_pleave' });
@@ -133,7 +133,7 @@ export function createOnlineParty({ me, onChange, toast, onDepart }) {
   $('finderRefresh').onclick = openFinder;
 
   return {
-    online: true,
+    online: true, onClose,
     get state() { return party; }, render, refresh() { net.send({ t: 'r_me', ...me() }); render(); }, create, leave, depart, toggleReady, joinByCode,
     addBot() { toast('온라인에서는 진짜 사람만 들어와요. 초대 코드를 알려 주세요!'); }, kick, chat, amLeader, say, openFinder,
     reset() { if (party) leave(); log.length = 0; },

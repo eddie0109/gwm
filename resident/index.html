@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07111f">
 <title>건우는 거주자 · GUNWOO IS RESIDENT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head>
 <body>
@@ -42,10 +42,17 @@
   <header class="bar lobby-bar"><button id="lobbyMenu" title="메뉴 (Esc)">☰</button><b class="h" id="playTitle">PLAZA · LOBBY</b><span id="roomTag" class="hint">분수 광장</span></header>
   <aside id="team" class="panel"></aside>
   <div id="hud">
-    <div class="gauge" id="gHp"><i></i><span>HP</span><b></b></div>
-    <div class="gauge" id="gMp"><i></i><span>마나</span><b></b></div>
-    <div class="gauge" id="gCt"><i></i><span>오염도</span><b></b></div>
+    <div class="hrow"><div class="hface"><span id="hFace">🐟</span><b id="hLv">Lv.1</b></div>
+    <div class="hbars"><div class="hname" id="hName">준치</div>
+      <div class="hb hp" id="gHp"><i></i><span>HP</span><b></b></div>
+      <div class="hb mp" id="gMp"><i></i><span>MP</span><b></b></div>
+      <div class="hb xp" id="gXp"><i></i><span>XP</span><b></b></div>
+      <div class="hb ct" id="gCt"><i></i><span>오염</span><b></b></div></div></div>
+    <div id="hQuest" class="hide"></div>
   </div>
+  <div id="bossBar" class="hide"><div class="bn"><span id="bossName">🦛 Hippoe</span><small id="bossTitle"></small></div><div class="bb"><i id="bossHp"></i><em id="bossHpT"></em></div></div>
+  <div id="talk" class="hide"><span class="face" id="talkFace">🐟</span><div><b id="talkWho">준치</b><p id="talkText"></p></div></div>
+  <div id="lvup" class="hide"></div>
   <div id="prompt" class="hide"></div>
   <div id="status" class="hide"></div>
   <div id="help">WASD 이동 · Shift 달리기 · 드래그 시점 · 휠 줌 (끝까지 당기면 1인칭, 클릭 시 마우스 고정) · Space 점프 · E 상호작용 · Q·클릭 던지기(집)·공격(밖) · Enter 채팅</div>
@@ -126,6 +133,6 @@
 <div id="toast" class="hide"></div>
 
 <script src="../stars/config.js"></script>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

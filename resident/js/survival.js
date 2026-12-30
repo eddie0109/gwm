@@ -1,7 +1,7 @@
 // GUNWOO IS RESIDENT 3D — 벙커 생존. 온라인 파티면 보관함·날짜·전력·문·제작·텃밭을 파티끼리 같이 써요 (onShare → 서버 → applyShared)
 // 보관함(먹기·마시기·치료) · 발전기(연료) · 제작대(조합) · 침대(하룻밤 → 식량 소비·외계인 야간 습격) · 지도(목표: 7일 버티기)
-import { ITEMS, USE, ITEM_IDS } from './items.js?v=2';
-import { ZONES } from './outside.js?v=2';
+import { ITEMS, USE, ITEM_IDS } from './items.js?v=3';
+import { ZONES } from './outside.js?v=3';
 
 const $ = id => document.getElementById(id);
 const GOAL_DAYS = 7;
@@ -15,16 +15,26 @@ const RECIPES = [
 ];
 const RADIO = ['…치직… 북쪽 숲에 외계인 둥지가… 치직…', '…생존자 여러분, 7일만 버티면 구조대가… 치직…', '…밤에는 문을 단단히… 치직…', '…오염된 물은 마시지 마세요… 치직…'];
 
-const SHARED = ['day', 'power', 'door', 'stash', 'crafted', 'over', 'garden', 'drop'];
-export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }) {
-  const FRESH = () => ({ day: 1, power: 80, door: 100, stash: [], crafted: {}, over: false, explored: false, garden: 0, drop: 0, radio: { day: 0, tries: 3, f: 50 }, train: { lv: 0, hits: 0 }, arcadeDay: 0, best: 0 });
+const SHARED = ['day', 'power', 'door', 'stash', 'crafted', 'over', 'garden', 'drop', 'flags', 'qdone', 'floor'];
+// 📜 날마다 임무 (이야기와 이어져요). flag는 행동을 하면 켜져요.
+export const QUESTS = {
+  1: { t: '⚡ 발전기에 연료 넣기', flag: 'gen', xp: 60, reward: ['can'] },
+  2: { t: '🪜 바깥 탐사 다녀오기 (무사히 귀환)', flag: 'explore', xp: 80, reward: ['water', 'bread'] },
+  3: { t: '🛠 제작대에서 무언가 만들기', flag: 'craft', xp: 90, reward: ['battery'] },
+  4: { t: '📡 무전으로 구조 본부와 연결 (보급 요청 성공)', flag: 'radio', xp: 110, reward: ['medkit'] },
+  5: { t: '🦛 도라지 공원의 보스 Hippoe 쓰러뜨리기', flag: 'hippo', xp: 200, reward: ['gas', 'can'] },
+  6: { t: '🐷 건우 마트의 보스 Pigge 쓰러뜨리기', flag: 'pig', xp: 220, reward: ['medkit', 'battery'] },
+  7: { t: '🌙 마지막 밤을 버티고 구조 신호 받기', flag: null, xp: 0, reward: [] },
+};
+export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare, onQuest, story }) {
+  const FRESH = () => ({ day: 1, power: 80, door: 100, stash: [], crafted: {}, over: false, explored: false, garden: 0, drop: 0, radio: { day: 0, tries: 3, f: 50 }, train: { lv: 0, hits: 0 }, arcadeDay: 0, best: 0, flags: {}, qdone: {}, floor: [] });
   const S = FRESH();
   // 보관함(S.stash) + 내 가방(P.bag) 둘 다 셉니다. 쓸 때는 보관함 것부터.
   const cntS = id => S.stash.filter(x => x === id).length, cntB = id => P.bag.filter(x => x === id).length;
   const count = id => cntS(id) + cntB(id);
   const take = (id, n = 1, from) => { for (let k = 0; k < n; k++) { const a = from === 'bag' ? P.bag : from === 'stash' ? S.stash : (S.stash.includes(id) ? S.stash : P.bag), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); } };
   let quiet = false;
-  const refresh = () => { bunker.showItems(S.stash); renderBar(); onBag?.(); if (!quiet) onShare?.(Object.fromEntries(SHARED.map(k => [k, S[k]]))); };
+  const refresh = () => { bunker.showItems(S.stash); bunker.showFloor?.(S.floor); renderBar(); onBag?.(); if (!quiet) onShare?.(Object.fromEntries(SHARED.map(k => [k, S[k]]))); };
   function renderBar() {
     $('bbDay').textContent = `${S.day}일차`; $('bbGoal').textContent = `/ ${GOAL_DAYS}일`;
     $('bbTrain').textContent = 'Lv.' + S.train.lv;
@@ -66,7 +76,7 @@ export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }
   }
   function useItem(id, from) {
     const u = USE[id]; if (!u || !(from === 'bag' ? cntB(id) : from === 'stash' ? cntS(id) : count(id))) return false;
-    if (u.fuel) { if (P.where !== 'bunker') { toast('발전기는 벙커 안에 있어요'); return false; } if (S.power >= 100) { toast('전력이 이미 가득해요'); return false; } S.power = Math.min(100, S.power + u.fuel); toast(`⚡ 발전기 전력 ${Math.round(S.power)}%`); }
+    if (u.fuel) { if (P.where !== 'bunker') { toast('발전기는 벙커 안에 있어요'); return false; } if (S.power >= 100) { toast('전력이 이미 가득해요'); return false; } S.power = Math.min(100, S.power + u.fuel); toast(`⚡ 발전기 전력 ${Math.round(S.power)}%`); flag('gen'); }
     else {
       if (u.hp && P.hp >= P.def.hp && !u.ct) { toast('HP가 이미 가득해요'); return false; }
       if (u.hp) P.hp = Math.min(P.def.hp, P.hp + u.hp); if (u.ct) P.ct = Math.max(0, P.ct + u.ct);
@@ -97,7 +107,7 @@ export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }
     if (id === 'barricade') { S.door = Math.min(150, S.door + 35); toast(`🛡 문을 보강했어요 (내구도 ${Math.round(S.door)})`); }
     else if (id === 'ration') { S.stash.push('ration'); toast('🍲 비상식량을 만들었어요'); }
     else { S.crafted[id] = true; toast(`${r.name} 완성!`); }
-    refresh();
+    flag('craft'); refresh();
   }
   // ── 지도 / 무전
   function openMap() {
@@ -137,10 +147,12 @@ export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }
     if (S.crafted.purifier) { S.stash.push('water'); log.push('💧 정수 필터가 물병 1개를 걸러 냈어요'); }
     if (S.drop) { const got = []; for (let k = 0; k < S.drop; k++) got.push(DROP[Math.floor(Math.random() * DROP.length)]); S.stash.push(...got); S.drop = 0; log.push(`🪂 보급 상자가 해치 위로 떨어졌어요! ${got.map(id => ITEMS[id].emoji).join(' ')} 보관함으로`); }
     S.day++; S.explored = false;
+    { const q = QUESTS[S.day]; if (q && (q.flag === 'hippo' || q.flag === 'pig') && S.flags[q.flag]) setTimeout(() => flag(q.flag), 600); } // 보스를 미리 잡아 뒀으면 바로 완료
     bunker.setGarden?.(S.garden);
     refresh();
     if (S.day > GOAL_DAYS) { win(); return; }
-    modal(`☀ ${S.day}일차 아침`, `<ul class="blist">${log.map(l => `<li>${l}</li>`).join('')}</ul>`);
+    onQuest?.(null, 25); log.push('✨ 밤을 버텨서 경험치 +25');
+    modal(`☀ ${S.day}일차 아침`, `<ul class="blist">${log.map(l => `<li>${l}</li>`).join('')}</ul>` + (story?.(S.day) || '') + questHtml());
     bunker.flash?.();
   }
   // ── 🌱 텃밭
@@ -165,7 +177,7 @@ export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }
       $('fq').oninput = () => $('fqV').textContent = (+$('fq').value).toFixed(1) + ' MHz';
       $('fqGo').onclick = () => {
         const d = +$('fq').value - R.f; R.tries--;
-        if (Math.abs(d) <= 5) { S.drop = S.crafted.walkie ? 4 : 3; toast('📡 "…여기는 구조 본부! 내일 아침 보급품을 떨어뜨리겠다!"'); openRadio(); return; }
+        if (Math.abs(d) <= 5) { S.drop = S.crafted.walkie ? 4 : 3; flag('radio'); toast('📡 "…여기는 구조 본부! 내일 아침 보급품을 떨어뜨리겠다!"'); openRadio(); return; }
         R.hint = `${Math.abs(d) <= 15 ? '🔥 아주 가까워요!' : Math.abs(d) <= 30 ? '📶 신호가 잡혀요' : '…치지직… 멀어요'} 주파수를 더 <b>${d < 0 ? '높게 ▲' : '낮게 ▼'}</b> 맞춰 보세요.`;
         openRadio();
       };
@@ -204,9 +216,19 @@ export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }
       };
     });
   }
-  function win() { S.over = true; modal('🚁 구조 신호!', `<p><b>${GOAL_DAYS}일</b>을 버텨 냈어요! 무전기에서 구조대 목소리가 들려요.</p><button id="bmWin" class="primary">로비로 돌아가기</button>`, () => $('bmWin').onclick = () => { close(); onWin?.(); }); }
+  function win() { S.over = true; modal('🚁 구조 신호!', `<p><b>${GOAL_DAYS}일</b>을 버텨 냈어요! 무전기에서 구조대 목소리가 들려요.</p>${story?.('end') || ''}<button id="bmWin" class="primary">로비로 돌아가기</button>`, () => $('bmWin').onclick = () => { close(); onWin?.(); }); }
 
+  // ── 📜 임무
+  function questHtml() { const q = QUESTS[S.day]; if (!q) return ''; return `<div class="quest"><b>📜 ${S.day}일차 임무</b> ${q.t}${q.xp ? ` <small>(보상: 경험치 ${q.xp}${q.reward.length ? ' · ' + q.reward.map(id => ITEMS[id].emoji).join('') : ''})</small>` : ''}${S.qdone[S.day] ? ' <b class="ok">✔ 완료</b>' : ''}</div>`; }
+  function flag(k) {
+    if (!S.flags) S.flags = {}; S.flags[k] = true;
+    for (const [d, q] of Object.entries(QUESTS)) if (q.flag === k && +d <= S.day && !S.qdone[d] && +d === S.day) {
+      S.qdone[d] = true; S.stash.push(...q.reward); toast(`📜 임무 완료! ${q.t} — 경험치 +${q.xp}`); onQuest?.(q, q.xp);
+    }
+    refresh();
+  }
   return {
+    flag, questHtml, get quest() { const q = QUESTS[S.day]; return q ? { ...q, done: !!S.qdone[S.day] } : null; },
     S, openStash, openGenerator, openCraft, openMap, sleep, close, openGarden, openRadio, openArcade, trainHit,
     get dmgMul() { return 1 + S.train.lv * 0.1; },
     start(stash, shared) { Object.assign(S, FRESH(), { stash: [...stash] }); bunker.setGarden?.(0); if (shared) this.applyShared(shared); else refresh(); },
