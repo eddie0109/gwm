@@ -1,8 +1,8 @@
 // GUNWOO IS RESIDENT 3D — 벙커 내부 (외계인 습격 뒤 대피하는 곳)
 // 바닥 x −8~8, z −5~5, 천장 높이 3.6. 철문은 북쪽 벽(z=−5) 가운데, 천장 해치로 들어와요.
 import * as THREE from 'three';
-import { V, cube, mat } from './voxel.js';
-import { makeItem } from './items.js';
+import { V, cube, mat } from './voxel.js?v=2';
+import { makeItem } from './items.js?v=2';
 
 function pixelTexture(base, speck, size = 32, lines = false) {
   const c = document.createElement('canvas'); c.width = c.height = size;

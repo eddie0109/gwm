@@ -1,7 +1,7 @@
-// GUNWOO IS RESIDENT 3D — 벙커 생존 (서버 없이 이 브라우저 안에서만)
+// GUNWOO IS RESIDENT 3D — 벙커 생존. 온라인 파티면 보관함·날짜·전력·문·제작·텃밭을 파티끼리 같이 써요 (onShare → 서버 → applyShared)
 // 보관함(먹기·마시기·치료) · 발전기(연료) · 제작대(조합) · 침대(하룻밤 → 식량 소비·외계인 야간 습격) · 지도(목표: 7일 버티기)
-import { ITEMS, USE, ITEM_IDS } from './items.js';
-import { ZONES } from './outside.js';
+import { ITEMS, USE, ITEM_IDS } from './items.js?v=2';
+import { ZONES } from './outside.js?v=2';
 
 const $ = id => document.getElementById(id);
 const GOAL_DAYS = 7;
@@ -15,14 +15,16 @@ const RECIPES = [
 ];
 const RADIO = ['…치직… 북쪽 숲에 외계인 둥지가… 치직…', '…생존자 여러분, 7일만 버티면 구조대가… 치직…', '…밤에는 문을 단단히… 치직…', '…오염된 물은 마시지 마세요… 치직…'];
 
-export function createSurvival({ toast, P, bunker, crew, onWin, onBag }) {
+const SHARED = ['day', 'power', 'door', 'stash', 'crafted', 'over', 'garden', 'drop'];
+export function createSurvival({ toast, P, bunker, crew, onWin, onBag, onShare }) {
   const FRESH = () => ({ day: 1, power: 80, door: 100, stash: [], crafted: {}, over: false, explored: false, garden: 0, drop: 0, radio: { day: 0, tries: 3, f: 50 }, train: { lv: 0, hits: 0 }, arcadeDay: 0, best: 0 });
   const S = FRESH();
   // 보관함(S.stash) + 내 가방(P.bag) 둘 다 셉니다. 쓸 때는 보관함 것부터.
   const cntS = id => S.stash.filter(x => x === id).length, cntB = id => P.bag.filter(x => x === id).length;
   const count = id => cntS(id) + cntB(id);
   const take = (id, n = 1, from) => { for (let k = 0; k < n; k++) { const a = from === 'bag' ? P.bag : from === 'stash' ? S.stash : (S.stash.includes(id) ? S.stash : P.bag), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); } };
-  const refresh = () => { bunker.showItems(S.stash); renderBar(); onBag?.(); };
+  let quiet = false;
+  const refresh = () => { bunker.showItems(S.stash); renderBar(); onBag?.(); if (!quiet) onShare?.(Object.fromEntries(SHARED.map(k => [k, S[k]]))); };
   function renderBar() {
     $('bbDay').textContent = `${S.day}일차`; $('bbGoal').textContent = `/ ${GOAL_DAYS}일`;
     $('bbTrain').textContent = 'Lv.' + S.train.lv;
@@ -207,7 +209,13 @@ export function createSurvival({ toast, P, bunker, crew, onWin, onBag }) {
   return {
     S, openStash, openGenerator, openCraft, openMap, sleep, close, openGarden, openRadio, openArcade, trainHit,
     get dmgMul() { return 1 + S.train.lv * 0.1; },
-    start(stash) { Object.assign(S, FRESH(), { stash: [...stash] }); bunker.setGarden?.(0); refresh(); },
+    start(stash, shared) { Object.assign(S, FRESH(), { stash: [...stash] }); bunker.setGarden?.(0); if (shared) this.applyShared(shared); else refresh(); },
+    applyShared(s) { // 파티원이 바꾼 벙커 상태를 받아요
+      const day = S.day, over = S.over; Object.assign(S, JSON.parse(JSON.stringify(s)));
+      quiet = true; bunker.setGarden?.(S.garden); refresh(); quiet = false;
+      if (S.day > day) { S.explored = false; toast(`☀ 파티원이 잠을 자서 ${S.day}일차 아침이 됐어요`); bunker.flash?.(); }
+      if (S.over && !over) win();
+    },
     modal, refresh,
     addLoot(ids) { S.stash.push(...ids); refresh(); },
     useItem, count,

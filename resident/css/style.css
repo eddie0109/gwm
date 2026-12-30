@@ -312,3 +312,20 @@ body.touch .gauge span{font-size:.5rem;white-space:nowrap}
 /* 게임 고르기로 돌아가기 */
 .hub{position:fixed;left:16px;top:14px;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:rgba(12,26,46,.7);color:#e8f0ff;text-decoration:none;font-size:.85rem}
 .hub:hover{background:rgba(40,70,110,.8)}
+
+/* ═══ 건우대전쟁 도트 테마 ═══
+   3D 화면은 작게 그려서 각지게 키우고(main.js PIXEL_H), 글씨는 도트 글꼴(Galmuri), 테두리는 각진 두꺼운 선 */
+#view{image-rendering:crisp-edges;image-rendering:pixelated}
+html,body,button,input,kbd{font-family:'Galmuri11','Galmuri9',system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+*,*::before,*::after{border-radius:0!important}
+button{border:3px solid #0b1424;box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.18),0 3px 0 #0b1424;background:#2a4d7c;letter-spacing:0}
+button:hover{border-color:#0b1424;background:#36609a;color:#fff}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.18)}
+button.primary{background:#ffc83d;color:#3a2100;border:3px solid #3a2100;box-shadow:inset -3px -3px 0 #e09a10,inset 3px 3px 0 #fff2a8,0 3px 0 #3a2100;text-shadow:none}
+button.primary:hover{background:#ffd75e;color:#3a2100}
+.panel,.modal .panel,#timer,#toast,#prompt,#status,#bunkerBar,#inv,#chat input,.slot,.slot2,.brow,.card,input,kbd,#help{border:3px solid #0b1424!important;box-shadow:inset 0 0 0 2px rgba(255,200,61,.35),4px 4px 0 rgba(0,0,0,.45)}
+.panel{background:#132a48}
+input{background:#08162a}
+.h{letter-spacing:.12em}
+.logo{-webkit-text-stroke:0;text-shadow:3px 3px 0 #3a2100,6px 6px 0 #8a5a00;letter-spacing:.04em}
+.gauge,.gauge i,.bar2,.bar2 i,.gauge2,.gauge2 i{border-radius:0!important}
