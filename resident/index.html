@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>건우는 거주자 · GUNWOO IS RESIDENT</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D 화면"></canvas>
+<div id="fade"></div>
+
+<!-- 시작 화면 -->
+<section id="scr-start" class="scr">
+  <div class="start-box">
+    <div class="tag">건우대전쟁 외전 · 3D SURVIVAL · 1~4 PLAYERS</div>
+    <h1 class="logo">GUNWOO<br>IS RESIDENT</h1>
+    <p class="sub">Doge와 Snache가 UFO를 타고 돌아왔다!<br>준치·건우통·에너지원·도라지 과자맨과 벙커에서 7일을 버텨라.</p>
+    <label class="nick">닉네임 <input id="nick" maxlength="12" placeholder="닉네임 (최대 12자)" autocomplete="off"></label>
+    <div class="col">
+      <button id="btnStart" class="primary">게임 시작</button>
+      <button id="btnHow">조작법</button>
+    </div>
+  </div>
+  <div class="ver" id="verTag">VERSION 3D-1.0</div>
+  <a class="hub" href="../">← 게임 고르기</a>
+</section>
+
+<!-- 캐릭터 선택 -->
+<section id="scr-select" class="scr hide">
+  <header class="bar"><button id="selBack">← 로비로</button><b class="h">SELECT RESIDENT</b><span class="hint">← → 로 고르고 Enter로 결정 · 드래그로 돌려 보기</span></header>
+  <aside id="selInfo" class="panel"></aside>
+  <div id="cards"></div>
+  <button id="selGo" class="primary go">이 캐릭터로 결정 →</button>
+</section>
+
+<!-- 로비 (분수 광장) -->
+<section id="scr-lobby" class="scr hide">
+  <header class="bar lobby-bar"><button id="lobbyMenu" title="메뉴 (Esc)">☰</button><b class="h" id="playTitle">PLAZA · LOBBY</b><span id="roomTag" class="hint">분수 광장</span></header>
+  <aside id="team" class="panel"></aside>
+  <div id="hud">
+    <div class="gauge" id="gHp"><i></i><span>HP</span><b></b></div>
+    <div class="gauge" id="gMp"><i></i><span>마나</span><b></b></div>
+    <div class="gauge" id="gCt"><i></i><span>오염도</span><b></b></div>
+  </div>
+  <div id="prompt" class="hide"></div>
+  <div id="status" class="hide"></div>
+  <div id="help">WASD 이동 · Shift 달리기 · 드래그 시점 · 휠 줌 (끝까지 당기면 1인칭, 클릭 시 마우스 고정) · Space 점프 · E 상호작용 · Q·클릭 던지기(집)·공격(밖) · Enter 채팅</div>
+  <div id="crosshair" class="hide"></div>
+  <div id="touch">
+    <div id="joy"><i id="joyK"></i></div>
+    <div class="tbtns">
+      <button id="tView" class="sm">👁<small>시점</small></button>
+      <button id="tRun" class="sm">🏃<small>달리기</small></button>
+      <button id="tJump">⤴<small>점프</small></button>
+      <button id="tUse">✋<small>상호작용</small></button>
+      <button id="tAct" class="big">⚔<small>공격</small></button>
+    </div>
+  </div>
+  <div id="timer"><span id="timeSpan">⏱ <b id="timerN">60</b>초</span><span class="st2"><i id="timerLbl">🕳 벙커에 넣은 아이템</i> <b id="stashN">0</b></span><button id="btnEvac">지금 대피하기</button></div>
+  <div id="inv"></div>
+  <div id="hurt"></div>
+  <div id="intro" class="hide">
+    <div class="lb top"></div><div class="lb bot"></div>
+    <div id="introFlash"></div><div class="vign"></div>
+    <div class="bug"><b class="gwn">GWN</b><span>건우뉴스</span><i class="live">● LIVE</i><small id="introClock">15:00 LIVE</small></div>
+    <div class="pip"><img id="newsImg" alt=""><span>앵커 준치</span></div>
+    <div class="lower"><i id="introTag">🔴 긴급 속보</i><p id="introText"></p></div>
+    <div class="ticker"><span>속보 · 건우시 상공에 UFO 수백 대 · Doge·Snache 무리 상륙 · 주민들은 즉시 지하 벙커로 대피하십시오 · 지도와 무기를 챙기세요 · 건우대전쟁 이후 최대 위기 ·</span></div>
+    <button id="introSkip">건너뛰기 ▶▶</button>
+  </div>
+  <div id="bunkerBar"><span>📅 <b id="bbDay">1일차</b> <small id="bbGoal">/ 7일</small></span><span>💪 <b id="bbTrain">Lv.0</b></span><span>⚡ 전력 <b id="bbPow">80%</b></span><span>🚪 문 <b id="bbDoor">100</b></span><span>🍽 식량 <b id="bbFood">0</b></span></div>
+  <div id="cutUI"><div id="cutText"></div><button id="btnSkip">건너뛰기 ▶</button></div>
+  <div id="chat"><div id="chatLog"></div><input id="chatIn" maxlength="80" placeholder="Enter로 채팅" autocomplete="off"></div>
+</section>
+
+<!-- 메뉴·조작법 -->
+<div id="menu" class="modal hide"><div class="panel">
+  <b class="h">MENU</b>
+  <button id="mResume" class="primary">계속하기</button>
+  <button id="mChar">캐릭터 변경</button>
+  <button id="mLobby" class="hide">로비로 돌아가기</button>
+  <button id="mTitle">시작 화면으로</button>
+</div></div>
+<div id="how" class="modal hide"><div class="panel">
+  <b class="h">HOW TO PLAY</b>
+  <ul>
+    <li>📱 <b>핸드폰</b>: 왼쪽 조이스틱 이동 · 오른쪽 화면 드래그로 시점 · ✋ 상호작용 · ⚔ 공격/던지기 · 👁 1인칭 전환</li>
+    <li><kbd>W A S D</kbd> 이동 · <kbd>Shift</kbd> 달리기</li>
+    <li>화면을 클릭하면 마우스로 시점 회전 · <kbd>Esc</kbd>로 풀기</li>
+    <li>마우스 <kbd>휠</kbd> 줌 · 끝까지 당기면 1인칭</li>
+    <li><kbd>Space</kbd> 점프 · <kbd>좌클릭</kbd> 휘두르기 (마나 10 소모)</li>
+    <li>시작하기 → 우리 집에서 <b>60초</b> 동안 아이템을 <kbd>E</kbd>로 줍고, 마당의 벙커 해치 앞에서 <kbd>E</kbd> (또는 <kbd>Q</kbd>로 던지기)</li>
+    <li>시간이 끝나면 외계인이 습격해요. 벙커에 넣은 것만 살아남아요!</li>
+    <li>벙커: 📦 보관함에서 먹고·마시고, ⚡ 발전기에 연료, 🛠 제작대에서 조합, 🛏 침대에서 자면 다음 날 — <b>7일</b> 버티기!</li>
+    <li><kbd>E</kbd> 분수·벤치·파티 게시판·옷장 부스·출발 게이트와 상호작용</li>
+    <li>오른쪽 파티 창에서 파티 만들기 · 코드로 참가 · 공개 파티 찾기 (최대 4명)</li>
+    <li>모두 준비하면 방장이 출발 · <kbd>Enter</kbd>로 파티 채팅</li>
+    <li>벤치에서 쉬면 마나가 빨리 차요. 에너지원은 마나가 저절로 더 빨리 차요.</li>
+    <li>캐릭터 선택 화면에서 캐릭터를 드래그하면 빙글 돌려 볼 수 있어요.</li>
+  </ul>
+  <button id="howClose" class="primary">닫기</button>
+</div></div>
+<div id="finder" class="modal hide"><div class="panel">
+  <b class="h">PUBLIC PARTIES</b>
+  <p class="fnote">지금 열려 있는 공개 파티예요.</p>
+  <div id="finderList"></div>
+  <div class="row2"><button id="finderRefresh">↻ 새로고침</button><button id="finderClose" class="primary">닫기</button></div>
+</div></div>
+<div id="summary" class="modal hide"><div class="panel">
+  <b class="h">BUNKER</b>
+  <b id="sumTitle"></b>
+  <div id="sumList"></div>
+  <p class="fnote">밖은 외계인에게 모두 부서졌어요. 이 아이템들로 버텨야 해요.</p>
+  <p id="sumNext"></p>
+  <button id="sumClose" class="primary">확인</button>
+</div></div>
+<div id="bm" class="modal hide"><div class="panel">
+  <b class="h" id="bmTitle"></b>
+  <div id="bmBody"></div>
+  <button id="bmClose">닫기</button>
+</div></div>
+<div id="toast" class="hide"></div>
+
+<script src="../stars/config.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

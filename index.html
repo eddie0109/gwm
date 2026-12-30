@@ -3,190 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0e1a2b">
-<title>건우 대전쟁</title>
-<link rel="stylesheet" href="css/01-base.css?v=20261224-gw16">
-<link rel="stylesheet" href="css/02-ui.css?v=20261224-gw16">
-<link rel="stylesheet" href="css/03-battlecats-theme.css?v=20261224-gw16">
-<link rel="stylesheet" href="css/04-features.css?v=20261224-gw16">
-<link rel="stylesheet" href="css/05-private-battle.css?v=20261224-gw16">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<title>GW 플레이 · 건우 게임 모음</title>
+<style>
+:root{--bg:#101522;--card:#1a2133;--card2:#222b41;--line:#2c3650;--txt:#eef2fb;--dim:#93a0bb;--acc:#3d8bff;--green:#3ddc84}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:10px 20px;background:#0b0f19ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.25rem;letter-spacing:.02em}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#3d8bff,#9b5cff);font-style:normal;font-size:1rem;transform:rotate(-8deg)}
+nav{display:flex;gap:4px}nav a{padding:7px 12px;border-radius:8px;color:var(--dim);font-weight:700;font-size:.92rem}nav a.on,nav a:hover{background:var(--card2);color:var(--txt)}
+.search{flex:1;max-width:420px;margin-left:auto;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--txt);font-size:.95rem}
+.status{font-size:.82rem;color:var(--dim);white-space:nowrap}
+main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.hero{position:relative;display:grid;grid-template-columns:1.3fr 1fr;gap:0;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);margin-bottom:28px}
+.hero canvas{width:100%;height:100%;display:block;image-rendering:pixelated;min-height:230px}
+.hero .info{padding:26px 28px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.badge{align-self:flex-start;padding:3px 9px;border-radius:6px;background:#ff4d6a;font-size:.75rem;font-weight:900;letter-spacing:.05em}
+.hero h1{margin:0;font-size:2rem}.hero p{margin:0;color:var(--dim);line-height:1.55}
+.play{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:10px;background:var(--green);color:#06210f;font-weight:900;font-size:1.05rem;border:0;cursor:pointer;align-self:flex-start}
+.play:hover{filter:brightness(1.08)}.play:active{transform:translateY(2px)}
+h2{font-size:1.15rem;margin:0 0 12px;display:flex;align-items:center;gap:8px}h2 small{color:var(--dim);font-weight:600;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:30px}
+.card{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-4px);border-color:#4a5a80}
+.card canvas{width:100%;aspect-ratio:16/9;display:block;image-rendering:pixelated}
+.card .b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.card b{font-size:1.02rem}.card .meta{display:flex;gap:10px;font-size:.8rem;color:var(--dim);flex-wrap:wrap}
+.tags{display:flex;gap:5px;flex-wrap:wrap}.tags span{font-size:.72rem;padding:2px 7px;border-radius:5px;background:var(--card2);color:#c8d2ea}
+.live{color:var(--green);font-weight:700}
+.empty{color:var(--dim);padding:20px 0}
+footer{color:var(--dim);font-size:.8rem;text-align:center;padding:20px}
+@media (max-width:760px){.hero{grid-template-columns:1fr}nav{display:none}.status{display:none}header{gap:10px;padding:10px 12px}.hero h1{font-size:1.5rem}main{padding:16px 12px 40px}}
+</style>
 </head>
 <body>
-<div id="game">
-<section id="start" class="scr">
-  <div class="t1">건우</div><div class="t2">대전쟁</div>
-  <p class="sub">준치와 함께 48개 나라를 정복하라</p>
-  <canvas id="sc" width="800" height="120"></canvas>
-  <button id="goStart">게임 시작</button>
-  <a id="goStars" class="stars-link" href="stars/">⭐ 건우스타즈 <small>3대3 아레나 슈팅</small></a>
-</section>
-
-<section id="login" class="scr hide">
-  <div class="top"><button id="lgBack">뒤로</button><b>로그인</b><span></span></div>
-  <div class="box">
-    <div class="tr"><b>닉네임으로 시작</b> <small>(이 기기에만 저장돼요)</small><div style="display:flex;gap:8px;margin-top:8px"><input id="nick" maxlength="12" placeholder="닉네임 (최대 12자)"><button id="lgLocal" style="white-space:nowrap">시작</button></div></div>
-    <div class="tr acct"><b>건우 계정</b> <small>(아이디·비밀번호 · 어느 기기에서든 이어하기)</small>
-      <div class="acct-tabs"><button id="acTabLogin" type="button" class="on">로그인</button><button id="acTabJoin" type="button">회원가입</button></div>
-      <form id="acForm" class="acct-form" autocomplete="on" onsubmit="return false">
-        <input id="acId" maxlength="16" placeholder="아이디 (영문 소문자·숫자·_ 4~16자)" autocomplete="username" autocapitalize="off" spellcheck="false">
-        <input id="acPw" type="password" maxlength="64" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
-        <input id="acPw2" type="password" maxlength="64" placeholder="비밀번호 확인" autocomplete="new-password" class="hide">
-        <input id="acNick" maxlength="12" placeholder="닉네임 (게임에 표시, 선택)" class="hide">
-        <button id="acGo" type="submit">로그인</button>
-      </form>
-      <small id="cloudMsg"></small>
-      <details id="acMigrate"><summary>예전에 구글·GitHub로 로그인했나요? 기존 데이터 옮기기</summary>
-        <p class="acct-help">① 위 <b>회원가입</b> 탭에서 새 아이디·비밀번호를 입력하고 (가입 버튼은 누르지 마세요)<br>② 아래에서 예전 계정으로 한 번만 본인 확인을 하면, 예전 데이터가 새 아이디에 그대로 연결돼요.<br>구글 확인이 안 되는 기기(학교 기기 등)라면 휴대폰이나 집 컴퓨터에서 한 번만 해 주세요.</p>
-        <div class="nav"><div id="gsiBtn"></div><button id="lgGH" type="button">GitHub로 확인</button></div>
-      </details>
-    </div>
-    <button id="lgGuest">게스트로 시작</button>
-    <button id="lgDiag" type="button" class="diag-btn">🔍 로그인 진단 (로그인이 안 될 때 눌러 주세요)</button>
-    <pre id="diagOut" class="hide"></pre>
-  </div>
-</section>
-
-<section id="world" class="scr hide">
-  <div class="top"><button id="wdBack">처음으로</button><b>월드 선택</b><span id="wdUser" style="font-size:.85rem"></span></div>
-  <div class="wgrid" id="wgrid"></div>
-</section>
-
-<section id="vtsSelect" class="scr hide">
-  <div class="top"><button id="vtsBack">월드로</button><b>건우 스토리</b><span>VTS · 경험치 · 티켓</span></div>
-  <div class="box" id="vtsStages"></div>
-</section>
-
-<section id="select" class="scr hide">
-  <div class="top"><button id="backStart">월드 선택</button><b>스테이지 선택</b><span id="cur" style="font-size:.85rem"></span></div>
-  <div class="nav"><button id="goUp">캐릭터</button><button id="goForm">편성</button><button id="goGa">뽑기</button><button id="goQ">퀘스트</button><button id="goDex">적도감</button><button id="goMyDex">아군도감</button><button id="goDaily">출석</button><button id="goTr">보물</button><button id="goOut">계정</button></div>
-  <div class="chtab" id="chtab"></div>
-  <div id="grid"></div>
-</section>
-
-<section id="form" class="scr hide"><div class="top"><button class="bk">뒤로</button><b>캐릭터 편성</b><b id="fc"></b></div><div id="formationBar"></div><div class="chtab" id="formTabs"></div><div id="forml"></div></section>
-<section id="gacha" class="scr hide"><div class="top"><button class="bk">뒤로</button><b>건우 뽑기</b><b id="gc"></b></div><div id="gl"><div id="bannerTabs"></div><canvas id="gcv" width="800" height="360"></canvas><div id="gp"></div></div></section>
-<section id="quest" class="scr hide"><div class="top"><button class="bk">뒤로</button><b>퀘스트</b><span></span></div><div id="ql"></div></section>
-<section id="up" class="scr hide">
-  <div class="top"><button id="backSel2">뒤로</button><b>캐릭터 강화 / 스펙</b><b id="xpv"></b></div>
-  <div id="upl"></div>
-</section>
-
-<section id="tre" class="scr hide">
-  <div class="top"><button id="backSel">뒤로</button><b>보물</b><span></span></div>
-  <div id="trl"></div>
-</section>
-
-<section id="enemyDex" class="scr hide"><div class="top"><button id="dexBack">뒤로</button><b>적도감</b><small id="dexTotal"></small></div><p><small>전투에서 한 번이라도 만난 적은 도감에 등록돼요. 적을 누르면 능력치를 확인할 수 있어요.</small></p><div id="dexList"></div></section>
-<section id="myDex" class="scr hide"><div class="top"><button id="myDexBack">뒤로</button><b>아군 캐릭터 도감</b><small id="myDexCount"></small></div><div class="chtab" id="myDexTabs"></div><div id="myDexList" style="overflow:auto;flex:1"></div></section>
-<section id="attendance" class="scr hide"><div class="top"><button id="dailyBack">뒤로</button><b>일일 출석 보상</b><span id="dailyDate"></span></div><div id="dailyList"></div></section>
-
-<section id="rank" class="scr hide">
-  <div class="top"><button id="rankBack">월드로</button><b>🏆 랭킹</b><button id="rankRefresh">↻ 새로고침</button></div>
-  <div class="tr rk-mine" id="rankMine"></div>
-  <div id="rankList"></div>
-</section>
-
-<section id="plaza" class="scr hide">
-  <div class="top"><button id="plBack">월드로</button><b>🤝 트레이딩 플라자</b><button id="plRefresh">↻ 새로고침</button></div>
-  <div class="pl-wallet" id="plWallet"></div>
-  <div class="pl-cols">
-    <div class="pl-col">
-      <h3>📋 올라온 거래</h3>
-      <div id="plList"></div>
-    </div>
-    <div class="pl-col">
-      <div class="tr pl-form" id="plForm">
-        <b>거래 올리기</b>
-        <label>내놓을 것 <select id="plGive"><option value="tk">🎫 건우 티켓</option><option value="rt">🌟 레어 티켓</option><option value="em">💎 보석</option></select><input id="plGiveN" type="number" min="1" value="1" inputmode="numeric"></label>
-        <label>원하는 것 <select id="plWant"><option value="em">💎 보석</option><option value="tk">🎫 건우 티켓</option><option value="rt">🌟 레어 티켓</option></select><input id="plWantN" type="number" min="1" value="30" inputmode="numeric"></label>
-        <small id="plHint" class="pl-hint"></small>
-        <button id="plPost">거래 올리기</button>
-        <small>동시에 5개까지 · 캐릭터는 개수(본체 1 + 강화 +N)만큼 팔 수 있어요 · 올린 것은 플라자에 맡겨지고, 취소하면 돌려받아요</small>
-      </div>
-      <h3>🙋 내 거래</h3>
-      <div id="plMine"></div>
-    </div>
-  </div>
-</section>
-
-<section id="dojo" class="scr hide">
-  <div class="top"><button id="dojoBack">월드로</button><b>건우 도장 · 프라이빗 배틀</b><span></span></div>
-  <div class="dojo-panel">
-    <h2>친구와 1대1 대결</h2>
-    <p>클라우드 계정으로 로그인한 친구 두 명이 같은 방에 접속해 싸울 수 있어요.</p>
-    <div class="nav"><button id="dojoCreate">방 만들기</button></div>
-    <div class="dojo-join"><input id="dojoCodeInput" maxlength="8" autocomplete="off" placeholder="8자리 방 코드" aria-label="방 코드"><button id="dojoJoin">코드로 참가</button></div>
-    <p id="dojoHelp">한 사람은 방을 만들고, 다른 사람은 표시된 코드를 입력하세요.</p>
-  </div>
-</section>
-<section id="privateBattle" class="scr hide">
-  <div class="top"><button id="pvpLeave">나가기</button><b>건우 도장 · 실시간 1:1</b><span id="pvpCode"></span></div>
-  <div class="pvp-lobby" id="pvpLobby">
-    <h2 id="pvpStatus">상대방 접속 대기 중</h2>
-    <div>방 코드 <strong id="pvpRoomCode"></strong> <button id="pvpCopy" type="button">코드 복사</button></div>
-    <p id="pvpPlayers">상대방이 입장하면 자동으로 시작돼요.</p>
-    <small>동일한 브라우저의 다른 탭이 아닌, 각각 별도 Firebase 계정으로 접속하세요.</small>
-  </div>
-  <div class="pvp-play hide" id="pvpPlay">
-    <div id="pvpWrap"><canvas id="pvpCanvas" width="800" height="300" aria-label="실시간 대전 화면"></canvas>
-      <div id="pvpHud"><button id="pvpQuit" type="button">나가기</button><b id="pvpOpponent"></b><span id="pvpMoney"></span></div>
-    </div>
-    <div id="pvpCtrl"><button id="pvpWorker" type="button"></button><div id="pvpSlots"></div><button id="pvpCannon" type="button"></button></div>
-  </div>
-</section>
-<section id="battle" class="scr hide">
-  <div id="bwrap"><canvas id="c" width="800" height="300"></canvas>
-    <div id="hud"><button id="pause">Ⅱ</button><b id="stageTitle"></b><div id="battleMoneyTools"><span id="money"></span><button id="speedToggle" type="button" aria-pressed="false">스피드업 OFF · 1배속</button></div></div>
-    <div id="pmenu" class="hide"><div class="pbox"><h2>일시정지</h2><button id="resume">게임 계속하기</button><button id="exit">게임 나가기</button></div></div>
-    <div id="unitInfoLayer" class="hide" role="dialog" aria-modal="true" aria-label="캐릭터 정보">
-      <div id="unitInfoCard"><div id="unitInfoHead"><div id="unitInfoPortrait"></div><div id="unitInfoName"></div><button id="unitInfoClose" type="button">닫기 ✕</button></div><div id="unitInfoBody"></div><div id="unitInfoHint">캐릭터 정보를 확인한 뒤 닫기를 눌러 전투를 계속하세요.</div></div>
-    </div>
-  </div>
-  <div id="ctrl"><button id="wk"></button><div id="slots"></div><button id="cn"></button></div>
-</section>
-<button id="fsb" title="전체화면">⛶</button><button id="snd" title="소리">🔊</button>
-<div id="toast" class="hide"></div>
-<div id="maint" class="hide" role="dialog" aria-modal="true" aria-label="점검 안내"><div class="maint-box"><div class="maint-ic">🔧</div><h2>점검 중이에요</h2><p id="maintMsg">새 업데이트를 준비하고 있어요. 잠시 후 다시 접속해 주세요.</p><small id="maintVer"></small><button id="maintReload" type="button" class="hide">🔄 새 버전으로 새로고침</button><button id="maintAdmin" type="button">관리자 로그인</button></div></div>
-<button id="adminBtn" class="hide" type="button" title="점검 관리">🛠</button>
-<div id="adminPanel" class="hide" role="dialog" aria-label="점검 관리"><b>🛠 점검 관리 (관리자)</b><p id="adminState"></p><input id="adminMsg" maxlength="80" placeholder="점검 안내 문구 (선택)"><div class="nav"><button id="adminOpen" type="button">점검 끄고 이 버전 공개</button><button id="adminClose" type="button">점검 켜기</button></div><button id="adminX" type="button">닫기</button></div>
-</div>
-<div id="rot">📱 기기를 가로로 돌려주세요 (가로 화면 전용 게임이에요)</div>
-<script src="js/01-core.js?v=20261224-gw16"></script>
-<script src="js/02-sprites.js?v=20261224-gw16"></script>
-<script src="js/02b-steam-train.js?v=20261224-gw16"></script>
-<script src="js/02c-eunha.js?v=20261224-gw16"></script>
-<script src="js/02d-gun-acid.js?v=20261224-gw16"></script>
-<script src="js/02e-hamchan.js?v=20261224-gw16"></script>
-<script src="js/02f-yujun.js?v=20261224-gw16"></script>
-<script src="js/02g-president.js?v=20261224-gw16"></script>
-<script src="js/03-traits.js?v=20261224-gw16"></script>
-<script src="js/04-units.js?v=20261224-gw16"></script>
-<script src="js/04b-christmas.js?v=20261224-gw16"></script>
-<script src="js/04c-true-forms.js?v=20261224-gw16"></script>
-<script src="js/05-treasures.js?v=20261224-gw16"></script>
-<script src="js/06-enemies-stages.js?v=20261224-gw16"></script>
-<script src="js/06b-enemy-art.js?v=20261224-gw16"></script>
-<script src="js/06c-math-chapter.js?v=20261224-gw16"></script>
-<script src="js/06d-gunwoo-chapter.js?v=20261224-gw16"></script>
-<script src="js/06e-enemy-abilities.js?v=20261224-gw16"></script>
-<script src="js/07-save-login.js?v=20261224-gw16"></script>
-<script src="js/08-world-navigation.js?v=20261224-gw16"></script>
-<script src="js/09-stage-selection-formation.js?v=20261224-gw16"></script>
-<script src="js/10-gacha.js?v=20261224-gw16"></script>
-<script src="js/11-quests.js?v=20261224-gw16"></script>
-<script src="js/12-upgrades.js?v=20261224-gw16"></script>
-<script src="js/13-battle-controls.js?v=20261224-gw16"></script>
-<script src="js/14-battle-logic.js?v=20261224-gw16"></script>
-<script src="js/15-battle-graphics.js?v=20261224-gw16"></script>
-<script src="js/16-private-battle.js?v=20261224-gw16"></script>
-<script src="js/17-vts-series.js?v=20261224-gw16"></script>
-<script src="js/18-math-boss.js?v=20261224-gw16"></script>
-<script src="js/19-maintenance.js?v=20261224-gw16"></script>
-<script src="js/20-rank-plaza.js?v=20261224-gw16"></script>
+<header>
+  <a class="logo" href="./"><i>GW</i>플레이</a>
+  <nav><a class="on" href="#all">홈</a><a href="#recent">최근</a><a href="#online">온라인</a></nav>
+  <label class="search">🔍 <input id="q" placeholder="게임 찾기" autocomplete="off"></label>
+  <span class="status" id="srv">🟡 서버 확인 중…</span>
+</header>
+<main>
+  <section class="hero" id="hero"></section>
+  <section id="recentBox" hidden><h2 id="recent">🕘 최근에 한 게임</h2><div class="grid" id="recentGrid"></div></section>
+  <h2 id="all">🎮 모든 게임 <small id="cnt"></small></h2>
+  <div class="grid" id="grid"></div>
+  <h2 id="online">🌐 친구랑 같이 하기 <small>온라인 서버에 연결돼요</small></h2>
+  <div class="grid" id="onlineGrid"></div>
+</main>
+<footer>건우 게임 모음 · 게임을 누르면 바로 시작해요</footer>
+<script>
+'use strict';
+const GR={"FISH":["......KKKKKKKK","....KKBBBBBBBBKK","K..KBBBBBBBBBBBBKK","KK.KBBBBBBBBBBBBBBKK","KKKKSSSSSSSSSSSSSSEPKK","KKKKSSSSSSSSSSSSSSSSSK",".KKKLLLLLLLLLLLLLLLLKK","..K.KLLLLLLLLLLLLLLKK","....KKLLLLLLLLLLKK","......KKKKKKKKKK"],"CAN":["....KK....",".KKKKKKKK.","KSSSSSSSSK",".KBEPBEPK.",".KBBBBBBK.",".KBLBLBLK.",".KBBBBBBK.",".KBLBLBLK.","..KKKKKK.."],"SHARK":[".........K......","........KCK.....","......KKKCKK....","..KKKKCCCCCCKK..","KKCCCCCHHCCCCCK.","KCCCCCCCCCCCEPCK","KKCCCCCCCCCCCCK.",".KKDDDDDDDDDDKK.","..KKAAAAAAAAKK..","....KKKKKKKK...."],"CRAB":["KK..........KK","KCK........KCK","KCCK.KKKK.KCCK",".KCKKCCCCKKCK.","..KCCEPCEPCCK.","..KCCCCCCCCCK.","..KDCCCCCCDK..",".K.KDDDDDDK.K.","K..K.K..K.K..K"],"DORA":["...KKKK...","..KCCCCK..",".KCCACCCK.",".KCEPCEPK.",".KCCCCCCK.","..KCKKCK..",".KCCACCCK.","KCCCCCACCK","KCACCCCCCK",".KCCCCACK.",".KCCACCCK.","..KCCCCK..","..KCCKCK..","..KK..KK.."],"ORB":["....KKKK....","..KKCCCCKK..",".KCCAACCCCK.",".KCAAACCCCK.","KCCAACCCCCCK","KCCCCCCACCCK","KCCCCCCAACCK","KCCCCCCCCCCK",".KCCCCCCCCK.",".KKCCCCCCKK.","..KKCCCCKK..","....KKKK...."],"DOG":["..........KK..",".........KAK..","....KKKKKKAAK.","...KHHCCCCCCK.","..KHCCCCCEPCKK","..KCCCCCCCCCWK","KKKCCCCCCCCKPK","KCKCCCCCCCCCK.",".KCCCCDDCCCK..","..KCCCCCCCCK..","..KCDKKKKDCK..","..KKK....KKK.."]};
+const PAL={K:'#1b2430',B:'#5f7f99',S:'#c5d3de',L:'#eef3f7',E:'#ffffff',P:'#101010',C:'#888',A:'#ccc',D:'#555',H:'#ddd',W:'#ffffff',Y:'#ffd84a',R:'#e0402a'};
+function shade(h,k){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');}
+const cp=(c,a)=>({C:c,A:a||'#ccc',D:shade(c,-0.3),H:shade(c,0.35)});
+function spr(g,grid,x,y,s,pal,flip){const w=Math.max(...grid.map(r=>r.length)),p=Object.assign({},PAL,pal||{});grid.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.'||!p[ch])return;g.fillStyle=p[ch];g.fillRect(Math.round(x+(flip?w-1-i:i)*s),Math.round(y+j*s),s,s);}));}
+// 게임 목록 — 새 게임은 여기에 한 줄 추가
+const GAMES=[
+ {id:'resident',url:'resident/',name:'건우는 거주자',sub:'GUNWOO IS RESIDENT',badge:'NEW · 온라인',online:'resident',players:'1~4명',
+  tags:['3D','생존','협동','온라인'],desc:'Doge와 Snache가 UFO를 타고 쳐들어왔다! 60초 안에 집에서 필요한 걸 챙겨 벙커로 대피하고, 친구들과 7일을 버텨라.',art:'resident'},
+ {id:'stars',url:'stars/',name:'건우스타즈',sub:'GUNWOO STARS',badge:'인기',online:'stars',players:'1~10명',
+  tags:['3대3','슈팅','PvP','온라인'],desc:'준치·건우통·상어기사… 40명 가까운 캐릭터로 펼치는 3대3 아레나 슈팅. 젬 그랩, 쇼다운, 점령전 등 7가지 모드.',art:'stars'},
+ {id:'war',url:'war/',name:'건우 대전쟁',sub:'GUNWOO WAR',badge:'오리지널',players:'1명 · 친선전',
+  tags:['2D','디펜스','수집','RPG'],desc:'준치와 함께 48개 나라를 정복하라! 유닛을 뽑고 키워서 적의 성을 무너뜨리는 원조 건우 게임.',art:'war'},
+];
+function drawArt(cv,art,big){
+  const W=cv.width=big?640:480,H=cv.height=big?360:270,g=cv.getContext('2d');g.imageSmoothingEnabled=false;const s=W/480;
+  if(art==='war'){const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#ffb35a');sk.addColorStop(1,'#ffe7a8');g.fillStyle=sk;g.fillRect(0,0,W,H);
+    g.fillStyle='#7ccf5a';g.fillRect(0,H*0.72,W,H);g.fillStyle='#5aa83f';g.fillRect(0,H*0.72,W,6*s);
+    g.fillStyle='#8a6a4a';g.fillRect(W*0.84,H*0.28,W*0.12,H*0.46);g.fillStyle='#e0402a';g.fillRect(W*0.86,H*0.18,W*0.08,H*0.1);
+    spr(g,GR.FISH,W*0.08,H*0.5,6*s,{B:'#5f7f99',S:'#c5d3de',L:'#eef3f7'});spr(g,GR.CAN,W*0.42,H*0.48,6*s,{B:'#c5d3de',S:'#8aa0b4',L:'#7b8a99'});
+    spr(g,GR.DOG,W*0.62,H*0.5,5*s,cp('#e8e0c8','#b08a4a'),false);
+  } else if(art==='stars'){g.fillStyle='#c9b8ef';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=24*s)for(let x=(y/24/s%2)*24*s;x<W;x+=48*s){g.fillStyle='#bba8e6';g.fillRect(x,y,24*s,24*s);}
+    g.fillStyle='#7a4ad0';for(const [x,y] of [[0.4,0.15],[0.45,0.15],[0.5,0.15],[0.1,0.7],[0.85,0.25]]){g.fillRect(W*x,H*y,24*s,24*s);}
+    g.fillStyle='#ff4d8a';g.beginPath();g.arc(W*0.5,H*0.5,10*s,0,7);g.fill();
+    g.strokeStyle='#3d8bff';g.lineWidth=4*s;g.beginPath();g.ellipse(W*0.2,H*0.82,30*s,10*s,0,0,7);g.stroke();g.strokeStyle='#ff4d4d';g.beginPath();g.ellipse(W*0.78,H*0.82,30*s,10*s,0,0,7);g.stroke();
+    spr(g,GR.SHARK,W*0.08,H*0.48,6*s,cp('#5a7ba8','#eef3f7'));spr(g,GR.CRAB,W*0.66,H*0.5,6*s,cp('#e0562a','#ffd0a0'),true);
+    g.fillStyle='#ffe27a';for(let i=0;i<4;i++){g.beginPath();g.arc(W*(0.32+i*0.04),H*(0.62-i*0.03),5*s,0,7);g.fill();}
+    g.font='900 '+(30*s)+'px system-ui';g.fillStyle='#fff';g.strokeStyle='#1b2430';g.lineWidth=5*s;g.strokeText('3 vs 3',W*0.36,H*0.3);g.fillText('3 vs 3',W*0.36,H*0.3);
+  } else {const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#1d2b52');sk.addColorStop(1,'#ff8a5a');g.fillStyle=sk;g.fillRect(0,0,W,H);
+    g.fillStyle='#ffffff55';for(let i=0;i<30;i++)g.fillRect((i*97)%W,(i*53)%(H*0.4),2*s,2*s);
+    g.fillStyle='#9aa4b4';g.beginPath();g.ellipse(W*0.62,H*0.18,90*s,16*s,0,0,7);g.fill();g.fillStyle='#9dffb0';g.beginPath();g.ellipse(W*0.62,H*0.13,36*s,14*s,0,0,7);g.fill();
+    g.fillStyle='rgba(125,255,90,.35)';g.beginPath();g.moveTo(W*0.56,H*0.22);g.lineTo(W*0.68,H*0.22);g.lineTo(W*0.78,H*0.8);g.lineTo(W*0.46,H*0.8);g.fill();
+    g.fillStyle='#3b3046';g.fillRect(W*0.04,H*0.38,W*0.3,H*0.42);g.fillStyle='#5b4a66';g.beginPath();g.moveTo(W*0.02,H*0.4);g.lineTo(W*0.19,H*0.22);g.lineTo(W*0.36,H*0.4);g.fill();
+    g.fillStyle='#ffd27a';g.fillRect(W*0.08,H*0.46,W*0.06,H*0.08);g.fillRect(W*0.23,H*0.46,W*0.06,H*0.08);
+    g.fillStyle='#4f8a3a';g.fillRect(0,H*0.8,W,H);g.fillStyle='#6b6f7a';g.beginPath();g.ellipse(W*0.42,H*0.86,30*s,9*s,0,0,7);g.fill();g.fillStyle='#2a2e36';g.beginPath();g.ellipse(W*0.42,H*0.86,20*s,5*s,0,0,7);g.fill();
+    spr(g,GR.FISH,W*0.2,H*0.68,3.4*s,{B:'#5f7f99',S:'#c5d3de',L:'#eef3f7'});spr(g,GR.DOG,W*0.62,H*0.62,4.5*s,cp('#e8e0c8','#b08a4a'),true);
+    g.font='900 '+(22*s)+'px system-ui';g.fillStyle='#ff5a4a';g.fillText('⚠ 벙커로 대피!',W*0.05,H*0.14);}
+}
+const live={};
+const recent=()=>{try{return JSON.parse(localStorage.getItem('gwhub_recent')||'[]');}catch(e){return [];}};
+function go(gm){try{const r=recent().filter(x=>x!==gm.id);r.unshift(gm.id);localStorage.setItem('gwhub_recent',JSON.stringify(r.slice(0,5)));}catch(e){}location.href=gm.url;}
+function liveTxt(gm){if(!gm.online)return '';const n=live[gm.online];return n==null?'<span>🌐 온라인</span>':`<span class="live">● ${n}명 플레이 중</span>`;}
+function card(gm){const a=document.createElement('a');a.className='card';a.href=gm.url;a.onclick=e=>{e.preventDefault();go(gm);};
+  a.innerHTML=`<canvas></canvas><div class="b"><b>${gm.name}</b><div class="meta"><span>👥 ${gm.players}</span>${liveTxt(gm)}</div><div class="tags">${gm.tags.map(t=>`<span>${t}</span>`).join('')}</div></div>`;
+  drawArt(a.querySelector('canvas'),gm.art);return a;}
+function render(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const hit=gm=>!q||(gm.name+gm.sub+gm.tags.join(' ')+gm.desc).toLowerCase().includes(q);
+  const grid=document.getElementById('grid');grid.innerHTML='';const list=GAMES.filter(hit);list.forEach(gm=>grid.appendChild(card(gm)));
+  if(!list.length)grid.innerHTML='<p class="empty">찾는 게임이 없어요</p>';
+  document.getElementById('cnt').textContent=list.length+'개';
+  const og=document.getElementById('onlineGrid');og.innerHTML='';GAMES.filter(gm=>gm.online&&hit(gm)).forEach(gm=>og.appendChild(card(gm)));
+  const rc=recent().map(id=>GAMES.find(g=>g.id===id)).filter(Boolean).filter(hit),rb=document.getElementById('recentBox');rb.hidden=!rc.length;
+  const rg=document.getElementById('recentGrid');rg.innerHTML='';rc.forEach(gm=>rg.appendChild(card(gm)));
+  const h=GAMES[0],hero=document.getElementById('hero');
+  hero.innerHTML=`<canvas></canvas><div class="info"><span class="badge">${h.badge}</span><h1>${h.name}</h1><small style="color:var(--dim);letter-spacing:.2em">${h.sub}</small><p>${h.desc}</p><div class="meta" style="display:flex;gap:12px;color:var(--dim);font-size:.9rem"><span>👥 ${h.players}</span>${liveTxt(h)}</div><button class="play">▶ 플레이</button></div>`;
+  drawArt(hero.querySelector('canvas'),h.art,true);hero.querySelector('.play').onclick=()=>go(h);
+}
+document.getElementById('q').addEventListener('input',render);
+render();
+// 온라인 서버 상태 (건우스타즈 · 건우는 거주자가 같이 쓰는 Render 서버). 잠든 서버를 미리 깨우는 역할도 해요.
+const SERVERS=['https://gwstars-sg.onrender.com'];
+async function poll(){
+  for(const u of SERVERS){try{const r=await fetch(u,{cache:'no-store'});const j=await r.json();live.stars=j.online||0;live.resident=j.resident||0;
+    document.getElementById('srv').textContent='🟢 서버 온라인 · '+((j.online||0)+(j.resident||0))+'명 접속 중';render();return;}catch(e){}}
+  document.getElementById('srv').textContent='⚪ 서버 깨우는 중…';
+}
+poll();setInterval(poll,30000);
+</script>
 </body>
 </html>

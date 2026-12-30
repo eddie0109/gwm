@@ -1,4 +1,4 @@
-// 건우스타즈 서버
+// 건우스타즈 서버 (건우는 거주자 온라인도 함께: resident.js)
 // 하는 일: ① 건우 대전쟁과 같은 Firebase 로그인 확인 ② 닉네임 · 친구 코드 · 친구 추가 · 접속 상태 · 클라우드 저장
 //          ③ 친선전 방(초대 · 방 코드 · 팀 자리 · 봇 · 채팅) ④ 매칭(최대 10초 기다리고 빈자리는 AI) ⑤ 대전 데이터 중계
 // 대전 계산은 서버가 직접 해요(sim.js). 모두 서버하고만 주고받아서 핑이 똑같아요.
@@ -7,6 +7,7 @@
 const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 const {WebSocketServer}=require('ws');
 const SIM=require('./sim');   // 서버 계산 (헤드리스 방장)
+const RES=require('./resident'); // 건우는 거주자 온라인 (광장 · 파티)
 
 const PORT=+process.env.PORT||10000;
 const PROJECT=process.env.FIREBASE_PROJECT_ID||'gunwoo-war';
@@ -221,6 +222,7 @@ function unwatch(ws){const m=ws.watch;if(!m)return;ws.watch=null;m.watchers.dele
 async function onMsg(ws,raw){
   let o;try{o=JSON.parse(raw);}catch(e){return;}
   const t=o.t;
+  if(typeof t==='string'&&t.startsWith('r_')){RES.onMsg(ws,o);return;}
   // 대전 중계는 가장 자주 오니까 먼저
   if(t==='in'||t==='snap'||t==='init'||t==='end'||t==='ev'){
     const m=ws.match;if(!m)return;
@@ -319,6 +321,7 @@ async function onMsg(ws,raw){
   }
 }
 function cleanup(ws){
+  RES.cleanup(ws);
   if(ws._clean)return;ws._clean=true;
   unwatch(ws);if(ws.queue)unqueue(ws);if(ws.party)partyLeave(ws);if(ws.room)leaveRoom(ws);if(ws.match)leaveMatch(ws,'연결 끊김');
   if(ws.p&&online.get(ws.p.uid)===ws){online.delete(ws.p.uid);notifyFriends(ws.p);if(ws.p.guest)cache.delete(ws.p.uid);}
@@ -327,7 +330,7 @@ function cleanup(ws){
 // ═════════ HTTP + WebSocket ═════════
 const server=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*'});
-  res.end(JSON.stringify({ok:true,name:'gwstars-server',online:online.size,rooms:rooms.size,matches:matches.size,storage:fsdb?'firestore':'memory'}));
+  res.end(JSON.stringify({ok:true,name:'gwstars-server',online:online.size,resident:RES.count(),rooms:rooms.size,matches:matches.size,storage:fsdb?'firestore':'memory'}));
 });
 const okOrigin=o=>!o||ORIGINS.includes(o)||/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 const wss=new WebSocketServer({server,maxPayload:256*1024,verifyClient:info=>okOrigin(info.origin)});
