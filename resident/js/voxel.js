@@ -225,7 +225,10 @@ export const ENEMY_GRID = {
   doge: ["..........KK..", ".........KAK..", "....KKKKKKAAK.", "...KHHCCCCCCK.", "..KHCCCCCEPCKK", "..KCCCCCCCCCWK", "KKKCCCCCCCCKPK", "KCKCCCCCCCCCK.", ".KCCCCDDCCCK..", "..KCCCCCCCCK..", "..KCDKKKKDCK..", "..KKK....KKK.."],
   snache: ["..........KKKK..", ".........KCCEPK.", "........KCCCCCWK", "........KCCKKKKR", "..KKKK..KCCK...R", ".KCHHCK.KCCK....", "KCCAACCKKCCK....", "KCCKKCCCCCK.....", "KDCK.KDDDK......", ".KK...KKK......."],
 };
-export const ENEMY_COL = { doge: ['#e8e0c8', '#b08a4a'], snache: ['#6aa84f', '#e6e29a'] };
+// 보스: 건우대전쟁의 Hippoe(하마) · Pigge(피기) — 원작 도트 그대로
+ENEMY_GRID.hippo = ["....KK......KK..", "...KCCKKKKKKCCK.", "..KHHCCCCCCCCCCK", ".KHCCCCCCCEPCCCK", "KCCCCCCCCCCCCAAK", "KCCCCCCCCCCCKWWK", "KCCCCCCCCCCCCAAK", "KDCCCCCCCCCCCCK.", ".KDDDDDDDDDDDK..", ".KCCK.KCCK.KCCK.", ".KKKK.KKKK.KKKK."];
+ENEMY_GRID.pig = ["..K.......K...", ".KAK.....KAK..", ".KCCKKKKKCCK..", "KHHCCCCCCCCCK.", "KHCCCCCCEPCCKK", "KCCCCCCCCCCKAAK", "KCCCCCCCCCCKPAK", "KCCCCCCCCCCKAAK", "KDCCCCCCCCCCKK.", ".KDDDDDDDDDK...", ".KCK.KCK.KCK...", ".KKK.KKK.KKK..."];
+export const ENEMY_COL = { doge: ['#e8e0c8', '#b08a4a'], snache: ['#6aa84f', '#e6e29a'], hippo: ['#8a8f98', '#e89bb0'], pig: ['#f4a6b8', '#d66a8a'] };
 const XPAL = { W: '#ffffff', R: '#e0402a', Y: '#ffd84a' };
 function sideModel(grid, { px, maxW, ratio, col, acc, legRows = 99, part, pivots }) {
   const pal = { ...cp(col, acc), ...XPAL, E: PAL.E, P: PAL.P }, G = strip(grid), mid = Math.floor(G.w / 2);
@@ -251,12 +254,16 @@ export function buildEnemy(id) {
   let c;
   if (id === 'doge') c = sideModel(ENEMY_GRID.doge, { px: 0.085, maxW: 3.2, ratio: 0.75, col, acc, legRows: 10,
     part: (i, j) => j >= 10 ? (i >= 7 ? 'legF' : 'legB') : 'body', pivots: { legF: [0, 2, 3], legB: [0, 2, -4] } });
+  else if (id === 'hippo') c = sideModel(ENEMY_GRID.hippo, { px: 0.16, maxW: 4.4, ratio: 0.8, col, acc, legRows: 9,
+    part: (i, j) => j >= 9 ? (i >= 8 ? 'legF' : 'legB') : 'body', pivots: { legF: [0, 2, 3], legB: [0, 2, -4] } });
+  else if (id === 'pig') c = sideModel(ENEMY_GRID.pig, { px: 0.13, maxW: 4, ratio: 0.8, col, acc, legRows: 10,
+    part: (i, j) => j >= 10 ? (i >= 6 ? 'legF' : 'legB') : 'body', pivots: { legF: [0, 2, 2], legB: [0, 2, -3] } });
   else c = sideModel(ENEMY_GRID.snache, { px: 0.08, maxW: 2.2, ratio: 0.8, col, acc,
     part: (i, j) => (i >= 8 && j <= 4) ? 'head' : 'body', pivots: { head: [0, 5, 2] } });
   c.id = id;
   c.animate = (t, moving, atk) => {
     const p = c.parts, b = p.body, s = Math.sin(t * (moving ? 12 : 3));
-    if (id === 'doge') {
+    if (id === 'doge' || id === 'hippo' || id === 'pig') {
       b.position.y = moving ? Math.abs(s) * 0.05 : 0; b.rotation.x = atk ? -0.35 : moving ? s * 0.05 : 0;
       p.legF.rotation.x = moving ? s * 0.6 : 0; p.legB.rotation.x = moving ? -s * 0.6 : 0;
     } else {

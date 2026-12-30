@@ -1,14 +1,14 @@
 // GUNWOO IS RESIDENT 3D — 준비 단계: 우리 집 (60초 동안 아이템을 챙겨 마당의 벙커 해치에 던져 넣기)
 // 그 다음 외계인 습격 컷씬: 벙커에 넣은 것만 무사하고 나머지는 모두 터져요.
 import * as THREE from 'three';
-import { cube, buildEnemy } from './voxel.js';
-import { makeItem, ITEM_IDS } from './items.js';
+import { cube, buildEnemy } from './voxel.js?v=2';
+import { makeItem, ITEM_IDS } from './items.js?v=2';
 
 export const FLOORS = [0, 2.8, 5.6]; // 1층·2층·3층 바닥 높이
 export const levelOf = y => y < 1.5 ? 0 : y < 4.3 ? 1 : 2;
 
 export const HATCH = { x: 4.5, z: 8.6 };
-const FENCE = { x0: -10, x1: 10, z0: -8, z1: 13 };
+const FENCE = { x0: -15, x1: 14, z0: -9, z1: 16 }; // 넉넉한 마당 (차고 · 진입로 · 화단)
 const WH = 2.6; // 벽 높이
 
 export function makeHouseScene() {
@@ -47,8 +47,14 @@ export function makeHouseScene() {
       ax ? solidL(lv, s0, z0, s1, z1) : solidL(lv, x0, s0, x1, s1);
     }
   }
-  const win = (lv, side, a, w = 1.4) => { // 바깥벽 창문
+  const win = (lv, side, a, w = 1.4) => { // 바깥벽 창문 + 흰 창틀 · 창턱 · 덧문
     const F = FLOORS[lv], g = upper[lv], y0 = F + 1.0, y1 = F + 2.0;
+    { const o = 0.05, sh = '#3a6ea5', fr = '#ffffff';
+      const along = (u0, u1, v0, v1, c, d = 0) => side === 'S' ? boxMesh(g, u0, v0, 3.1 + d, u1, v1, 3.16 + d, c) : side === 'N' ? boxMesh(g, u0, v0, -6.16 - d, u1, v1, -6.1 - d, c)
+        : side === 'W' ? boxMesh(g, -7.16 - d, v0, u0, -7.1 - d, v1, u1, c) : boxMesh(g, 7.1 + d, v0, u0, 7.16 + d, v1, u1, c);
+      destroy.push(along(a - w / 2 - o, a + w / 2 + o, y1, y1 + 0.1, fr), along(a - w / 2 - 0.15, a + w / 2 + 0.15, y0 - 0.12, y0, fr, 0.04),
+        along(a - w / 2 - o, a - w / 2 + o, y0, y1, fr), along(a + w / 2 - o, a + w / 2 + o, y0, y1, fr), along(a - 0.03, a + 0.03, y0, y1, fr),
+        along(a - w / 2 - 0.42, a - w / 2 - 0.08, y0, y1, sh), along(a + w / 2 + 0.08, a + w / 2 + 0.42, y0, y1, sh)); }
     const m = side === 'S' ? boxMesh(g, a - w / 2, y0, 3.06, a + w / 2, y1, 3.1, '#8fd0ff') : side === 'N' ? boxMesh(g, a - w / 2, y0, -6.1, a + w / 2, y1, -6.06, '#8fd0ff')
       : side === 'W' ? boxMesh(g, -7.1, y0, a - w / 2, -7.06, y1, a + w / 2, '#8fd0ff') : boxMesh(g, 7.06, y0, a - w / 2, 7.1, y1, a + w / 2, '#8fd0ff');
     destroy.push(m);
@@ -162,6 +168,39 @@ export function makeHouseScene() {
     for (const x of [-7.0, 7.0]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: EXT[2], side: THREE.DoubleSide, flatShading: true })); m.rotation.y = -Math.PI / 2; m.position.set(x, eave, 0); m.scale.x = -1; roof.add(m); destroy.push(m); }
     const ch = boxMesh(roof, 3.2, 8.6, -4.4, 4.2, 11.0, -3.6, '#8a5a34'); destroy.push(ch); destroy.push(boxMesh(roof, 3.1, 11.0, -4.5, 4.3, 11.2, -3.5, '#5a3a24'));
     destroy.push(boxMesh(roof, -1.2, WH - 0.05, 3.06, 1.2, WH + 0.1, 3.9, '#c77b45')); }
+  // ━━ 바깥 모습: 실제 집처럼 (외벽 판자 줄무늬 · 기초 · 현관 포치 · 차고 · 진입로 · 화단 · 우편함)
+  for (const lv of [0, 1, 2]) { const F = FLOORS[lv], g = upper[lv];
+    for (let k = 1; k <= 3; k++) { const y = F + k * 0.65, c = '#e2cfa8';
+      destroy.push(boxMesh(g, -7.12, y, 3.06, 7.12, y + 0.05, 3.08, c), boxMesh(g, -7.12, y, -6.08, 7.12, y + 0.05, -6.06, c), boxMesh(g, -7.08, y, -6.06, -7.06, y + 0.05, 3.06, c)); } }
+  destroy.push(boxMesh(house, -7.2, 0, 3.0, 7.2, 0.4, 3.2, '#8f8172'), boxMesh(house, -7.2, 0, -6.2, 7.2, 0.4, -6.0, '#8f8172'), boxMesh(house, -7.2, 0, -6.2, -7.0, 0.4, 3.2, '#8f8172'));
+  { // 현관: 계단 두 칸 · 기둥 두 개 · 박공 지붕 · 문틀 · 열린 현관문 · 문패 · 등
+    destroy.push(boxMesh(house, -1.5, 0, 3.06, 1.5, 0.12, 4.3, '#c9c2b0'), boxMesh(house, -1.5, 0, 4.3, 1.5, 0.06, 4.7, '#d8d2c2'));
+    for (const x of [-1.35, 1.35]) { destroy.push(boxMesh(house, x - 0.1, 0, 4.05, x + 0.1, 2.75, 4.25, '#ffffff')); solids.push({ c: true, x, z: 4.15, r: 0.14 }); }
+    destroy.push(boxMesh(house, -1.7, 2.75, 3.06, 1.7, 2.9, 4.45, '#ffffff'));
+    for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.12, 1.55), lam('#d0503a')); m.position.set(s * 0.82, 3.25, 3.75); m.rotation.z = -s * 0.42; m.castShadow = true; house.add(m); destroy.push(m); }
+    for (const x of [-1.08, 1.0]) destroy.push(boxMesh(house, x, 0, 3.06, x + 0.08, 2.3, 3.16, '#ffffff')); destroy.push(boxMesh(house, -1.08, 2.22, 3.06, 1.08, 2.32, 3.16, '#ffffff'));
+    const door = boxMesh(house, 0.9, 0.06, 1.85, 1.0, 2.2, 2.95, '#a0522d'); destroy.push(door); solidL(0, 0.9, 1.85, 1.0, 2.95); destroy.push(boxMesh(house, 0.86, 1.0, 2.0, 0.9, 1.1, 2.1, '#ffd84a'));
+    destroy.push(boxMesh(house, 1.3, 1.4, 3.1, 1.7, 1.7, 3.14, '#8a5a34'), boxMesh(house, -1.55, 1.9, 3.1, -1.35, 2.15, 3.3, '#ffe27a'));
+  }
+  { // 차고 (서쪽) + 셔터 + 진입로 + 자동차
+    const G0 = -12.6, G1 = -7.12, Z0 = -3, Z1 = 3.1;
+    destroy.push(boxMesh(house, G0, 0, Z0, G1, 2.7, Z0 + 0.12, EXT[0]), boxMesh(house, G0, 0, Z0, G0 + 0.12, 2.7, Z1, EXT[0]), boxMesh(house, G0, 2.7, Z0 - 0.15, G1, 2.86, Z1 + 0.25, '#6b4a3a'));
+    destroy.push(boxMesh(house, G0, 0, Z1 - 0.1, G0 + 0.5, 2.7, Z1, EXT[0]), boxMesh(house, G1 - 0.5, 0, Z1 - 0.1, G1, 2.7, Z1, EXT[0]), boxMesh(house, G0, 2.2, Z1 - 0.1, G1, 2.7, Z1, EXT[0]));
+    for (let k = 0; k < 6; k++) destroy.push(boxMesh(house, G0 + 0.5, 0.05 + k * 0.36, Z1 - 0.06, G1 - 0.5, 0.36 + k * 0.36, Z1 - 0.02, k % 2 ? '#c5ced6' : '#dfe6ec'));
+    solids.push({ x0: G0, z0: Z0, x1: G1, z1: Z1 });
+    destroy.push(boxMesh(house, G0 + 0.4, 0.005, Z1, G1 - 0.4, 0.025, FENCE.z1, '#9a9a96'));
+    const car = new THREE.Group(); car.position.set((G0 + G1) / 2, 0, 8); car.rotation.y = 0.05; house.add(car); destroy.push(car);
+    cube(car, -9, 3, -19, 18, 7, 38, '#e0402a'); cube(car, -8, 10, -10, 16, 6, 18, '#e0402a'); cube(car, -7.5, 10.5, -10.4, 15, 5, 18.8, '#bfe3f5');
+    for (const [a, b] of [[-10, -14], [8, -14], [-10, 10], [8, 10]]) cube(car, a, 0, b, 2, 5, 5, '#1b1b1b'); cube(car, -7, 5, 19, 3, 2, 0.4, '#ffe27a'); cube(car, 4, 5, 19, 3, 2, 0.4, '#ffe27a');
+    solids.push({ x0: (G0 + G1) / 2 - 0.85, z0: 8 - 1.8, x1: (G0 + G1) / 2 + 0.85, z1: 8 + 1.8 });
+  }
+  { // 화단 · 우편함 · 대문
+    const FL = ['#ff7a8a', '#ffd84a', '#c39bd3', '#ffffff', '#ff9a3c'];
+    for (const [x0, x1] of [[-6.9, -2.0], [2.0, 6.9]]) { destroy.push(boxMesh(house, x0, 0, 3.25, x1, 0.25, 3.85, '#7a4c28'), boxMesh(house, x0 + 0.08, 0.25, 3.33, x1 - 0.08, 0.3, 3.77, '#5a3a20'));
+      for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.45) { const g = new THREE.Group(); g.position.set(x, 0.3, 3.55); house.add(g); destroy.push(g); cube(g, -0.5, 0, -0.5, 1, 2.5, 1, '#3f8a2a'); cube(g, -1.5, 2.5, -1.5, 3, 2, 3, FL[Math.floor(Math.abs(x * 7)) % 5]); } }
+    const mb = new THREE.Group(); mb.position.set(2.4, 0, FENCE.z1 - 0.5); house.add(mb); destroy.push(mb); cube(mb, -0.6, 0, -0.6, 1.2, 10, 1.2, '#6b4424'); cube(mb, -2.5, 10, -3.5, 5, 4.5, 7, '#3a6ea5'); cube(mb, 2.5, 12, 1, 0.5, 3, 1, '#e0402a');
+    solids.push({ c: true, x: 2.4, z: FENCE.z1 - 0.5, r: 0.2 });
+  }
   // 계단탑 (집 동쪽): 1층→2층 계단(서쪽 줄), 2층 층계참, 2층→3층 계단(동쪽 줄), 3층 층계참
   const tower = new THREE.Group(); house.add(tower);
   const TA = [7.1, 8.5], TB = [8.6, 9.8];
@@ -204,12 +243,12 @@ export function makeHouseScene() {
   solids.push({ c: true, x: HATCH.x, z: HATCH.z, r: 0.8 });
   // 이웃 집·나무 (컷씬에서 함께 터짐)
   const HC = ['#ffd6a5', '#bde0fe', '#ffc8dd', '#caffbf', '#e4c1f9'];
-  [[-18, -4], [18, -2], [-17, 12], [17, 13], [0, -18], [-12, -18], [12, -19]].forEach(([x, z], i) => {
+  [[-20, -4], [19, -2], [-20, 12], [19, 13], [0, -14], [-12, -14], [12, -15]].forEach(([x, z], i) => {
     const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); destroy.push(g);
     boxMesh(g, -3, 0, -2.5, 3, 3.2 + (i % 3) * 0.6, 2.5, HC[i % HC.length]);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2, 4), lam(['#e85d5d', '#4a7bd0', '#f08a24'][i % 3])); roof.position.y = 4.2 + (i % 3) * 0.6; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
   });
-  [[-12, 4], [12, 6], [-13, -9], [13, -10], [6, 16], [-6, 16]].forEach(([x, z]) => {
+  [[-13.5, 5], [12, 6], [-13, -12], [13, -12], [7, 18.5], [-6, 18.5]].forEach(([x, z]) => {
     const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); destroy.push(g);
     cube(g, -1.5, 0, -1.5, 3, 18, 3, '#8a5a34'); cube(g, -9, 14, -9, 18, 10, 18, '#5bb348'); cube(g, -6, 24, -6, 12, 6, 12, '#6cc456');
   });
@@ -222,16 +261,21 @@ export function makeHouseScene() {
     [-3.0, 5.5, 0.0], [1.0, 11.2, 0.0], [-5.5, 10.5, 0.0], [7.5, 4.8, 0.0]];
   const SPOTS2 = [[-4.8, -4.6, 0.62], [-1.0, -3.2, 0.06], [-3.6, -2.0, 0.06], [-2.5, 2.45, 0.78], [-5.0, 0.5, 0.06], [4.4, -2.7, 0.95], [5.0, -1.6, 0.06], [5.8, 2.2, 0.55], [6.3, 0.6, 0.72], [2.5, -4.6, 0.06], [2.5, 1.0, 0.06]];
   const SPOTS3 = [[-5.5, -5.1, 0.62], [-1.6, -5.3, 0.78], [-6.1, 2.1, 0.95], [-3.0, 0.0, 0.06], [0.5, -2.0, 0.06], [-4.9, 0.0, 0.45], [5.0, -3.6, 0.06], [4.4, -2.0, 0.06], [5.0, 1.5, 0.06], [-2.5, 2.2, 0.06]];
+  const MAP_SPOT = 1; // SPOTS[1]: 거실 탁자 위
   const items = [];
   const itemGroup = new THREE.Group(); scene.add(itemGroup);
-  function resetItems() {
+  function resetItems(seed) { // seed가 있으면 파티원 모두 똑같은 자리에 똑같은 아이템
+    let sd = seed || Math.floor(Math.random() * 2147483000) + 1; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     itemGroup.clear(); items.length = 0;
     const all = [...SPOTS.map(s => [...s, 0]), ...SPOTS2.map(s => [...s, 1]), ...SPOTS3.map(s => [...s, 2])];
-    const ids = all.map(() => ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)]);
-    const at = lv => { const c = all.map((s, i) => i).filter(i => all[i][3] === lv && !['bat', 'pan', 'pipe', 'map'].includes(ids[i])); return c[Math.floor(Math.random() * c.length)]; };
-    ids[at(0)] = 'bat'; ids[at(1)] = 'pan'; ids[at(2)] = 'pipe'; ids[at(Math.random() < 0.5 ? 1 : 2)] = 'map'; // 지도는 2층이나 3층 어딘가
+    const ids = all.map(() => ITEM_IDS[Math.floor(R() * ITEM_IDS.length)]);
+    const at = lv => { const c = all.map((s, i) => i).filter(i => all[i][3] === lv && all[i][1] < 3 && !['bat', 'pan', 'pipe', 'map'].includes(ids[i])); return c[Math.floor(R() * c.length)]; };
+    ids[at(0)] = 'bat'; ids[at(1)] = 'pan'; ids[at(2)] = 'pipe';
+    for (let i = 0; i < ids.length; i++) if (ids[i] === 'map') ids[i] = 'can';
+    ids[MAP_SPOT] = 'map'; // 🗺 지도는 언제나 집 안 1층 거실 탁자 위 (빛기둥으로 표시)
     all.forEach(([x, z, y, lv], i) => {
       const id = ids[i], m = makeItem(id), Y = FLOORS[lv] + y; m.position.set(x, Y, z); m.rotation.y = i * 1.3; itemGroup.add(m);
+      if (id === 'map') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.8, 6), new THREE.MeshBasicMaterial({ color: '#ffc83d', transparent: true, opacity: 0.55, depthWrite: false })); b.position.y = 1.1; m.add(b); }
       items.push({ id, mesh: m, x, y: Y, z, lv, state: 'ground', vx: 0, vy: 0, vz: 0, by: null });
     });
   }
@@ -342,8 +386,8 @@ export function makeHouseScene() {
     return T;
   }
 
-  function reset() {
-    resetItems(); stashed = []; cut = null;
+  function reset(seed) {
+    resetItems(seed); stashed = []; cut = null;
     scene.background.copy(SKY); scene.fog.color.set('#cfeaff'); sun.intensity = 2.3; sun.color.set('#fff1d6'); hemi.intensity = 1.2;
     introG.visible = false; introFoes.forEach(f => f.m.root.removeFromParent()); introFoes = [];
     destroy.forEach(o => { o.visible = true; }); for (const g of [upper[1], upper[2]]) g.children.forEach(c => { c.visible = true; }); ufos.forEach(u => { u.visible = false; });

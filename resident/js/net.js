@@ -1,7 +1,7 @@
 // GUNWOO IS RESIDENT · 온라인 (Render 서버 · 건우스타즈와 같은 서버)
 // 서버 주소는 ../stars/config.js 의 GWSTARS_SERVERS 를 같이 써요. 주소 뒤에 ?server=ws://localhost:10000 을 붙이면 그 서버로 접속해요.
 // connect() → 연결되면 createOnlineParty()가 연습용 party.js 대신 진짜 파티를 맡아요.
-import { charById } from './data.js';
+import { charById } from './data.js?v=2';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -58,7 +58,7 @@ export function createOnlineParty({ me, onChange, toast, onDepart }) {
   net.on('r_party', o => { const had = !!party; party = decorate(o.party); if (had && !party) say('', '파티를 나왔어요. 지금은 혼자예요.', true); render(); onChange(party); });
   net.on('r_chat', o => say(o.from, o.text, o.sys));
   net.on('r_err', o => toast(o.msg));
-  net.on('r_depart', () => onDepart?.());
+  net.on('r_depart', o => onDepart?.(o));
   net.on('r_plist', o => { finder = o.list; renderFinder(); });
   net.on('close', was => { if (was) { toast('⚠ 서버 연결이 끊겼어요. 다시 연결하는 중…'); party = null; render(); onChange(null); } });
   net.on('r_welcome', () => { render(); });

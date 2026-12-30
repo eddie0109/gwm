@@ -1,6 +1,6 @@
 // 건우는 거주자 · 온라인 서버 부분
 // 하는 일: ① 분수 광장(채널당 최대 20명)에서 서로 보이기 ② 파티(코드 · 공개 목록 · 준비 · 강퇴 · 채팅 · 출발)
-//          ③ 출발한 파티끼리 집·벙커·탐사에서 서로 위치 주고받기
+//          ③ 출발한 파티끼리 집·벙커·탐사에서 서로 위치 주고받기 ④ 같은 집(같은 seed) · 아이템 줍기 · 벙커 보관함·생존 상태 공유(r_ev 중계)
 // 건우스타즈 로그인과 따로 움직여요(닉네임만 써요). 메시지 이름은 모두 r_ 로 시작해요.
 'use strict';
 const crypto=require('crypto');
@@ -85,14 +85,19 @@ function onMsg(ws,o){
         if(!parties.has(pt.code))return stopCount(pt);
         pt.count--;
         if(pt.count>0){partySys(pt,pt.count+'…');partyPush(pt);return;}
-        stopCount(pt);pt.started=true;
-        for(const id of pt.members){const w=players.get(id);if(w){w.r.inst=true;w.r.ready=false;send(w,{t:'r_depart'});}}
+        stopCount(pt);pt.started=true;const seed=1+crypto.randomBytes(4).readUInt32BE(0)%2147483000;pt.seed=seed;
+        for(const id of pt.members){const w=players.get(id);if(w){w.r.inst=true;w.r.ready=false;send(w,{t:'r_depart',seed});}}
         partySys(pt,'🚀 출발! 모두 우리 집으로');partyPush(pt);
       },1000);
       break;}
     case 'r_plist':{const list=[...parties.values()].filter(p=>p.open&&p!==pt&&p.members.length<PARTY_MAX&&!p.members.some(id=>{const w=players.get(id);return w&&w.r.inst;}))
       .slice(0,12).map(p=>{const lw=players.get(p.leader);return {code:p.code,leader:lw?lw.r.nick:'?',charId:lw?lw.r.charId:'junchi',count:p.members.length};});
       send(ws,{t:'r_plist',list});break;}
+    case 'r_ev':{ // 파티끼리 같이 쓰는 것(집 아이템 줍기·벙커 보관함·생존 상태)을 그대로 전해요
+      if(!pt||!r.inst)break;const k=clean(o.k,10);if(!k)break;
+      const msg=JSON.stringify({...o,t:'r_ev',from:r.id});if(msg.length>20000)break;
+      for(const id of pt.members){const w=players.get(id);if(w&&w!==ws&&w.r.inst&&w.readyState===1)w.send(msg);}
+      break;}
     case 'r_chat':{const text=clean(o.text,80);if(!text)break;
       const to=pt?pt.members.map(id=>players.get(id)).filter(Boolean):space(ws);
       for(const w of to)send(w,{t:'r_chat',from:r.nick,text,party:!!pt});break;}

@@ -1,22 +1,24 @@
 // GUNWOO IS RESIDENT 3D — 벙커 밖 탐사 (시간 제한 없음, 밝은 낮)
 // 지역 3곳: 🏘 무너진 동네(기본) · 🌳 도라지 공원 · 🛒 건우 마트 — 지도를 챙겼으면 고를 수 있어요.
-// 적: 건우대전쟁의 Doge·Snache. 해치로 돌아와 E를 누르면 벙커로 들어가요 (챙긴 것은 가방에 그대로).
+// 적: 건우대전쟁의 Doge·Snache. 🌳 공원에는 보스 Hippoe(하마), 🛒 마트에는 보스 Pigge(피기) — 보스에게 쓰러지면 구조 없이 그대로 죽어요. 해치로 돌아와 E를 누르면 벙커로 들어가요 (챙긴 것은 가방에 그대로).
 import * as THREE from 'three';
-import { cube, buildEnemy } from './voxel.js';
-import { makeItem, ITEM_IDS, WEAPONS } from './items.js';
+import { cube, buildEnemy } from './voxel.js?v=2';
+import { makeItem, ITEM_IDS, WEAPONS } from './items.js?v=2';
 
 export const OUT = { r: 30 };
 export const ZONES = {
-  town: { name: '🏘 무너진 동네', desc: '집 잔해 사이에 이것저것. 무기가 자주 나와요', foes: { doge: 1, snache: 1 },
+  town: { name: '🏘 무너진 동네', desc: '집 잔해 사이에 이것저것. 무기가 자주 나와요 · 몹 많음', foes: { doge: 1, snache: 1 }, count: 9,
     loot: [...ITEM_IDS, 'plank', 'plank', 'tools', 'rope', 'bat', 'pipe', 'umbrella', 'pan'], ground: '#a9c98a' },
-  park: { name: '🌳 도라지 공원', desc: '나무와 연못. 물·빵·담요가 많고 Snache 소굴이에요', foes: { snache: 3, doge: 1 },
+  park: { name: '🌳 도라지 공원', desc: '물·빵·담요가 많은 Snache 소굴 · ⚠ 보스 🦛 Hippoe가 연못을 지켜요', foes: { snache: 3, doge: 1 }, count: 11, boss: 'hippo',
     loot: ['water', 'water', 'water', 'bread', 'bread', 'blanket', 'rope', 'plank', 'medkit', 'umbrella', 'can'], ground: '#8fd46a' },
-  mart: { name: '🛒 건우 마트', desc: '통조림·배터리·가스가 가득. Doge 무리가 지켜요', foes: { doge: 3, snache: 1 },
+  mart: { name: '🛒 건우 마트', desc: '통조림·배터리·가스가 가득한 Doge 무리 · ⚠ 보스 🐷 Pigge가 창고에 있어요', foes: { doge: 3, snache: 1 }, count: 12, boss: 'pig',
     loot: ['can', 'can', 'can', 'bread', 'battery', 'battery', 'gas', 'gas', 'medkit', 'flash', 'water', 'radio', 'hammer'], ground: '#c8ccc4' },
 };
 const FOE = {
   doge: { name: 'Doge', emoji: '🐶', hp: 60, dmg: 9, speed: 2.3, reach: 1.0, cd: 1.1 },
   snache: { name: 'Snache', emoji: '🐍', hp: 42, dmg: 6, speed: 3.1, reach: 1.1, cd: 0.8 },
+  hippo: { name: 'Hippoe', emoji: '🦛', hp: 900, dmg: 26, speed: 2.0, reach: 2.0, cd: 1.5, boss: true, sight: 12 },
+  pig: { name: 'Pigge', emoji: '🐷', hp: 600, dmg: 19, speed: 2.9, reach: 1.7, cd: 1.1, boss: true, sight: 12 },
 };
 
 export function makeOutsideScene() {
@@ -176,11 +178,11 @@ export function makeOutsideScene() {
   const foes = [], foeG = new THREE.Group(); scene.add(foeG);
   const hpBg = new THREE.SpriteMaterial({ color: '#1b1b1b', depthWrite: false }), hpFg = new THREE.SpriteMaterial({ color: '#ff4a5a', depthWrite: false });
   function addFoe(kind, x, z, day) {
-    const m = buildEnemy(kind), F = FOE[kind]; m.root.position.set(x, 0, z); foeG.add(m.root);
-    const bg = new THREE.Sprite(hpBg), fg = new THREE.Sprite(hpFg); bg.scale.set(0.72, 0.09, 1); fg.scale.set(0.68, 0.06, 1); bg.position.y = fg.position.y = m.height + 0.3; fg.position.z = 0.001; m.root.add(bg, fg);
+    const m = buildEnemy(kind), F = FOE[kind], W = F.boss ? 2.2 : 1; m.root.position.set(x, 0, z); foeG.add(m.root);
+    const bg = new THREE.Sprite(hpBg), fg = new THREE.Sprite(hpFg); bg.scale.set(0.72 * W, 0.09 * W, 1); fg.scale.set(0.68 * W, 0.06 * W, 1); bg.position.y = fg.position.y = m.height + 0.3; fg.position.z = 0.001; bg.renderOrder = 1; fg.renderOrder = 2; m.root.add(bg, fg);
     m.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    const max = F.hp + day * 6;
-    const a = { kind, F, m, g: m.root, bg, fg, x, z, face: Math.random() * 6.28, hp: max, max, tx: x, tz: z, wait: 0, atk: 0, flash: 0, alert: 0, dead: 0, t: Math.random() * 6, speed: F.speed + Math.min(1, day * 0.1), dmg: F.dmg + day };
+    const max = F.boss ? Math.round(F.hp * (1 + day * 0.12)) : F.hp + day * 6;
+    const a = { kind, F, m, g: m.root, bg, fg, x, z, face: Math.random() * 6.28, hp: max, max, tx: x, tz: z, wait: 0, atk: 0, flash: 0, alert: 0, dead: 0, t: Math.random() * 6, speed: F.speed + Math.min(1, day * 0.1), dmg: F.dmg + day, w: W };
     foes.push(a); return a;
   }
   const pickFoe = () => { const w = ZONES[zone].foes, tot = Object.values(w).reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) return k; } return 'doge'; };
@@ -194,7 +196,7 @@ export function makeOutsideScene() {
     }
     return false;
   }
-  function kill(a, onKill) { a.dead = 0.001; onKill?.(a); if (Math.random() < 0.5) addLoot(pickLoot(), a.x, a.z); }
+  function kill(a, onKill) { a.dead = 0.001; onKill?.(a); if (a.F.boss) { for (let k = 0; k < 6; k++) addLoot(pickLoot(), a.x + (Math.random() - 0.5) * 2.5, a.z + (Math.random() - 0.5) * 2.5); addLoot(WEAPONS[Math.floor(Math.random() * WEAPONS.length)], a.x, a.z); } else if (Math.random() < 0.5) addLoot(pickLoot(), a.x, a.z); }
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200);
   let day = 1, spawnT = 0;
@@ -209,7 +211,8 @@ export function makeOutsideScene() {
       lootG.clear(); loot.length = 0; foeG.clear(); foes.length = 0;
       for (let i = 0; i < 18; i++) { const [x, y] = freePos(3); addLoot(pickLoot(), x, y); }
       if (Math.random() < 0.5) { const [x, y] = freePos(8); addLoot(WEAPONS[Math.floor(Math.random() * WEAPONS.length)], x, y); }
-      for (let i = 0; i < 3 + Math.min(6, d); i++) { const [x, y] = freePos(11); addFoe(pickFoe(), x, y, d); }
+      for (let i = 0; i < ZONES[z].count + Math.min(8, d); i++) { const [x, y] = freePos(9); addFoe(pickFoe(), x, y, d); }
+      if (ZONES[z].boss) { let bx = 0, bz = 0, bd = 0; for (const [ax, az] of anchors) { const dd = Math.hypot(ax, az); if (dd > bd && dd < OUT.r - 4) { bd = dd; bx = ax; bz = az; } } const [x, y] = blocked(bx, bz, 1) ? freePos(16) : [bx, bz]; this.boss = addFoe(ZONES[z].boss, x, y, d); } else this.boss = null;
     },
     take(it) { it.state = 'held'; it.g.removeFromParent(); },
     drop(id, x, z) { return addLoot(id, x, z); },
@@ -229,19 +232,19 @@ export function makeOutsideScene() {
     // 적 움직임: 가까우면 쫓아와 물고, 멀면 어슬렁
     tick(dt, P, onHit, others = [], onKill) {
       spawnT += dt;
-      if (spawnT > 20 && foes.filter(a => !a.dead).length < 4 + day) { spawnT = 0; const r = Math.random() * 6.28, x = Math.cos(r) * (OUT.r - 2), z = Math.sin(r) * (OUT.r - 2); if (!blocked(x, z, 0.5)) addFoe(pickFoe(), x, z, day).alert = 8; }
+      if (spawnT > 12 && foes.filter(a => !a.dead).length < ZONES[zone].count + day * 2) { spawnT = 0; const r = Math.random() * 6.28, x = Math.cos(r) * (OUT.r - 2), z = Math.sin(r) * (OUT.r - 2); if (!blocked(x, z, 0.5)) addFoe(pickFoe(), x, z, day).alert = 8; }
       for (const a of foes) {
         if (a.dead) { a.dead += dt; a.g.scale.setScalar(Math.max(0.01, 1 - a.dead * 3)); a.g.position.y = a.dead * 2; a.g.rotation.y += dt * 12; if (a.dead > 0.4) a.g.visible = false; continue; }
         const dp = Math.hypot(P.x - a.x, P.z - a.z); a.alert = Math.max(0, a.alert - dt);
         let tx = a.tx, tz = a.tz, sp = 0.9;
         const near = Math.hypot(P.x, P.z) > 1.6; // 해치 근처는 안전: 쫓지도 물지도 않아요
-        if ((dp < 9 || a.alert > 0) && near) { tx = P.x; tz = P.z; sp = a.speed; }
+        if ((dp < (a.F.sight || 9) || a.alert > 0) && near) { tx = P.x; tz = P.z; sp = a.speed; }
         else if (Math.hypot(a.tx - a.x, a.tz - a.z) < 0.3) { a.wait -= dt; if (a.wait <= 0) { const r = Math.random() * 6.28, d = 2 + Math.random() * 5; a.tx = a.x + Math.cos(r) * d; a.tz = a.z + Math.sin(r) * d; a.wait = 1 + Math.random() * 2; } }
         const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz); let moving = false;
         if (d > (sp > 1 ? a.F.reach * 0.75 : 0.1)) {
           let mx = dx / d * sp * dt, mz = dz / d * sp * dt;
           for (const o of foes) if (o !== a && !o.dead) { const ox = a.x - o.x, oz = a.z - o.z, od = Math.hypot(ox, oz); if (od < 0.9 && od > 0.01) { mx += ox / od * dt; mz += oz / od * dt; } }
-          if (!blocked(a.x + mx, a.z, 0.35)) { a.x += mx; moving = true; } if (!blocked(a.x, a.z + mz, 0.35)) { a.z += mz; moving = true; }
+          const rr = a.F.boss ? 0.8 : 0.35; if (!blocked(a.x + mx, a.z, rr)) { a.x += mx; moving = true; } if (!blocked(a.x, a.z + mz, rr)) { a.z += mz; moving = true; }
           if (!moving) { a.tx = a.x; a.tz = a.z; }
         }
         if (d > 0.05) { let r = Math.atan2(dx, dz) - a.face; r = Math.atan2(Math.sin(r), Math.cos(r)); a.face += r * Math.min(1, dt * 8); }
@@ -252,8 +255,8 @@ export function makeOutsideScene() {
         a.t += dt; a.swingT = Math.max(0, (a.swingT || 0) - dt);
         a.g.position.set(a.x, 0, a.z); a.g.rotation.y = a.face; a.m.animate(a.t, moving, a.swingT > 0);
         a.flash = Math.max(0, a.flash - dt); a.m.parts.body.scale.setScalar(a.flash > 0 ? 1.15 : 1);
-        const k = Math.max(0, a.hp / a.max); a.fg.scale.x = 0.68 * k; a.fg.position.x = -0.34 * (1 - k);
-        a.fg.visible = a.bg.visible = a.hp < a.max;
+        const k = Math.max(0, a.hp / a.max); a.fg.scale.x = 0.68 * a.w * k; a.fg.position.x = -0.34 * a.w * (1 - k);
+        a.fg.visible = a.bg.visible = a.hp < a.max || a.F.boss;
       }
     },
     update(t, dt = 0.016) {

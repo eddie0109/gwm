@@ -3,26 +3,27 @@
 // 온라인: Render 서버(net.js)에 연결되면 광장의 다른 사람이 보이고 진짜 파티로 함께 출발해요. 연결이 안 되면 연습용 봇 파티로 돌아가요.
 // 닉네임과 마지막 캐릭터는 이 브라우저(localStorage)에 기억해요.
 import * as THREE from 'three';
-import { CHARS, charById } from './data.js';
-import { buildCharacter } from './voxel.js';
-import { createParty } from './party.js';
-import { net, connect, createOnlineParty } from './net.js';
-import { makeStartScene, makeSelectScene, makeLobbyScene, PLAZA } from './scenes.js';
-import { makeHouseScene, HATCH } from './house.js';
-import { makeBunkerScene, ROOM } from './bunker.js';
-import { ITEMS, USE, makeItem } from './items.js';
-import { createSurvival } from './survival.js';
-import { makeOutsideScene, ZONES } from './outside.js';
-import { levelOf } from './house.js';
+import { CHARS, charById } from './data.js?v=2';
+import { buildCharacter } from './voxel.js?v=2';
+import { createParty } from './party.js?v=2';
+import { net, connect, createOnlineParty } from './net.js?v=2';
+import { makeStartScene, makeSelectScene, makeLobbyScene, PLAZA } from './scenes.js?v=2';
+import { makeHouseScene, HATCH } from './house.js?v=2';
+import { makeBunkerScene, ROOM } from './bunker.js?v=2';
+import { ITEMS, USE, makeItem } from './items.js?v=2';
+import { createSurvival } from './survival.js?v=2';
+import { makeOutsideScene, ZONES } from './outside.js?v=2';
+import { levelOf } from './house.js?v=2';
 
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 // ── 렌더러 (화면 하나를 세 장면이 번갈아 씀)
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// 건우대전쟁처럼 도트 느낌: 화면을 세로 PIXEL_H 픽셀로 작게 그린 뒤 각지게 키워요 (CSS image-rendering: pixelated)
+const PIXEL_H = 320;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scenes = { start: makeStartScene(), select: makeSelectScene(), lobby: makeLobbyScene(), house: makeHouseScene(), bunker: makeBunkerScene(), outside: makeOutsideScene() };
@@ -30,7 +31,7 @@ scenes.cut = scenes.house; scenes.cutover = scenes.house; // 컷씬은 집 장�
 const PLAY = ['lobby', 'house', 'cut', 'bunker', 'outside']; // 3D 안을 돌아다니는 화면들
 let cur = 'start';
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false);
+  const w = window.innerWidth, h = window.innerHeight; renderer.setPixelRatio(Math.min(1, PIXEL_H / h)); renderer.setSize(w, h, false);
   for (const s of Object.values(scenes)) { s.camera.aspect = w / h; s.camera.updateProjectionMatrix(); }
 }
 addEventListener('resize', resize); resize();
@@ -121,13 +122,14 @@ function nameTag(text, color) {
   g.fillStyle = 'rgba(10,11,12,.72)'; g.fillRect(128 - w / 2, 10, w, 44);
   g.fillStyle = color; g.fillRect(128 - w / 2, 10, 5, 44);
   g.fillStyle = '#f2f4f0'; g.fillText(text, 131, 33);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
   sp.scale.set(1.1, 0.275, 1); return sp;
 }
+const CHAR_SCALE = 0.68; // 캐릭터를 작게 → 집·마당이 넉넉하게 느껴져요
 function setChar(o, charId, nick) { // o: {ch, tag} 를 캐릭터/이름에 맞게 다시 만듦
   if (o.ch) o.ch.root.removeFromParent();
-  o.ch = buildCharacter(charId); W().scene.add(o.ch.root);
+  o.ch = buildCharacter(charId); { const outer = new THREE.Group(); o.ch.root.scale.setScalar(CHAR_SCALE); outer.add(o.ch.root); o.ch.root = outer; o.ch.height *= CHAR_SCALE; } W().scene.add(o.ch.root);
   const d = charById(charId); o.tag = nameTag(nick, d.color); o.tag.position.y = o.ch.height + 0.3; o.ch.root.add(o.tag);
   o.charId = charId; o.nick = nick;
 }
@@ -135,8 +137,8 @@ function setChar(o, charId, nick) { // o: {ch, tag} 를 캐릭터/이름에 맞�
 function showWeapon() {
   if (P.wMesh) P.wMesh.removeFromParent(); P.wMesh = null;
   if (!P.weapon || !P.ch) return;
-  const piv = new THREE.Group(); piv.position.set(0.42, P.ch.height * 0.45, 0.05); P.ch.root.add(piv);
-  const m = makeItem(P.weapon); m.scale.setScalar(0.95); m.rotation.x = -0.25; piv.add(m); P.wMesh = piv;
+  const piv = new THREE.Group(); piv.position.set(0.42 * CHAR_SCALE, P.ch.height * 0.45, 0.05); P.ch.root.add(piv);
+  const m = makeItem(P.weapon); m.scale.setScalar(0.95 * CHAR_SCALE); m.rotation.x = -0.25; piv.add(m); P.wMesh = piv;
 }
 function moveCharsTo(world) { if (P.ch) world.scene.add(P.ch.root); for (const b of bots.values()) world.scene.add(b.ch.root); }
 function freeSpot() {
@@ -154,7 +156,7 @@ function freeSpot() {
 function enterLobby(keep) {
   const id = store.get('gir_char', 'junchi'), nick = store.get('gir_nick', '주민');
   P.def = charById(id); setChar(P, id, nick); moveCharsTo(L); P.bag = []; P.weapon = null; showWeapon(); P.inBunker = false; P.dead = false;
-  if (!keep) { P.x = 0; P.z = 7; P.face = Math.PI; cam.yaw = 0; cam.pitch = 0.38; cam.dist = 4.2; }
+  if (!keep) { P.x = (Math.random() - 0.5) * 5; P.z = 6.5 + Math.random() * 1.5; P.face = Math.PI; cam.yaw = 0; cam.pitch = 0.38; cam.dist = 3.4; }
   P.y = 0; P.vy = 0; P.ct = 0; P.inv = []; P.hp = P.def.hp; P.mp = P.def.mana; P.resting = false;
   if (party.online) net.send({ t: 'r_back' });
   party.refresh(); syncBots(party.state);
@@ -167,8 +169,9 @@ const partyOpts = {
   me: myInfo,
   toast,
   onChange: (st, why) => { if (why === 'char') go('select'); else syncBots(st); },
-  onDepart: () => { if (cur !== 'lobby' && cur !== 'select') return; L.openGate(2); toast('🚀 출발! 우리 집으로 가요'); setTimeout(() => go('house'), 700); },
+  onDepart: o => { if (cur !== 'lobby' && cur !== 'select') return; runSeed = o && o.seed || null; runDeadline = runSeed ? performance.now() / 1000 + 0.7 + INTRO_END + PREP_TIME : 0; sharedS = null; L.openGate(2); toast('🚀 출발! 우리 집으로 가요'); setTimeout(() => go('house'), 700); },
 };
+let runSeed = null, runDeadline = 0, sharedS = null; // 온라인 파티 판: 같은 집 seed · 같은 마감 시각 · 받은 벙커 상태
 let party = createParty(partyOpts);
 $('verTag').textContent = 'VERSION 3D-1.0 · 🟡 서버 연결 중…';
 connect(myInfo).then(ok => {
@@ -256,16 +259,16 @@ function updateHud() {
 const PREP_TIME = 60;
 let prepLeft = 0, introOn = false;
 function enterHouse() {
-  HS.reset(); moveCharsTo(HS);
+  HS.reset(shared() ? runSeed : null); moveCharsTo(HS);
   P.x = 0; P.z = 4.6; P.y = 0; P.gnd = 0; P.vy = 0; P.face = Math.PI; P.inv = []; P.bag = []; P.weapon = null; showWeapon(); P.resting = false; P.hp = P.def.hp; P.mp = P.def.mana; P.ct = 0;
   P.inBunker = false; P.dead = false; P.ch.root.visible = true;
-  cam.yaw = 0; cam.pitch = 0.45; cam.dist = 5;
+  cam.yaw = 0; cam.pitch = 0.45; cam.dist = 4;
   let k = 0; for (const b of bots.values()) { k++; b.x = (k - 2) * 1.2; b.z = 6.2; b.y = 0; b.face = Math.PI; b.inv = []; b.task = null; b.think = 0.5 + k * 0.4; b.inBunker = false; b.ch.root.visible = true; }
   prepLeft = PREP_TIME; renderInv();
   $('timerLbl').textContent = '🕳 벙커에 넣은 아이템';
-  HS.onStash = (it, ok) => { if (ok) { $('stashN').textContent = HS.stashed.length; pop('+1 ' + ITEMS[it.id].emoji); } };
+  HS.onStash = (it, ok) => { const i = HS.items.indexOf(it); if (ok) { $('stashN').textContent = HS.stashed.length; pop('+1 ' + ITEMS[it.id].emoji); ev({ k: 'stash', i, id: it.id }); } else ev({ k: 'drop', i, x: it.x, y: it.y, z: it.z }); };
   $('stashN').textContent = '0';
-  playIntro(() => toast('⏱ 60초! 챙길 걸 챙기고 마당의 벙커 해치로 직접 들어가세요 (지도는 위층 어딘가에!)'));
+  playIntro(() => toast(shared() ? '⏱ 파티원과 같은 집이에요! 누가 주운 건 사라지고, 해치에 넣은 건 모두의 벙커로 가요 (🗺 지도는 1층 거실 탁자 위)' : '⏱ 60초! 챙길 걸 챙기고 마당의 벙커 해치로 직접 들어가세요 (🗺 지도는 1층 거실 탁자 위!)'));
 }
 // ── 첫 시작: GWN 건우뉴스 긴급 속보 — 외계인 침공 3D 컷씬
 const INTRO = [ // [시작 시각, 태그, 자막]
@@ -361,12 +364,12 @@ function houseInteract() {
   if (!it) return;
   const W = ITEMS[it.id].weapon;
   if (W && (!P.weapon || W.mul > ITEMS[P.weapon].weapon.mul)) { // 더 센 무기는 바로 손에
-    if (P.weaponObj) { const o = P.weaponObj; if (P.inv.length < P.def.inv) { o.state = 'held'; P.inv.push(o); } else { o.state = 'ground'; o.x = P.x; o.z = P.z; o.y = P.y; o.lv = levelOf(P.y); o.mesh.visible = true; o.mesh.position.set(P.x, P.y, P.z); } }
-    it.state = 'equipped'; it.mesh.visible = false; P.weaponObj = it; P.weapon = it.id; showWeapon(); renderInv();
+    if (P.weaponObj) { const o = P.weaponObj; if (P.inv.length < P.def.inv) { o.state = 'held'; P.inv.push(o); } else { o.state = 'ground'; o.x = P.x; o.z = P.z; o.y = P.y; o.lv = levelOf(P.y); o.mesh.visible = true; o.mesh.position.set(P.x, P.y, P.z); ev({ k: 'drop', i: HS.items.indexOf(o), x: o.x, y: o.y, z: o.z }); } }
+    it.state = 'equipped'; it.mesh.visible = false; P.weaponObj = it; P.weapon = it.id; showWeapon(); renderInv(); ev({ k: 'take', i: HS.items.indexOf(it) });
     toast(`${ITEMS[it.id].emoji} ${ITEMS[it.id].name} 장착! (데미지 ×${W.mul})`); return;
   }
   if (P.inv.length >= P.def.inv) { toast(`가방이 꽉 찼어요 (${P.def.inv}칸) — 벙커로 들어가거나 Q로 해치에 던지세요`); return; }
-  it.state = 'held'; it.mesh.visible = false; it.by = 'me'; P.inv.push(it); renderInv();
+  it.state = 'held'; it.mesh.visible = false; it.by = 'me'; P.inv.push(it); renderInv(); ev({ k: 'take', i: HS.items.indexOf(it) });
   if (it.id === 'map') toast('🗺 건우시 지도를 찾았어요! 벙커에 가져가면 탐사 지역을 고를 수 있어요');
 }
 function dumpAll(who, list) { // 해치 앞: 들고 있는 것 모두 퐁당
@@ -415,7 +418,7 @@ function enterCut() {
   for (const b of bots.values()) { if (!b.inBunker) for (const it of b.inv) { it.state = 'ground'; it.x = b.x; it.z = b.z; it.y = 0; it.mesh.visible = true; it.mesh.position.set(b.x, 0, b.z); } b.inv = []; b.ch.root.visible = false; }
   P.ch.root.visible = false;
   HS.startCutscene(); cutT = 0; cutShown = '';
-  for (const it of HS.items) if (it.state === 'flying' && Math.hypot(it.x - HATCH.x, it.z - HATCH.z) < 3) { it.state = 'stashed'; it.mesh.visible = false; HS.stashed.push(it.id); }
+  for (const it of HS.items) if (it.state === 'flying' && Math.hypot(it.x - HATCH.x, it.z - HATCH.z) < 3) { it.state = 'stashed'; it.mesh.visible = false; HS.stashed.push(it.id); ev({ k: 'stash', i: HS.items.indexOf(it), id: it.id }); }
 }
 function cutText(html, cls = '') { if (cutShown === html) return; cutShown = html; $('cutText').className = cls; $('cutText').innerHTML = html; }
 function updateCut(t, dt) {
@@ -444,13 +447,29 @@ function enterBunker(prev) {
     for (const b of bots.values()) { [b.x, b.z] = freeSpot(); b.tx = b.x; b.tz = b.z; b.y = 0; b.wait = 1; b.inv = []; }
     surv.refresh(); renderInv(); return;
   }
-  surv.start(HS.stashed); renderInv();
+  surv.start(HS.stashed, shared() && sharedS && sharedS.run === runSeed ? sharedS.s : null); renderInv();
   P.x = 0; P.z = 1.6; P.y = 0; P.vy = 0; P.face = Math.PI; cam.yaw = 0; cam.pitch = 0.35; cam.dist = 3.6;
   for (const b of bots.values()) { [b.x, b.z] = freeSpot(); b.tx = b.x; b.tz = b.z; b.y = 0; b.wait = 1; }
   P.ct = 18; // 밖의 오염이 조금 묻었어요
   showSummary();
 }
-const surv = createSurvival({ toast, P, bunker: BK, crew: () => party.online || !party.state ? 1 : party.state.members.length /* 온라인은 각자 자기 벙커를 꾸려요 */, onWin: () => go('lobby'), onBag: () => { renderInv(); showWeapon(); } });
+const surv = createSurvival({ toast, P, bunker: BK, crew: () => party.state ? party.state.members.length : 1, onWin: () => go('lobby'), onBag: () => { renderInv(); showWeapon(); },
+  onShare: s => { if (cur === 'bunker' || cur === 'outside') ev({ k: 'S', s, run: runSeed }); } });
+// ── 온라인 파티 공유: 같은 집(같은 seed) · 아이템 줍기/던져 넣기 · 벙커 보관함·생존 상태
+function shared() { return !!(party.online && party.state && runSeed); }
+function ev(o) { if (shared()) net.send({ t: 'r_ev', ...o }); }
+net.on('r_ev', o => {
+  if (!shared()) return;
+  const it = Number.isInteger(o.i) ? HS.items[o.i] : null;
+  if (o.k === 'take' && it && (it.state === 'ground' || it.state === 'flying')) { it.state = 'remote'; it.mesh.visible = false; }
+  else if (o.k === 'drop' && it && it.state !== 'held' && it.state !== 'equipped') { it.state = 'ground'; it.x = o.x; it.y = o.y; it.z = o.z; it.lv = levelOf(o.y); it.mesh.visible = true; it.mesh.position.set(o.x, o.y, o.z); }
+  else if (o.k === 'stash' && it && it.state !== 'stashed') {
+    it.state = 'stashed'; it.mesh.visible = false; HS.stashed.push(o.id);
+    if (cur === 'house') { $('stashN').textContent = HS.stashed.length; pop('🤝 +1 ' + ITEMS[o.id].emoji); }
+    else if (cur === 'bunker' || cur === 'outside') surv.addLoot([o.id]);
+  }
+  else if (o.k === 'S' && o.run === runSeed) { sharedS = { run: o.run, s: o.s }; if (cur === 'bunker' || cur === 'outside') surv.applyShared(o.s); }
+});
 function showSummary() {
   const chips = list => { const counts = {}; list.forEach(id => { counts[id] = (counts[id] || 0) + 1; }); return Object.entries(counts).map(([id, c]) => `<span class="sitem">${ITEMS[id].emoji} ${ITEMS[id].name} <b>×${c}</b></span>`).join(''); };
   const list = HS.stashed, all = list.length + P.bag.length;
@@ -467,11 +486,11 @@ let exploreOver = false, hurtT = 0, exploreGot = 0;
 function enterOutside() {
   OS.reset(surv.S.day, zoneSel); moveCharsTo(OS);
   P.x = 0; P.z = 1.8; P.y = 0; P.gnd = 0; P.vy = 0; P.face = Math.PI; P.resting = false;
-  cam.yaw = 0; cam.pitch = 0.42; cam.dist = 4.8;
+  cam.yaw = 0; cam.pitch = 0.42; cam.dist = 4;
   let k = 0; for (const b of bots.values()) { k++; const a = k * 2.1; b.x = Math.cos(a) * 1.8; b.z = Math.sin(a) * 1.8; b.y = 0; b.inv = []; b.task = null; b.think = 0.6 + k * 0.3; b.ch.root.visible = true; }
   exploreOver = false; exploreGot = 0;
   $('timerLbl').textContent = ZONES[zoneSel].name + ' · 🎒 이번에 챙긴 것'; $('stashN').textContent = '0'; renderInv();
-  toast(`${ZONES[zoneSel].name}에 왔어요! 노란 빛기둥에 아이템이 있어요. 다 챙겼으면 해치로 돌아와 E`);
+  toast(`${ZONES[zoneSel].name}에 왔어요! 노란 빛기둥에 아이템이 있어요.` + (OS.boss ? ` ⚠ 보스 ${OS.boss.F.emoji} ${OS.boss.F.name}이(가) 있어요 — 보스에게 쓰러지면 그대로 죽어요!` : ' 다 챙겼으면 해치로 돌아와 E'));
 }
 const lootCount = () => exploreGot + [...bots.values()].reduce((n, b) => n + b.inv.length, 0);
 function nearestLoot(x, z, r = 1.3) { let best = null, bd = r; for (const it of OS.loot) { if (it.state !== 'ground') continue; const d = Math.hypot(it.x - x, it.z - z); if (d < bd) { bd = d; best = it; } } return best; }
@@ -501,10 +520,15 @@ function finishExplore(why) { // home: 무사 귀환 · down: 쓰러짐
     (theirs.length ? `<p class="fnote">🤝 동료들이 가져와 보관함에 넣은 것</p><div class="sumlist">${chips(theirs)}</div>` : '') +
     '<p class="fnote">📦 보관함에서 가방 ↔ 보관함으로 옮길 수 있어요. 오늘 밤 잘 버텨 봐요!</p>'), 400);
 }
+function bossDeath(a) { // 보스(Hippoe·Pigge)에게 당하면 동료가 데려올 수도 없이 그대로 끝
+  if (exploreOver) return; exploreOver = true; P.bag = []; P.weapon = null; showWeapon(); P.dead = true;
+  surv.modal('💀 사망', `<p><b>${a.F.emoji} ${a.F.name}에게 당했어요…</b></p><p class="fnote">보스에게 쓰러지면 동료가 데려올 수 없어요. 이번 판은 여기서 끝이에요.${shared() ? ' 파티원들은 계속 버텨요.' : ''}</p><button id="bmDead" class="primary">로비로 돌아가기</button>`,
+    () => $('bmDead').onclick = () => { surv.close(); go('lobby'); });
+}
 function hurt(dmg, a) {
   P.hp = Math.max(0, P.hp - dmg); pop('-' + Math.round(dmg) + ' ' + (a ? a.F.emoji : '💥'));
   $('hurt').classList.add('on'); clearTimeout(hurtT); hurtT = setTimeout(() => $('hurt').classList.remove('on'), 120);
-  if (P.hp <= 0) finishExplore('down');
+  if (P.hp <= 0) { if (a && a.F.boss) bossDeath(a); else finishExplore('down'); }
 }
 const onFoeKill = a => pop(`${a.F.emoji} ${a.F.name} 처치!`);
 function updateOutside(dt) {
@@ -671,8 +695,8 @@ function updatePlay(t, dt) {
   P.moving = len > 0 && !menuOpen && !introOn && !P.inBunker;
   if (P.moving) {
     const jk = joy.x || joy.y ? Math.min(1, len) : 1; mx /= len; mz /= len;
-    const sp = P.def.speed * jk * (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchRun.on ? 1.55 : 1) * dt, r = 0.32;
-    const hitBot = (x, z) => [...bots.values()].some(b => b.ch.root.visible && Math.hypot(b.x - x, b.z - z) < 0.6);
+    const sp = P.def.speed * jk * (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchRun.on ? 1.55 : 1) * dt, r = 0.24;
+    const hitBot = (x, z) => [...bots.values()].some(b => b.ch.root.visible && Math.hypot(b.x - x, b.z - z) < 0.45);
     if (!world.blocked(P.x + mx * sp, P.z, r, P.y) && !hitBot(P.x + mx * sp, P.z)) P.x += mx * sp; if (!world.blocked(P.x, P.z + mz * sp, r, P.y) && !hitBot(P.x, P.z + mz * sp)) P.z += mz * sp;
     const target = Math.atan2(mx, mz); let d = target - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); P.face += d * Math.min(1, dt * 12);
     if (P.resting) { P.resting = false; toast('일어났어요'); }
@@ -718,7 +742,7 @@ function updatePlay(t, dt) {
   $('prompt').classList.toggle('hide', !tip); if (tip) $('prompt').innerHTML = tip;
   $('status').classList.toggle('hide', !P.resting); if (P.resting) $('status').textContent = '💤 휴식 중 — 마나 회복 +' + (P.def.manaRegen + 15) + '/초';
   if (cur === 'house') {
-    if (!introOn) prepLeft -= dt; const s = Math.max(0, Math.ceil(prepLeft));
+    if (runDeadline && shared()) prepLeft = Math.min(PREP_TIME + INTRO_END, runDeadline - performance.now() / 1000); else if (!introOn) prepLeft -= dt; const s = Math.max(0, Math.ceil(Math.min(PREP_TIME, prepLeft)));
     $('timerN').textContent = s; $('timer').classList.toggle('hurry', s <= 10);
     if (prepLeft <= 0) go('cut');
   }
@@ -738,4 +762,4 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__gir = { go, P, cam, scenes, get party() { return party; }, net, bots, surv, get cur() { return cur; }, setPrep(v) { prepLeft = v; }, get introOn() { return introOn; }, endIntro }; // 테스트·디버그용
+window.__gir = { go, P, cam, scenes, get party() { return party; }, net, bots, surv, get cur() { return cur; }, setPrep(v) { prepLeft = v; if (runDeadline) runDeadline = performance.now() / 1000 + v; }, get runSeed() { return runSeed; }, hurt, OS, HS, explore(z) { zoneSel = z; go('outside'); }, get introOn() { return introOn; }, endIntro }; // 테스트·디버그용
