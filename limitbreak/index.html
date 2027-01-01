@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIMIT BREAK · 1화 최초의 각성</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#04070f;color:#e8f2ff;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.6}
+header{padding:28px 20px 10px;text-align:center}
+header a{color:#8fb8e8;text-decoration:none;font-size:.85rem}
+h1{font-size:clamp(2rem,6vw,3.6rem);letter-spacing:.12em;color:#3fc8ff;text-shadow:0 0 24px #0a6fd6,0 0 2px #fff;margin-top:8px}
+h1 span{color:#a050ff;text-shadow:0 0 24px #6a20c0}
+.sub{opacity:.8;letter-spacing:.2em;font-size:.85rem}
+main{max-width:1040px;margin:0 auto;padding:10px 16px 60px}
+video{width:100%;border:1px solid #1d2b44;border-radius:6px;background:#000;display:block}
+h2{margin:34px 0 10px;font-size:1.15rem;color:#3fc8ff;border-left:4px solid #a050ff;padding-left:10px}
+p,li{font-size:.95rem;opacity:.92}
+ul{padding-left:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.grid img{width:100%;border-radius:4px;border:1px solid #1d2b44;display:block}
+.grid figure figcaption{font-size:.8rem;opacity:.7;margin-top:4px}
+.docs a{display:inline-block;margin:6px 8px 0 0;padding:8px 14px;border:1px solid #3fc8ff;color:#3fc8ff;border-radius:4px;text-decoration:none}
+code{background:#0e1a2e;padding:1px 6px;border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <a href="../">← 게임 고르기</a>
+  <h1>LIMIT <span>BREAK</span></h1>
+  <div class="sub">시즌 1 「한계의 시작」 · 1화 「최초의 각성」</div>
+</header>
+<main>
+  <video src="limitbreak_ep01_scene10.mp4" poster="stills/cut5_slowmo.jpg" controls playsinline preload="metadata"></video>
+  <p style="margin-top:8px">장면 10 「솟구치는 바다 · 첫 번째 워터 샷」 — Blender로 만든 3D 애니메이션 (약 15초 · 소리 있음)</p>
+
+  <h2>컷 구성</h2>
+  <div class="grid">
+    <figure><img src="stills/cut1_pillar.jpg" alt="물기둥"><figcaption>컷 1 · 바다가 솟구치고 준치가 물기둥 꼭대기에</figcaption></figure>
+    <figure><img src="stills/cut3_gather.jpg" alt="모으기"><figcaption>컷 3 · "……모여." 물이 나선으로 빨려 들어 구체가 된다</figcaption></figure>
+    <figure><img src="stills/cut5_slowmo.jpg" alt="슬로모션"><figcaption>컷 5 · 슬로모션 정점 — 시안(준치) vs 보라(하운드)</figcaption></figure>
+    <figure><img src="stills/cut6_impact.jpg" alt="관통"><figcaption>컷 6 · "워터 샷!!" 관통 · 충격파</figcaption></figure>
+    <figure><img src="stills/cut7_after.jpg" alt="쓰러짐"><figcaption>컷 7 · 하운드 붕괴, 힘이 빠져 쓰러진 준치</figcaption></figure>
+    <figure><img src="stills/junchi_sheet.jpg" alt="준치 캐릭터 시트"><figcaption>준치 — 「건우는 거주자」 복셀 모델 그대로</figcaption></figure>
+  </div>
+
+  <h2>기획 문서</h2>
+  <div class="docs">
+    <a href="https://github.com/eddie0109/gwm/blob/main/limitbreak/README.md">시즌 1 전체 기획</a>
+    <a href="https://github.com/eddie0109/gwm/blob/main/limitbreak/EP01_최초의_각성.md">1화 제작 대본 (장면 12개 · 영상 AI 프롬프트)</a>
+    <a href="https://github.com/eddie0109/gwm/blob/main/limitbreak/blender/limitbreak_ep01.py">Blender 스크립트</a>
+  </div>
+
+  <h2>직접 다시 만들기</h2>
+  <ul>
+    <li><code>blender -b -P limitbreak/blender/limitbreak_ep01.py -- --out frames</code> — 장면 전체를 만들고 350프레임 렌더</li>
+    <li><code>blender -P limitbreak/blender/limitbreak_ep01.py -- --no-render</code> — Blender 창에서 장면을 열어 보기·수정</li>
+    <li><code>limitbreak/blender/make_video.sh frames</code> — 프레임 + 사운드트랙 + 한글 자막 → mp4</li>
+  </ul>
+</main>
+</body>
+</html>
