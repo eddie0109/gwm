@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIMIT BREAK 1화 「최초의 각성」 — 3D 플레이어</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#04070c;color:#dfe8f2;font-family:Galmuri11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+a{color:#7fd0ff}
+#stage{position:relative;width:100%;height:min(78vh,56.25vw);display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+#stage:fullscreen{height:100vh}
+#frame{position:relative}
+#cv{display:block}
+.lb{position:absolute;left:0;right:0;height:9%;background:#000;z-index:2;pointer-events:none}
+.lb.t{top:0}.lb.b{bottom:0}
+#fade,#flash{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0}
+#fade{background:#000}#flash{background:#fff}
+#sub{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);width:min(86%,900px);text-align:center;z-index:4;text-shadow:0 2px 0 #000,0 0 8px #000}
+#who{font-size:clamp(11px,1.4vw,15px);margin-bottom:4px;letter-spacing:1px}
+#say{font-size:clamp(14px,2.1vw,24px);line-height:1.45;color:#fff}
+#sub.mono #say{font-style:italic;color:#cfe6ff}
+#sub.shout #say{font-size:clamp(22px,4vw,48px);color:#e8fbff;text-shadow:0 0 14px #3fc8ff,0 0 30px #0a6fd6,0 3px 0 #000;letter-spacing:3px}
+#narr{position:absolute;left:6%;top:14%;z-index:4;font-size:clamp(12px,1.7vw,19px);color:#ffe9a8;text-shadow:0 2px 0 #000,0 0 10px #000;max-width:60%;line-height:1.5}
+#card{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(4,10,20,.55),rgba(0,0,0,.9));animation:cardIn 1.2s ease both;pointer-events:none}
+@keyframes cardIn{from{opacity:0;letter-spacing:20px}to{opacity:1}}
+#cardA{font-size:clamp(34px,8vw,96px);font-weight:bold;color:#e8fbff;text-shadow:0 0 20px #3fc8ff,0 0 44px #0a6fd6,0 5px 0 #02060c;letter-spacing:6px}
+#cardB{font-size:clamp(16px,2.6vw,30px);margin-top:12px;color:#fff}
+#cardC{font-size:clamp(11px,1.5vw,16px);margin-top:10px;color:#8fb6d6;letter-spacing:2px}
+#credits{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.82);overflow:hidden;pointer-events:none}
+#credits .roll{position:absolute;left:0;right:0;text-align:center;animation:roll 12.5s linear both;font-size:clamp(12px,1.6vw,17px);line-height:2}
+#credits h2{color:#7fd0ff;margin:0 0 20px;font-size:clamp(20px,3vw,34px)}
+#credits b{color:#ffe9a8;font-weight:normal}
+@keyframes roll{from{top:100%}to{top:-110%}}
+#big{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(5,20,40,.6),rgba(0,0,0,.92));cursor:pointer}
+#big h1{margin:0;font-size:clamp(34px,7vw,84px);color:#e8fbff;text-shadow:0 0 20px #3fc8ff,0 0 40px #0a6fd6;letter-spacing:5px}
+#bigEp{margin:10px 0 24px;font-size:clamp(13px,2vw,20px)}
+#bigPlay{font:inherit;font-size:clamp(16px,2.2vw,22px);padding:12px 30px;border:2px solid #3fc8ff;background:#0a2a44;color:#e8fbff;cursor:pointer;box-shadow:0 0 18px rgba(63,200,255,.5)}
+#bigPlay:hover{background:#0a6fd6}
+#big p{font-size:12px;color:#8fa6ba;margin-top:18px}
+.hide{display:none!important}
+#ctl{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0a1220;border-top:1px solid #16263a;flex-wrap:wrap}
+#ctl button{font:inherit;background:#13233a;color:#dfe8f2;border:1px solid #24405e;padding:5px 10px;cursor:pointer;min-width:38px}
+#ctl button.on{border-color:#3fc8ff}
+#bar{position:relative;flex:1;min-width:160px;height:12px;background:#15243a;cursor:pointer}
+#barI{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#0a6fd6,#3fc8ff)}
+#bar u{position:absolute;top:0;bottom:0;width:2px;background:#04070c;opacity:.8}
+#time{font-size:13px;min-width:92px;text-align:right}
+#scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;padding:10px 12px}
+.sc{background:#0c1626;border:1px solid #1a2c44;padding:6px 8px;font-size:13px;cursor:pointer}
+.sc small{color:#6f8aa4}
+.sc.on{border-color:#3fc8ff;background:#0e2440}
+footer{padding:10px 14px 30px;font-size:13px;color:#8fa6ba;line-height:1.7}
+</style>
+<script type="importmap">{"imports":{"three":"../../resident/vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="stage"><div id="frame">
+  <canvas id="cv"></canvas>
+  <div class="lb t"></div><div class="lb b"></div>
+  <div id="narr" class="hide"></div>
+  <div id="sub" class="hide"><div id="who"></div><div id="say"></div></div>
+  <div id="card" class="hide"><div id="cardA"></div><div id="cardB"></div><div id="cardC"></div></div>
+  <div id="credits" class="hide"><div class="roll">
+    <h2>LIMIT BREAK</h2>
+    시즌 1 「한계의 시작」 · 1화 「최초의 각성」<br><br>
+    <b>준치</b> — 항구의 물고기, 첫 번째 리미트 코어<br>
+    <b>할아버지</b> — 항구 잡화점 주인<br>
+    <b>크랙 하운드</b> — 균열에서 내려온 것<br>
+    <b>흰 가면</b> — ???<br><br>
+    <b>캐릭터 모델</b> — 「건우는 거주자」 준치<br>
+    <b>무대</b> — 건우시 항구<br>
+    <b>기술</b> — three.js 실시간 렌더링 · WebAudio 합성 음악<br><br>
+    <b>건우 게임즈</b><br><br>
+    다음 화: 2화 「불안정한 힘」
+  </div></div>
+  <div id="fade"></div><div id="flash"></div>
+  <div id="big"><h1>LIMIT BREAK</h1><div id="bigEp">1화 「최초의 각성」</div><button id="bigPlay">▶ 재생</button><p>소리를 켜고 보세요 · Space 재생/정지 · ←/→ 장면 이동 · F 전체화면</p></div>
+</div></div>
+<div id="ctl">
+  <button id="bPrev" title="이전 장면">⏮</button><button id="bPlay" title="재생">▶</button><button id="bNext" title="다음 장면">⏭</button>
+  <div id="bar"><div id="barI"></div></div><span id="time">0:00</span>
+  <button id="bSub" class="on" title="자막">자막</button><button id="bSnd" title="소리">🔊</button><button id="bFull" title="전체화면">⛶</button>
+</div>
+<div id="scenes"></div>
+<footer>LIMIT BREAK 시즌 1 「한계의 시작」 1화 — 브라우저에서 실시간으로 그려지는 3D 에피소드(약 11분). <a href="../">← LIMIT BREAK 제작 노트 · Blender 장면 10</a> · <a href="../../">건우 게임즈</a></footer>
+<script type="module" src="./player.js?v=2"></script>
+</body>
+</html>
