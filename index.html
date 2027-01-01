@@ -68,6 +68,8 @@ const GAMES=[
   tags:['3D','생존','협동','온라인'],desc:'Doge와 Snache가 UFO를 타고 쳐들어왔다! 60초 안에 집에서 필요한 걸 챙겨 벙커로 대피하고, 친구들과 7일을 버텨라.',art:'resident'},
  {id:'stars',url:'stars/',name:'건우스타즈',sub:'GUNWOO STARS',badge:'인기',online:'stars',players:'1~10명',
   tags:['3대3','슈팅','PvP','온라인'],desc:'준치·건우통·상어기사… 40명 가까운 캐릭터로 펼치는 3대3 아레나 슈팅. 젬 그랩, 쇼다운, 점령전 등 7가지 모드.',art:'stars'},
+ {id:'limitbreak',url:'limitbreak/ep1/',name:'LIMIT BREAK',sub:'SEASON 1 · 한계의 시작',badge:'NEW · 1화 전편',players:'3D 영화 · 약 11분 40초',
+  tags:['3D','액션','판타지','성장'],desc:'바다 끝까지 헤엄쳐 가는 게 꿈인 물고기 준치. 평화롭던 건우시의 하늘이 갈라지던 밤, 첫 번째 물의 힘 「워터 샷」이 깨어난다.',art:'limitbreak'},
  {id:'movie',url:'movie/',name:'건우 크루 (애니메이션)',sub:'GW ANIMATION',badge:'NEW · 1기 1화',players:'3D 애니 · 약 3분 45초',
   tags:['3D','애니메이션','상황극','스토리'],desc:'바다에서 온 준치가 건우통·에너지원·도라지 과자맨과 만나 「건우 크루」를 결성한다! Doge와 Snache에게서 건우 크리스탈을 되찾아라.',art:'movie'},
  {id:'war',url:'war/',name:'건우 대전쟁',sub:'GUNWOO WAR',badge:'오리지널',players:'1명 · 친선전',
@@ -80,6 +82,14 @@ function drawArt(cv,art,big){
     g.fillStyle='#8a6a4a';g.fillRect(W*0.84,H*0.28,W*0.12,H*0.46);g.fillStyle='#e0402a';g.fillRect(W*0.86,H*0.18,W*0.08,H*0.1);
     spr(g,GR.FISH,W*0.08,H*0.5,6*s,{B:'#5f7f99',S:'#c5d3de',L:'#eef3f7'});spr(g,GR.CAN,W*0.42,H*0.48,6*s,{B:'#c5d3de',S:'#8aa0b4',L:'#7b8a99'});
     spr(g,GR.DOG,W*0.62,H*0.5,5*s,cp('#e8e0c8','#b08a4a'),false);
+  } else if(art==='limitbreak'){const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#05081a');sk.addColorStop(1,'#1a2350');g.fillStyle=sk;g.fillRect(0,0,W,H);
+    g.fillStyle='#ffffff66';for(let i=0;i<40;i++)g.fillRect((i*97)%W,(i*53)%(H*0.6),2*s,2*s);
+    g.strokeStyle='#b070ff';g.lineWidth=4*s;g.beginPath();let x=W*0.55,y=0;g.moveTo(x,y);for(let k=0;k<7;k++){x+=(k%2?-18:22)*s;y+=H*0.07;g.lineTo(x,y);}g.stroke();g.strokeStyle='#e8d0ff';g.lineWidth=1.5*s;g.stroke();
+    g.fillStyle='#0a2a4a';g.fillRect(0,H*0.7,W,H);g.fillStyle='#3a2a1a';g.fillRect(0,H*0.66,W*0.45,8*s);
+    const gl=g.createRadialGradient(W*0.62,H*0.56,2,W*0.62,H*0.56,60*s);gl.addColorStop(0,'#e8fbffee');gl.addColorStop(0.3,'#3fc8ffaa');gl.addColorStop(1,'#0a6fd600');g.fillStyle=gl;g.fillRect(0,0,W,H);
+    spr(g,GR.FISH,W*0.2,H*0.47,5*s,{B:'#5f7f99',S:'#c5d3de',L:'#eef3f7'});
+    g.fillStyle='#000';g.fillRect(0,0,W,20*s);g.fillRect(0,H-20*s,W,20*s);
+    g.font='900 '+(30*s)+'px system-ui';g.fillStyle='#e8fbff';g.shadowColor='#3fc8ff';g.shadowBlur=14*s;g.fillText('LIMIT BREAK',W*0.05,H*0.3);g.shadowBlur=0;
   } else if(art==='movie'){const bands=['#3a2a5a','#7a3a6a','#c04a5a','#f07a4a','#ffa84a','#ffd070'];bands.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*H*0.11,W,H*0.11+1);});
     g.fillStyle='#ffb060';g.beginPath();g.arc(W*0.72,H*0.66,34*s,0,7);g.fill();g.fillStyle='#5a4a7a';g.fillRect(0,H*0.66,W,H);g.fillStyle='#ffb080';for(let k=0;k<6;k++)g.fillRect((k*83)%W,H*(0.72+k*0.04),30*s,2*s);
     g.fillStyle='#a0703a';g.fillRect(0,H*0.74,W*0.66,8*s);
