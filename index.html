@@ -68,6 +68,8 @@ const GAMES=[
   tags:['3D','생존','협동','온라인'],desc:'Doge와 Snache가 UFO를 타고 쳐들어왔다! 60초 안에 집에서 필요한 걸 챙겨 벙커로 대피하고, 친구들과 7일을 버텨라.',art:'resident'},
  {id:'stars',url:'stars/',name:'건우스타즈',sub:'GUNWOO STARS',badge:'인기',online:'stars',players:'1~10명',
   tags:['3대3','슈팅','PvP','온라인'],desc:'준치·건우통·상어기사… 40명 가까운 캐릭터로 펼치는 3대3 아레나 슈팅. 젬 그랩, 쇼다운, 점령전 등 7가지 모드.',art:'stars'},
+ {id:'movie',url:'movie/',name:'건우 크루 (애니메이션)',sub:'GW ANIMATION',badge:'NEW · 1기 1화',players:'3D 애니 · 약 3분 45초',
+  tags:['3D','애니메이션','상황극','스토리'],desc:'바다에서 온 준치가 건우통·에너지원·도라지 과자맨과 만나 「건우 크루」를 결성한다! Doge와 Snache에게서 건우 크리스탈을 되찾아라.',art:'movie'},
  {id:'war',url:'war/',name:'건우 대전쟁',sub:'GUNWOO WAR',badge:'오리지널',players:'1명 · 친선전',
   tags:['2D','디펜스','수집','RPG'],desc:'준치와 함께 48개 나라를 정복하라! 유닛을 뽑고 키워서 적의 성을 무너뜨리는 원조 건우 게임.',art:'war'},
 ];
@@ -78,6 +80,13 @@ function drawArt(cv,art,big){
     g.fillStyle='#8a6a4a';g.fillRect(W*0.84,H*0.28,W*0.12,H*0.46);g.fillStyle='#e0402a';g.fillRect(W*0.86,H*0.18,W*0.08,H*0.1);
     spr(g,GR.FISH,W*0.08,H*0.5,6*s,{B:'#5f7f99',S:'#c5d3de',L:'#eef3f7'});spr(g,GR.CAN,W*0.42,H*0.48,6*s,{B:'#c5d3de',S:'#8aa0b4',L:'#7b8a99'});
     spr(g,GR.DOG,W*0.62,H*0.5,5*s,cp('#e8e0c8','#b08a4a'),false);
+  } else if(art==='movie'){const bands=['#3a2a5a','#7a3a6a','#c04a5a','#f07a4a','#ffa84a','#ffd070'];bands.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*H*0.11,W,H*0.11+1);});
+    g.fillStyle='#ffb060';g.beginPath();g.arc(W*0.72,H*0.66,34*s,0,7);g.fill();g.fillStyle='#5a4a7a';g.fillRect(0,H*0.66,W,H);g.fillStyle='#ffb080';for(let k=0;k<6;k++)g.fillRect((k*83)%W,H*(0.72+k*0.04),30*s,2*s);
+    g.fillStyle='#a0703a';g.fillRect(0,H*0.74,W*0.66,8*s);
+    spr(g,GR.CAN,W*0.08,H*0.56,4*s,{B:'#c5d3de',S:'#8aa0b4',L:'#7b8a99'});spr(g,GR.FISH,W*0.22,H*0.6,4*s,{B:'#5f7f99',S:'#c5d3de',L:'#eef3f7'});spr(g,GR.DORA,W*0.43,H*0.5,4*s,cp('#e0562a','#ff9a3c'));spr(g,GR.ORB,W*0.55,H*0.34,3*s,cp('#46a8ff','#d5f0ff'));
+    g.fillStyle='#000a';g.fillRect(0,0,W,22*s);g.fillRect(0,H-22*s,W,22*s);
+    g.font='900 '+(26*s)+'px system-ui';g.fillStyle='#ffc83d';g.strokeStyle='#3a2100';g.lineWidth=5*s;g.strokeText('건우 크루',W*0.05,H*0.3);g.fillText('건우 크루',W*0.05,H*0.3);
+    g.fillStyle='#fff';g.beginPath();g.moveTo(W*0.86,H*0.36);g.lineTo(W*0.86,H*0.52);g.lineTo(W*0.94,H*0.44);g.fill();
   } else if(art==='stars'){g.fillStyle='#c9b8ef';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=24*s)for(let x=(y/24/s%2)*24*s;x<W;x+=48*s){g.fillStyle='#bba8e6';g.fillRect(x,y,24*s,24*s);}
     g.fillStyle='#7a4ad0';for(const [x,y] of [[0.4,0.15],[0.45,0.15],[0.5,0.15],[0.1,0.7],[0.85,0.25]]){g.fillRect(W*x,H*y,24*s,24*s);}
     g.fillStyle='#ff4d8a';g.beginPath();g.arc(W*0.5,H*0.5,10*s,0,7);g.fill();
